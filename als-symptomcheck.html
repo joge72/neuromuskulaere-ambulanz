@@ -191,7 +191,7 @@ footer{grid-column:1/-1;font-size:.8rem;color:var(--muted);border-top:1px solid 
   <main id="regions"></main>
 
   <footer>
-    Lernhilfe, kein Diagnoseinstrument. Zuordnung der Items nach Tabellen zu bulbären, Extremitäten-, axialen und respiratorischen Zeichen der ALS; Atemmuskulatur vereinfacht dem zervikalen (Zwerchfell C3–C5) bzw. thorakalen Segment zugeordnet. Die Kriterien berücksichtigen nur klinische Befunde, keine EMG-Befunde.
+    Lernhilfe, kein Diagnoseinstrument. Zuordnung der Items nach Tabellen zu bulbären, Extremitäten-, axialen und respiratorischen Zeichen der ALS; Atemmuskulatur vereinfacht dem zervikalen (Zwerchfell C3–C5) bzw. thorakalen Segment zugeordnet. Die Kriterien berücksichtigen nur klinische Befunde, keine EMG-Befunde. Eingaben werden nicht gespeichert: Beim Neuladen oder Schließen der Seite ist alles leer.
   </footer>
 </div>
 
@@ -317,9 +317,10 @@ const COG = [
 ];
 
 const KEY = "als-segmente-v1";
+// Bewusst keine Speicherung: jeder Aufruf startet leer.
 let state = {};
-try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ state = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+try { localStorage.removeItem(KEY); } catch(e){}
+const save = () => {};
 
 function itemId(r, side, i){ return r.id + ":" + side + ":" + i; }
 
@@ -540,6 +541,9 @@ document.getElementById("copyBtn").addEventListener("click", async e=>{
   if(!ok){ ta.select(); }
   setTimeout(()=>{ btn.textContent = "Kopieren"; }, 1800);
 });
+
+// Beim Zurückspringen aus dem Browser-Cache nicht den alten Stand zeigen
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
 renderRegions(); update();
 </script>

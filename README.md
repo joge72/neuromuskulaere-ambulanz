@@ -14,7 +14,7 @@ Die Seite läuft über GitHub Pages (Settings → Pages → Branch `main`, Ordne
 
 ## Datenschutz
 
-Alle Eingaben bleiben im `localStorage` des jeweiligen Browsers. Es werden keine Daten an einen Server geschickt. Der vorausgefüllte DM1-Patient ist erfunden.
+Eingaben werden weder gespeichert noch an einen Server geschickt. Beide Tools starten bei jedem Aufruf leer, auch beim Zurückspringen im Browser. Der DM1-Beispielpatient (Knopf „Beispiel laden“) ist erfunden und wird nur auf Klick geladen.
 
 ## Hinweis
 

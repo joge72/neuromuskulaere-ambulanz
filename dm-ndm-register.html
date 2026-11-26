@@ -179,7 +179,7 @@ html{scroll-behavior:smooth}
       </div>
     </div>
   </aside>
-  <footer>Eingaben bleiben nur in diesem Browser gespeichert und werden mit „Neuer Patient“ gelöscht. Felder, die ausgeblendet sind (z. B. Details bei „nein“), fließen nicht in den Text ein.</footer>
+  <footer>Eingaben werden nicht gespeichert: Beim Neuladen oder Schließen der Seite ist das Formular leer. Vor dem Schließen den Text kopieren. Felder, die ausgeblendet sind (z. B. Details bei „nein“), fließen nicht in den Text ein.</footer>
 </div>
 
 <script>
@@ -390,10 +390,10 @@ const EXAMPLE = {__ex:true,
 };
 
 const KEY="dm-ndm-register-v1";
-let state={}, stored=null;
-try{ stored=localStorage.getItem(KEY); }catch(e){}
-try{ state = stored ? (JSON.parse(stored)||{}) : {...EXAMPLE}; }catch(e){ state={...EXAMPLE}; }
-const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} };
+// Bewusst keine Speicherung: jeder Aufruf startet leer.
+let state={};
+try{ localStorage.removeItem(KEY); }catch(e){}
+const save=()=>{};
 
 const esc = x => String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function fmtD(d){ if(!d) return ""; const p=d.split("-"); return p.length===3?`${p[2]}.${p[1]}.${p[0]}`:d; }
@@ -670,6 +670,9 @@ document.getElementById("copyBtn").addEventListener("click",async e=>{
   btn.textContent = ok ? "Kopiert" : "Text markiert";
   setTimeout(()=>btn.textContent="Kopieren",1800);
 });
+
+// Beim Zurückspringen aus dem Browser-Cache nicht den alten Stand zeigen
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 
 renderForm(); update();
 </script>
