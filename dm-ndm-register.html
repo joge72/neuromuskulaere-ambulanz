@@ -68,7 +68,6 @@ nav.sec a.has .n{color:var(--accent)}
   display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:24px;align-items:start}
 @media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
 
-.example{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:.9rem;margin-bottom:16px;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 
 section.s{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;scroll-margin-top:calc(60px + env(safe-area-inset-top,0px))}
 section.s > h2{margin:0;font-size:1.12rem;padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -152,7 +151,6 @@ html{scroll-behavior:smooth}
       <p>Myotone Dystrophien und nicht-dystrophe Myotonien. Angaben anklicken oder eintragen, rechts entsteht der Text für Arztbrief und Register.</p>
     </div>
     <div class="top-actions">
-      <button class="btn" id="exBtn" type="button">Beispiel laden</button>
       <button class="btn" id="newBtn" type="button">Neuer Patient</button>
     </div>
   </div>
@@ -161,7 +159,6 @@ html{scroll-behavior:smooth}
 
 <div class="wrap">
   <main>
-    <div class="example" id="exBanner" hidden><span><b>Beispieldaten</b> · erfundener Patient zur Ansicht, kein echter Fall.</span><button class="btn" id="exClear" type="button">Leeren und beginnen</button></div>
     <div id="form"></div>
   </main>
   <aside>
@@ -359,35 +356,6 @@ const S = [
   {k:"zus",l:"Zusammenfassung / Beurteilung",t:"area",w:1,rows:4}]},
  {id:"procedere",t:"Procedere",f:[{k:"proc",t:"proc"}]}
 ];
-
-const EXAMPLE = {__ex:true,
-  anam:"Seit mehreren Jahren Steifigkeit der Hände beim Loslassen, zunehmende Ungeschicklichkeit der Finger. Müdigkeit tagsüber.",
-  med:"Bisoprolol 2,5 mg 1-0-0", allerg:"keine bekannt",
-  diag:"DM1", dxdat:"2019-03-12", agebeg:"34", agedx:"38", pedi:"DM-0412",
-  bild:"Höhere Schule", beruf:"ja", leben:"Familie",
-  fam:"ja", famn:"2", famvon:"Mutter", famage:"52", famkat:"late onset (> 40 J.)",
-  gen:"ja", gendat:"2019-02-20", gene:"DMPK", rep:"ca. 450 CTG-Repeats", meth:"Einzelgen", methe:"beides", segr:"nein",
-  erst:"Myotonie", ersttxt:"Steifigkeit der Hände beim Loslassen von Gegenständen",
-  pdOE:"ja", ppOE:"nein", pdUE:"ja", ppUE:"nein",
-  mrc_nflex:"4", mrc_next:"5",
-  mrc_schab_r:"5",mrc_schab_l:"5",mrc_ellf_r:"5",mrc_ellf_l:"5",mrc_elle_r:"5",mrc_elle_l:"5",
-  mrc_fflex_r:"4",mrc_fflex_l:"4",mrc_fext_r:"5",mrc_fext_l:"5",mrc_fspr_r:"4",mrc_fspr_l:"3",
-  mrc_hfl_r:"5",mrc_hfl_l:"5",mrc_kext_r:"5",mrc_kext_l:"5",mrc_kfl_r:"5",mrc_kfl_l:"5",
-  mrc_pf_r:"5",mrc_pf_l:"5",mrc_df_r:"4",mrc_df_l:"4",
-  myoH:"ja", myoP:"ja", myoHr:"ja", myoB:"nein", myoZ:"nein", myoL:"nein", warm:"ja", parad:"nein",
-  trig:"ja", trigA:["Kälte","Stress"], kaelte:"Verschlechterung",
-  hyper:"nein", atro:"ja", atroM:"Mm. temporales, Unterarmmuskulatur", myalg:"ja", kramp:"nein", period:"nein",
-  dysar:"nein", tags:"ja", ptos:"ja", ptosL:"beidseits", facies:"ja", kat:"ja", katL:"beidseits", katAge:"41",
-  schluck:"nein", sonde:"nein", gi:"ja", giA:["Obstipation"],
-  sturz:"ja", sturzN:"2", geh:"ohne Hilfsmittel", hilf:["keines"], rs:"nie",
-  herz:"ja", herzA:["Herzleitungsstörung"], herzDat:"2026-05-14", lvef:"58", dev:"keine",
-  pulmo:"nein", osas:"nein", pulDat:"2026-04-02", fvc:"3400",
-  dm:"nein", hypo:"nein", hyperth:"nein", autoi:"nein", tumor:"nein", kog:"keine Testung",
-  thMyo:"nein", thEDS:"nein", thHerz:"ja", thHerzP:"Bisoprolol", thGI:"nein", physio:"ja", ergo:"nein", logo:"nein",
-  vitd:"18", ck:"340",
-  emgDat:"2019-02-05", set:"nicht durchgeführt", runs:"ja", myop:"ja", crd:"nein", spont:"nein",
-  p_ktr:true, p_ktrM:"12", p_aug:true, p_kar:true, p_pul:true, p_nps:true, p_lab:true
-};
 
 const KEY="dm-ndm-register-v1";
 // Bewusst keine Speicherung: jeder Aufruf startet leer.
@@ -599,7 +567,6 @@ function update(){
     const t=document.querySelector(`[data-sug="${p.k}"]`); if(t) t.hidden=!(p.sug&&p.sug(state));
     const row=document.querySelector(`[data-p="${p.k}"]`); if(row) row.classList.toggle("on",!!state[p.k]);
   });
-  document.getElementById("exBanner").hidden = !state.__ex;
   document.getElementById("outText").value = tab==="brief" ? brief() : register();
   save();
 }
@@ -653,8 +620,6 @@ document.addEventListener("change",e=>{
 });
 
 function loadState(obj){ state=obj; renderForm(); update(); window.scrollTo({top:0}); }
-document.getElementById("exBtn").addEventListener("click",()=>loadState({...EXAMPLE, trigA:[...EXAMPLE.trigA], giA:[...EXAMPLE.giA], herzA:[...EXAMPLE.herzA], hilf:[...EXAMPLE.hilf]}));
-document.getElementById("exClear").addEventListener("click",()=>loadState({}));
 let armed=null;
 document.getElementById("newBtn").addEventListener("click",e=>{
   const b=e.currentTarget;
