@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ALS: Zeichen des 1. und 2. Motoneurons nach Region</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{
+  --bg:#F3F6F9; --surface:#FFFFFF; --ink:#18212C; --muted:#5A6675; --line:#D5DCE4;
+  --umn:#4637A6; --umn-soft:#ECE9FB; --umn-ink:#FFFFFF;
+  --lmn:#0C7465; --lmn-soft:#E2F4F0; --lmn-ink:#FFFFFF;
+  --warn:#8A5A00; --warn-soft:#FFF4DC;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#11161D; --surface:#19212B; --ink:#E6ECF2; --muted:#9AA7B6; --line:#2C3743;
+    --umn:#9D92FF; --umn-soft:#2A2550; --umn-ink:#11161D;
+    --lmn:#4FD1BC; --lmn-soft:#123A35; --lmn-ink:#11161D;
+    --warn:#F2C46B; --warn-soft:#3A2E14;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11161D; --surface:#19212B; --ink:#E6ECF2; --muted:#9AA7B6; --line:#2C3743;
+  --umn:#9D92FF; --umn-soft:#2A2550; --umn-ink:#11161D;
+  --lmn:#4FD1BC; --lmn-soft:#123A35; --lmn-ink:#11161D;
+  --warn:#F2C46B; --warn-soft:#3A2E14;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 64px;display:grid;
+  grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:1fr;gap:20px;padding:16px 14px 48px}}
+
+header.top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;
+  border-bottom:2px solid var(--ink);padding-bottom:14px}
+header.top h1{margin:0;font-size:clamp(1.4rem,3vw,2rem);line-height:1.15;font-weight:700;max-width:22ch}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.92rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+.sw.u{background:var(--umn)} .sw.l{background:var(--lmn)}
+
+/* Neuraxis */
+aside{position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+@media (max-width:860px){aside{position:static}}
+.axis{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.axis h2{font-size:1rem;margin:0 0 10px}
+.axis-head{display:grid;grid-template-columns:1fr 54px 54px;gap:6px;font-size:.8rem;color:var(--muted);padding:0 4px 6px}
+.axis-head span:not(:first-child){text-align:center}
+.seg{display:grid;grid-template-columns:1fr 54px 54px;gap:6px;align-items:stretch;
+  text-decoration:none;color:inherit;border-radius:8px;padding:4px}
+.seg:hover{background:var(--bg)}
+.seg:focus-visible{outline:2px solid var(--umn);outline-offset:2px}
+.seg-name{display:flex;flex-direction:column;justify-content:center;padding:6px 4px}
+.seg-name b{font-size:.98rem}
+.seg-name small{color:var(--muted);font-size:.78rem}
+.lane{border-radius:6px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.95rem;min-height:52px;transition:background .2s,border-color .2s}
+.lane.u.on{background:var(--umn);border:1.5px solid var(--umn);color:var(--umn-ink)}
+.lane.l.on{background:var(--lmn);border:1.5px solid var(--lmn);color:var(--lmn-ink)}
+.lane.u.hint{background:var(--umn-soft);border-color:var(--umn);color:var(--umn)}
+.lane.l.hint{background:var(--lmn-soft);border-color:var(--lmn);color:var(--lmn)}
+.spine{position:relative}
+.spine::before{content:"";position:absolute;left:-2px;top:8px;bottom:8px;width:3px;border-radius:3px;
+  background:linear-gradient(var(--line),var(--line))}
+.axis-note{font-size:.78rem;color:var(--muted);margin:10px 4px 0}
+.dir{font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between;padding:2px 4px}
+
+.verdict{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.verdict h2{font-size:1rem;margin:0 0 8px}
+.crit{border-top:1px solid var(--line);padding:10px 0 2px}
+.crit:first-of-type{border-top:0;padding-top:0}
+.crit-title{font-size:.82rem;color:var(--muted)}
+.crit-val{font-size:1.15rem;font-weight:700;margin:2px 0}
+.crit-why{font-size:.85rem;color:var(--muted);margin:0}
+.caveat{margin-top:12px;font-size:.8rem;background:var(--warn-soft);color:var(--warn);padding:10px 12px;border-radius:8px}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button.btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  padding:8px 14px;border-radius:8px;cursor:pointer}
+button.btn:hover{border-color:var(--ink)}
+button.btn:focus-visible{outline:2px solid var(--umn);outline-offset:2px}
+label.tog{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;margin-top:12px;cursor:pointer}
+label.tog input{margin-top:3px;accent-color:var(--umn)}
+
+/* Regions */
+main{min-width:0}
+section.region{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:22px;overflow:hidden}
+.region-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;
+  padding:16px 20px;border-bottom:1px solid var(--line)}
+.region-head h2{margin:0;font-size:1.35rem}
+.region-head p{margin:0;color:var(--muted);font-size:.9rem}
+.cols{display:grid;grid-template-columns:1fr 1fr}
+@media (max-width:640px){.cols{grid-template-columns:1fr}}
+.col{padding:14px 18px 18px}
+.col.u{border-right:1px solid var(--line)}
+@media (max-width:640px){.col.u{border-right:0;border-bottom:1px solid var(--line)}}
+.col h3{margin:0 0 10px;font-size:1rem;display:flex;align-items:center;gap:8px}
+.col.u h3{color:var(--umn)} .col.l h3{color:var(--lmn)}
+.col h4{margin:14px 0 6px;font-size:.82rem;color:var(--muted);font-weight:700}
+.col h4:first-of-type{margin-top:4px}
+.sub{font-size:.82rem;color:var(--muted);margin:10px 0 4px;font-style:italic}
+ul.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;font:inherit;font-size:.95rem;
+  background:transparent;color:var(--ink);border:1px solid transparent;border-radius:8px;padding:7px 10px;cursor:pointer;line-height:1.35}
+.item:hover{background:var(--bg)}
+.item:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.item .box{flex:0 0 18px;height:18px;border-radius:4px;border:1.5px solid var(--muted);margin-top:1px;
+  display:flex;align-items:center;justify-content:center}
+.item .box svg{width:12px;height:12px;opacity:0}
+.item .detail{display:block;font-size:.82rem;color:var(--muted);margin-top:2px}
+.col.u .item[aria-pressed="true"]{background:var(--umn-soft);border-color:var(--umn)}
+.col.u .item[aria-pressed="true"] .box{background:var(--umn);border-color:var(--umn)}
+.col.l .item[aria-pressed="true"]{background:var(--lmn-soft);border-color:var(--lmn)}
+.col.l .item[aria-pressed="true"] .box{background:var(--lmn);border-color:var(--lmn)}
+.col.c{padding:14px 18px 18px}
+.col.c .item[aria-pressed="true"]{background:var(--warn-soft);border-color:var(--warn)}
+.col.c .item[aria-pressed="true"] .box{background:var(--warn);border-color:var(--warn)}
+ul.gc{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:2px;font-size:.88rem}
+ul.gc li{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:8px;border:1px solid var(--line)}
+ul.gc li.ok{border-color:var(--lmn);background:var(--lmn-soft)}
+ul.gc .mark{flex:0 0 18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;margin-top:1px}
+ul.gc li.ok .mark{background:var(--lmn);border-color:var(--lmn);color:var(--lmn-ink)}
+ul.gc .detail{display:block;font-size:.8rem;color:var(--muted);margin-top:2px}
+.gcx{margin-top:2px}
+.gcx .item{font-size:.88rem;border-color:var(--line);padding:7px 10px}
+.gcx .item[aria-pressed="true"]{background:var(--lmn-soft);border-color:var(--lmn)}
+.gcx .item[aria-pressed="true"] .box{background:var(--lmn);border-color:var(--lmn)}
+button.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.btn.small{padding:4px 10px;font-size:.82rem}
+.letter{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.letter-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.letter textarea{width:100%;font:inherit;font-size:.85rem;line-height:1.45;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.gc-label{font-size:.78rem;color:var(--muted);margin:8px 0 4px}
+.cog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px}
+.item[aria-pressed="true"] .box svg{opacity:1}
+.item .box svg path{stroke:var(--surface)}
+.count{font-size:.8rem;font-weight:400;color:var(--muted)}
+footer{grid-column:1/-1;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div style="font-size:.85rem;color:var(--muted)"><a href="index.html" style="color:var(--umn)">Neuromuskuläre Ambulanz</a> · <a href="dm-ndm-register.html" style="color:var(--umn)">DM/NDM-Registeraufnahme</a></div>
+      <h1>ALS: Zeichen des 1. und 2. Motoneurons nach Region</h1>
+      <p>Klicke die erhobenen Befunde und berichteten Symptome an. Links siehst du, in welchen Regionen Zeichen des 1. (UMN) und 2. Motoneurons (LMN) vorliegen.</p>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw u"></i>1. Motoneuron (UMN)</span>
+      <span><i class="sw l"></i>2. Motoneuron (LMN)</span>
+    </div>
+  </header>
+
+  <aside>
+    <div class="axis">
+      <h2>Neuraxis</h2>
+      <div class="axis-head"><span>Region</span><span>UMN</span><span>LMN</span></div>
+      <div class="dir"><span>rostral</span></div>
+      <div class="spine" id="axis"></div>
+      <div class="dir"><span>kaudal</span></div>
+      <p class="axis-note">Voll gefärbt: klinischer Befund. Hell umrandet: nur Symptom berichtet (zählt nicht für die Kriterien).</p>
+    </div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn primary" id="letterBtn" type="button" aria-expanded="false">Text für Arztbrief</button>
+      <button class="btn" id="reset" type="button">Alles abwählen</button>
+    </div>
+    <div class="letter" id="letter" hidden>
+      <div class="letter-head"><b>Zusammenfassung</b><button class="btn small" id="copyBtn" type="button">Kopieren</button></div>
+      <textarea id="letterText" rows="14" aria-label="Text für den Arztbrief"></textarea>
+      <p class="axis-note">Wird bei jeder Änderung neu erstellt. Du kannst den Text vor dem Kopieren anpassen.</p>
+    </div>
+  </aside>
+
+  <main id="regions"></main>
+
+  <footer>
+    Lernhilfe, kein Diagnoseinstrument. Zuordnung der Items nach Tabellen zu bulbären, Extremitäten-, axialen und respiratorischen Zeichen der ALS; Atemmuskulatur vereinfacht dem zervikalen (Zwerchfell C3–C5) bzw. thorakalen Segment zugeordnet. Die Kriterien berücksichtigen nur klinische Befunde, keine EMG-Befunde.
+  </footer>
+</div>
+
+<script>
+const CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// t: "s" = Befund (sign), "y" = Symptom; g = optionale Untergruppe
+const REGIONS = [
+ { id:"bulbaer", name:"Bulbär", sub:"Hirnnervenkerne, Kiefer, Gesicht, Gaumen, Zunge, Pharynx, Larynx",
+   umn:[
+    {t:"s",l:"Gesteigerter Masseterreflex"},
+    {t:"s",l:"Kieferspastik"},
+    {t:"s",l:"Faziale Diparese",d:"kann asymmetrisch sein"},
+    {t:"s",l:"Gesteigerte faziale Reflexe"},
+    {t:"s",l:"Palmomentalreflex"},
+    {t:"s",l:"Schwache Gaumensegelhebung"},
+    {t:"s",l:"Verlangsamte Zungenbewegungen"},
+    {t:"y",l:"Kiefersteifigkeit mit erschwerter Mundöffnung",d:"spontanes Zusammenbeißen, Trismus"},
+    {t:"y",l:"Spontaner Kieferklonus"},
+    {t:"y",l:"Dysphagie durch Inkoordination",d:"Zunge (orale Phase), Pharynx (pharyngeale Phase)"},
+    {t:"y",l:"Spastische Dysarthrie",d:"langsame, gepresste Sprache"},
+    {t:"y",l:"Laryngospasmus",d:"oft durch Speichel oder Nahrung ausgelöst, plötzlich, Engegefühl, < 30 s"},
+    {t:"y",l:"Sialorrhö"},
+    {t:"y",l:"Schwierigkeiten mit pharyngealem Sekret"}
+   ],
+   lmn:[
+    {t:"s",l:"Schwäche von Masseter und/oder Pterygoidei"},
+    {t:"s",l:"Kieferschluss nicht haltbar"},
+    {t:"s",l:"Faziale Diparese",d:"kann asymmetrisch sein"},
+    {t:"s",l:"Schwache Gaumensegelhebung"},
+    {t:"s",l:"Zungenschwäche"},
+    {t:"s",l:"Atrophie und Faszikulationen",d:"z. B. Zunge"},
+    {t:"y",l:"Unvollständiger Lidschluss"},
+    {t:"y",l:"Erschwertes Öffnen/Schließen des Kiefers",d:"Kauschwierigkeiten, bei schwerer Ausprägung Luxation des Kiefergelenks"},
+    {t:"y",l:"Schlechter Lippenschluss",d:"kann bei schwerer Ausprägung zur Sialorrhö beitragen"},
+    {t:"y",l:"Dysphagie durch Schwäche",d:"Husten/Verschlucken beim Trinken, Essen oder durch Speichel; meist zuerst dünne Flüssigkeiten"},
+    {t:"y",l:"Dysarthrie",d:"labiale, linguale und/oder pharyngeale Komponenten"}
+   ]},
+ { id:"zervikal", name:"Zervikal", sub:"Arme und Hände, Nacken, Zwerchfell",
+   umn:[
+    {t:"s",g:"Arm/Hand",l:"Spastik"},
+    {t:"s",g:"Arm/Hand",l:"Verlangsamte rasch alternierende Bewegungen"},
+    {t:"s",g:"Arm/Hand",l:"Gesteigerte Reflexe"},
+    {t:"s",g:"Arm/Hand",l:"Erhaltene Reflexe in schwachen/atrophen Muskeln"},
+    {t:"s",g:"Arm/Hand",l:"Reflexausbreitung nach distal"},
+    {t:"s",g:"Arm/Hand",l:"Hoffmann-Zeichen"},
+    {t:"y",g:"Arm/Hand",l:"Steifigkeit, Verlangsamung, Ungeschicklichkeit",d:"Probleme bei Alltagsaktivitäten, Feinmotorik, Schreiben"}
+   ],
+   lmn:[
+    {t:"s",g:"Arm/Hand",l:"Schwäche der kleinen Handmuskeln"},
+    {t:"s",g:"Arm/Hand",l:"Proximale Armschwäche"},
+    {t:"s",g:"Arm/Hand",l:"Abgeschwächte Reflexe"},
+    {t:"s",g:"Arm/Hand",l:"Atrophie und Faszikulationen"},
+    {t:"s",g:"Nacken",l:"Schwäche der Nackenextension"},
+    {t:"s",g:"Atmung",l:"Tachypnoe"},
+    {t:"s",g:"Atmung",l:"Reduzierte Stimmlautstärke, kürzere Sätze, häufige Atempausen"},
+    {t:"s",g:"Atmung",l:"Einsatz der Atemhilfsmuskulatur"},
+    {t:"s",g:"Atmung",l:"Paradoxe Bauchatmung"},
+    {t:"y",g:"Arm/Hand",l:"Schwäche und Atrophie",d:"Probleme bei Alltagsaktivitäten, Feinmotorik, Schreiben"},
+    {t:"y",g:"Arm/Hand",l:"Faszikulationen"},
+    {t:"y",g:"Arm/Hand",l:"Krämpfe"},
+    {t:"y",g:"Nacken",l:"Kopf schwer zu halten",d:"bei schwerer Ausprägung Kopfhalteschwäche (head drop)"},
+    {t:"y",g:"Atmung",l:"Dyspnoe und/oder Orthopnoe"},
+    {t:"y",g:"Atmung",l:"Leise Stimme, schwacher Hustenstoß"},
+    {t:"y",g:"Atmung",l:"Schlafbezogene Atmungsstörung",d:"häufiges nächtliches Erwachen, Tagesmüdigkeit"},
+    {t:"y",g:"Atmung",l:"Morgendlicher Kopfschmerz, Verwirrtheit, Halluzinationen"}
+   ]},
+ { id:"thorakal", name:"Thorakal", sub:"Rumpf, Bauchwand",
+   umn:[
+    {t:"s",l:"Fehlende Bauchhautreflexe"},
+    {t:"y",l:"Steifigkeit und Gleichgewichtsstörung"}
+   ],
+   lmn:[
+    {t:"s",l:"Schwäche der Rumpfextension, gebeugte Wirbelsäule"},
+    {t:"s",l:"Vorgewölbtes Abdomen"},
+    {t:"y",l:"Aufrechte Haltung schwer zu halten"},
+    {t:"y",l:"Bauchvorwölbung"},
+    {t:"y",l:"Krämpfe"}
+   ]},
+ { id:"lumbosakral", name:"Lumbosakral", sub:"Beine und Füße, lumbale Extensoren",
+   umn:[
+    {t:"s",l:"Spastik"},
+    {t:"s",l:"Verlangsamte rasch alternierende Bewegungen"},
+    {t:"s",l:"Gesteigerte Reflexe"},
+    {t:"s",l:"Erhaltene Reflexe in schwachen/atrophen Muskeln"},
+    {t:"s",l:"Gekreuzter Adduktorenreflex"},
+    {t:"s",l:"Babinski-Zeichen (Zehe nach oben)"},
+    {t:"s",l:"Triple-Flexion"},
+    {t:"s",l:"Spastisches Gangbild"},
+    {t:"y",l:"Langsamer, steifer Gang, Schwierigkeiten beim Wenden"},
+    {t:"y",l:"Beine fühlen sich „schwer“ an"},
+    {t:"y",l:"Schlechtes Gleichgewicht, Stürze"},
+    {t:"y",l:"Spontaner Klonus"},
+    {t:"y",l:"Spontane Flexorspasmen"}
+   ],
+   lmn:[
+    {t:"s",l:"Fußheberschwäche"},
+    {t:"s",l:"Proximale Beinschwäche"},
+    {t:"s",l:"Fersen- und/oder Zehengang erschwert"},
+    {t:"s",l:"Aufstehen vom Stuhl erschwert"},
+    {t:"s",l:"Hocke erschwert"},
+    {t:"s",l:"Steppergang"},
+    {t:"s",l:"Watschelgang"},
+    {t:"s",l:"Abgeschwächte Reflexe"},
+    {t:"s",l:"Atrophie und Faszikulationen"},
+    {t:"s",l:"Verstärkte Lendenlordose"},
+    {t:"y",l:"Aufstehen von Stuhl oder Boden erschwert"},
+    {t:"y",l:"Treppensteigen erschwert"},
+    {t:"y",l:"Fußheberschwäche"},
+    {t:"y",l:"Stolpern, Stürze"},
+    {t:"y",l:"Faszikulationen"},
+    {t:"y",l:"Krämpfe"}
+   ]}
+];
+
+// Kognitive und Verhaltensänderungen (kein Motoneuron-Zeichen)
+const COG = [
+  {k:"apathie",l:"Apathie"},
+  {k:"empathie",l:"Verlust von Empathie"},
+  {k:"essen",l:"Veränderung des Essverhaltens"},
+  {k:"enthemmung",l:"Enthemmung"},
+  {k:"perseveration",l:"Perseveration oder zwanghaftes Verhalten"}
+];
+
+const KEY = "als-segmente-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+
+function itemId(r, side, i){ return r.id + ":" + side + ":" + i; }
+
+function renderList(r, side, type){
+  const list = r[side].map((it,i)=>({...it,i})).filter(it=>it.t===type);
+  if(!list.length) return "";
+  let html = "", lastG = null;
+  html += '<h4>' + (type==="s" ? "Klinische Befunde" : "Berichtete Symptome") + '</h4>';
+  html += '<ul class="items">';
+  list.forEach(it=>{
+    if(it.g && it.g!==lastG){
+      html += '</ul><div class="sub">' + it.g + '</div><ul class="items">';
+      lastG = it.g;
+    }
+    const id = itemId(r, side, it.i);
+    html += '<li><button type="button" class="item" data-id="'+id+'" aria-pressed="'+(state[id]?"true":"false")+'">'
+         + '<span class="box">'+CHECK+'</span><span>'+it.l+(it.d?'<span class="detail">'+it.d+'</span>':'')+'</span></button></li>';
+  });
+  html += '</ul>';
+  return html;
+}
+
+function renderRegions(){
+  document.getElementById("regions").innerHTML = REGIONS.map(r=>`
+   <section class="region" id="${r.id}">
+     <div class="region-head"><h2>${r.name}</h2><p>${r.sub}</p></div>
+     <div class="cols">
+       <div class="col u"><h3>1. Motoneuron (UMN) <span class="count" data-count="${r.id}:umn"></span></h3>
+         ${renderList(r,"umn","s")}${renderList(r,"umn","y")}</div>
+       <div class="col l"><h3>2. Motoneuron (LMN) <span class="count" data-count="${r.id}:lmn"></span></h3>
+         ${renderList(r,"lmn","s")}${renderList(r,"lmn","y")}</div>
+     </div>
+   </section>`).join("") + renderCog();
+}
+
+function renderCog(){
+  const items = COG.map(c=>{
+    const id = "cog:" + c.k;
+    return '<li><button type="button" class="item" data-id="'+id+'" aria-pressed="'+(state[id]?"true":"false")+'">'
+      + '<span class="box">'+CHECK+'</span><span>'+c.l+'</span></button></li>';
+  }).join("");
+  return `<section class="region" id="kognition">
+    <div class="region-head"><h2>Kognition und Verhalten</h2><p>Unabhängig von UMN/LMN; kann den motorischen Symptomen vorausgehen oder folgen</p></div>
+    <div class="col c"><h4>Häufige Verhaltensänderungen</h4><ul class="items cog-grid">${items}</ul></div>
+  </section>`;
+}
+
+function tally(){
+  return REGIONS.map(r=>{
+    const out = {r};
+    ["umn","lmn"].forEach(side=>{
+      let s=0,y=0;
+      r[side].forEach((it,i)=>{ if(state[itemId(r,side,i)]) it.t==="s"?s++:y++; });
+      out[side] = {s,y};
+    });
+    return out;
+  });
+}
+
+function renderAxis(T){
+  document.getElementById("axis").innerHTML = T.map(x=>{
+    const cls = side => x[side].s ? "on" : (x[side].y ? "hint" : "");
+    const txt = side => x[side].s ? x[side].s : (x[side].y ? x[side].y : "");
+    const label = side => (side==="umn"?"UMN":"LMN")+": "+x[side].s+" Befunde, "+x[side].y+" Symptome";
+    return `<a class="seg" href="#${x.r.id}">
+      <span class="seg-name"><b>${x.r.name}</b><small>${x.r.sub.split(",")[0]}</small></span>
+      <span class="lane u ${cls("umn")}" title="${label("umn")}" aria-label="${label("umn")}">${txt("umn")}</span>
+      <span class="lane l ${cls("lmn")}" title="${label("lmn")}" aria-label="${label("lmn")}">${txt("lmn")}</span>
+    </a>`;
+  }).join("");
+  T.forEach(x=>["umn","lmn"].forEach(side=>{
+    const el = document.querySelector(`[data-count="${x.r.id}:${side}"]`);
+    const n = x[side].s + x[side].y;
+    el.textContent = n ? "· " + n + " gewählt" : "";
+  }));
+}
+
+function names(arr){ return arr.map(x=>x.r.name).join(", ") || "keine"; }
+
+function renderVerdict(T){
+  const idx = T.map((x,i)=>({...x,i}));
+  const U = idx.filter(x=>x.umn.s>0), L = idx.filter(x=>x.lmn.s>0);
+  const both = idx.filter(x=>x.umn.s>0 && x.lmn.s>0);
+  const any = U.length || L.length;
+
+  // Verhalten
+  const cogSel = COG.filter(c=>state["cog:"+c.k]);
+  const apathy = !!state["cog:apathie"];
+  const others = cogSel.filter(c=>c.k!=="apathie").length;
+  let cogVal, cogWhy;
+  if(!cogSel.length){ cogVal="–"; cogWhy="Keine Verhaltensänderung gewählt."; }
+  else {
+    const list = cogSel.map(c=>c.l).join(", ");
+    if(cogSel.length>=3){ cogVal="An ALS-FTD denken"; cogWhy=list+". ≥ 3 Verhaltensmerkmale: Kriterien der behavioralen FTD (Rascovsky) prüfen."; }
+    else if(apathy || others>=2){ cogVal="Hinweis auf Verhaltensbeteiligung"; cogWhy=list+". Entspricht dem Muster von ALSbi (Strong et al. 2017: Apathie oder ≥ 2 weitere Merkmale)."; }
+    else { cogVal="Einzelnes Merkmal"; cogWhy=list+"."; }
+    cogWhy += " Fremdanamnese und Testung (z. B. ECAS) zur Bestätigung.";
+  }
+
+  // Revidierte El-Escorial-Kriterien (klinisch)
+  let ee, eeWhy;
+  const umnRostral = U.length && L.length && Math.min(...U.map(x=>x.i)) < Math.max(...L.map(x=>x.i));
+  const lmnRostral = U.length && L.length && Math.min(...L.map(x=>x.i)) < Math.max(...U.map(x=>x.i));
+  if(both.length>=3){ ee="Sicher (definite)"; eeWhy="UMN + LMN in "+both.length+" Regionen ("+names(both)+")."; }
+  else if(both.length>=2 && umnRostral){ ee="Wahrscheinlich (probable)"; eeWhy="UMN + LMN in 2 Regionen ("+names(both)+"), UMN-Zeichen rostral der LMN-Zeichen."; }
+  else if(both.length===1){ ee="Möglich (possible)"; eeWhy="UMN + LMN nur in einer Region ("+names(both)+"). Mit EMG-Befunden ggf. „wahrscheinlich, laborgestützt“."; }
+  else if(U.length>=2){ ee="Möglich (possible)"; eeWhy="UMN-Zeichen allein in ≥ 2 Regionen ("+names(U)+")."; }
+  else if(lmnRostral){ ee="Möglich (possible)"; eeWhy="LMN-Zeichen rostral der UMN-Zeichen."; }
+  else if(any){ ee="Nicht erfüllt"; eeWhy="Bisher nur "+(U.length?"UMN":"LMN")+"-Zeichen in "+names(U.length?U:L)+"."; }
+  else { ee="–"; eeWhy="Noch keine Befunde gewählt."; }
+
+  // Gold-Coast-Kriterien (2019)
+  const prog = !!state["gc:prog"], excl = !!state["gc:excl"];
+  let motor = false, motorWhy;
+  if(both.length>=1){ motor=true; motorWhy="UMN + LMN in "+names(both)+"."; }
+  else if(L.length>=2){ motor=true; motorWhy="LMN in ≥ 2 Regionen ("+names(L)+")."; }
+  else { motorWhy = any ? "Bisher weder UMN + LMN in einer Region noch LMN in ≥ 2 Regionen." : "Noch keine Befunde gewählt."; }
+  const met = [motor,prog,excl].filter(Boolean).length;
+  const gc = met===3 ? "Erfüllt" : (met ? met+" von 3 Bedingungen" : "Nicht erfüllt");
+  const gcBtn = (id,l,d) => '<li><button type="button" class="item" data-id="gc:'+id+'" aria-pressed="'+(state["gc:"+id]?"true":"false")+'"><span class="box">'+CHECK+'</span><span>'+l+'<span class="detail">'+d+'</span></span></button></li>';
+  const gcHtml = `
+    <div class="crit"><div class="crit-title">Gold-Coast-Kriterien (2019)</div><div class="crit-val">${gc}</div>
+      <ul class="gc"><li class="${motor?"ok":""}"><span class="mark">${motor?"✓":""}</span><span>UMN + LMN in einer Region oder LMN in ≥ 2 Regionen<span class="detail">${motorWhy}</span></span></li></ul>
+      <div class="gc-label">Bitte selbst beurteilen:</div>
+      <ul class="items gcx">
+        ${gcBtn("prog","Progredienter Verlauf","Zeichen und Symptome nehmen zu")}
+        ${gcBtn("excl","Andere Ursachen ausgeschlossen","keine elektrophysiologischen, bildgebenden oder pathologischen Hinweise auf eine andere Erkrankung")}
+      </ul>
+      <p class="crit-why">Alle drei Bedingungen müssen erfüllt sein.</p>
+    </div>`;
+
+  window.V = {ee, motor, prog, excl, cogSel, apathy, others, both, U, L};
+  document.getElementById("verdict").innerHTML = `
+    <h2>Einordnung der Befunde</h2>
+    <div class="crit"><div class="crit-title">Regionen mit UMN-Befund</div><div class="crit-val">${U.length} von 4</div><p class="crit-why">${names(U)}</p></div>
+    <div class="crit"><div class="crit-title">Regionen mit LMN-Befund</div><div class="crit-val">${L.length} von 4</div><p class="crit-why">${names(L)}</p></div>
+    ${gcHtml}
+    <div class="crit"><div class="crit-title">Kognition und Verhalten</div><div class="crit-val">${cogVal}</div><p class="crit-why">${cogWhy}</p></div>
+    <div class="caveat">Für das motorische Muster zählen nur angeklickte klinische Befunde. LMN-Beteiligung kann zusätzlich im EMG belegt werden.</div>`;
+}
+
+function selected(side, type){
+  return REGIONS.map(r=>{
+    const items = r[side].map((it,i)=>({...it,i}))
+      .filter(it=>it.t===type && state[itemId(r,side,it.i)])
+      .map(it=>it.l + (it.g && it.g!=="Arm/Hand" ? " ("+it.g+")" : ""));
+    return items.length ? r.name.toLowerCase()+": "+items.join(", ") : null;
+  }).filter(Boolean).join("; ");
+}
+
+function buildLetter(){
+  const V = window.V; if(!V) return "";
+  const out = [];
+  const umnS = selected("umn","s"), lmnS = selected("lmn","s");
+  const sym = [selected("umn","y"), selected("lmn","y")].filter(Boolean).join("; ");
+  const rn = arr => arr.map(x=>x.r.name.toLowerCase()).join(", ");
+
+  if(!umnS && !lmnS && !sym && !V.cogSel.length) return "Noch keine Befunde ausgewählt.";
+
+  out.push("Befund: " + (umnS ? "Zeichen des 1. Motoneurons " + umnS + "." : "Keine Zeichen des 1. Motoneurons.")
+    + " " + (lmnS ? "Zeichen des 2. Motoneurons " + lmnS + "." : "Keine Zeichen des 2. Motoneurons."));
+  if(sym) out.push("Anamnestisch: " + sym + ".");
+  if(V.cogSel.length) out.push("Verhalten: " + V.cogSel.map(c=>c.l).join(", ") + ".");
+
+  let b = "Beurteilung: ";
+  if(V.both.length) b += "Kombinierte Zeichen des 1. und 2. Motoneurons in " + V.both.length + (V.both.length>1?" Regionen":" Region") + " (" + rn(V.both) + ").";
+  else if(V.U.length || V.L.length) b += [V.U.length ? "Zeichen des 1. Motoneurons "+rn(V.U) : "", V.L.length ? "Zeichen des 2. Motoneurons "+rn(V.L) : ""].filter(Boolean).join(", ") + ".";
+  else b += "Keine Motoneuronzeichen im klinischen Befund.";
+  if(V.motor && V.prog && V.excl) b += " Gold-Coast-Kriterien erfüllt.";
+  else if(V.motor){
+    const open = [!V.prog ? "Dokumentation der Progredienz" : "", !V.excl ? "Ausschluss anderer Ursachen" : ""].filter(Boolean).join(" und ");
+    b += " Motorisches Muster der Gold-Coast-Kriterien erfüllt, ausstehend: " + open + ".";
+  }
+  else if(V.U.length || V.L.length) b += " Motorisches Muster der Gold-Coast-Kriterien bisher nicht erfüllt.";
+  out.push(b);
+
+  if(V.cogSel.length){
+    const pattern = V.cogSel.length>=3 ? " Bei ≥ 3 Verhaltensmerkmalen an ALS-FTD denken." : (V.apathy || V.others>=2 ? " Hinweis auf eine Verhaltensbeteiligung (ALSbi)." : "");
+    out.push("Verhaltensänderungen:" + pattern + " Fremdanamnese und neuropsychologische Testung (z. B. ECAS) empfohlen.");
+  }
+  return out.join("\n\n");
+}
+
+function renderLetter(){
+  const box = document.getElementById("letter");
+  if(!box.hidden) document.getElementById("letterText").value = buildLetter();
+}
+
+function update(){ const T = tally(); renderAxis(T); renderVerdict(T); renderLetter(); }
+
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".item");
+  if(!b) return;
+  const id = b.dataset.id;
+  state[id] = !state[id];
+  if(!state[id]) delete state[id];
+  b.setAttribute("aria-pressed", state[id] ? "true" : "false");
+  save(); update();
+});
+document.getElementById("reset").addEventListener("click", ()=>{
+  state = {}; save();
+  document.querySelectorAll(".item").forEach(b=>b.setAttribute("aria-pressed","false"));
+  update();
+});
+
+document.getElementById("letterBtn").addEventListener("click", e=>{
+  const box = document.getElementById("letter");
+  box.hidden = !box.hidden;
+  e.currentTarget.setAttribute("aria-expanded", String(!box.hidden));
+  renderLetter();
+});
+document.getElementById("copyBtn").addEventListener("click", async e=>{
+  const ta = document.getElementById("letterText"), btn = e.currentTarget;
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch(err){}
+  if(!ok){ try { ta.select(); ok = document.execCommand("copy"); } catch(err){} }
+  btn.textContent = ok ? "Kopiert" : "Text markiert";
+  if(!ok){ ta.select(); }
+  setTimeout(()=>{ btn.textContent = "Kopieren"; }, 1800);
+});
+
+renderRegions(); update();
+</script>
+</body>
+</html>
