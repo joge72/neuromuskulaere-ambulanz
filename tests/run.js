@@ -74,6 +74,7 @@ eq("EKG PR 240", D.ecgFlags(240, null, null)[0].startsWith("PR ≥ 240"), true);
 eq("EKG QRS 120", D.ecgFlags(null, 120, null).length, 1);
 const mirs = data.dm1.modules.find(m => m.id === "mirs");
 eq("MIRS Text", mirs.evaluate({ i: { mirs: 3 } }).text, "MIRS 3/5 (distale Schwäche).");
+for (const k of ["dm1", "dm2"]) eq(k + " Notfallpass-Baustein", data[k].modules.find(m => m.id === "text").items.some(i => i.id === "notfallpass" && i.text.includes("Notfallpass für Muskelkranke")), true);
 eq("DM2 ohne MIRS", data.dm2.modules.some(m => m.id === "mirs"), false);
 
 /* Eindeutige IDs je Seite */
