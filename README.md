@@ -7,9 +7,9 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 | `index.html` | Startseite mit Übersicht |
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
 | `dm-ndm-register.html` | Registeraufnahme DM/NDM mit MRC-Kraftgraden, Procedere, Arztbrief-Text und Registerliste |
-| `als.html` | ALS-Verlaufskontrolle: ALSFRS-R mit ΔFS, Verlauf, King's- und MiToS-Stadium; Gewicht und Atemfunktion; Checkliste; Textbausteine |
-| `dm1.html` | DM1-Jahreskontrolle: MIRS, Epworth, EKG/FVC mit Hinweisen; Checkliste nach Konsensus-Empfehlungen; Textbausteine |
-| `dm2.html` | DM2-Jahreskontrolle: Epworth, Schmerz, EKG/FVC mit Hinweisen; Checkliste nach Konsensus-Empfehlungen; Textbausteine |
+| `als.html` | ALS: Erstvorstellung oder Verlaufskontrolle; Neurostatus; ALSFRS-R mit ΔFS, Verlauf, King's- und MiToS-Stadium; Gewicht und Atemfunktion; Checklisten; Textbausteine |
+| `dm1.html` | DM1: Erstvorstellung oder Jahreskontrolle; Neurostatus; MIRS, Epworth, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
+| `dm2.html` | DM2: Erstvorstellung oder Jahreskontrolle; Neurostatus; Epworth, Schmerz, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
 
 ## Aufbau
 
@@ -18,10 +18,13 @@ Die Krankheitsseiten (`als.html`, `dm1.html`, `dm2.html`) bestehen nur aus wenig
 ```
 assets/nma.css      gemeinsames Design
 assets/nma.js       gemeinsamer Programmteil: Skalen, Checklisten, Textbausteine, Brieftext
-daten/als.js        Inhalte ALS (Skalen, Rechenregeln, Checkliste, Textbausteine)
+daten/neurostatus.js Bausteine für den Neurostatus (MRC-Muskelgruppen, Reflexe, Gang …)
+daten/als.js        Inhalte ALS (Neurostatus, Skalen, Rechenregeln, Checklisten, Textbausteine)
 daten/dm.js         Inhalte DM1 und DM2
 tests/run.js        Prüfung der Rechenregeln: node tests/run.js
 ```
+
+Jede Krankheitsseite fragt zuerst nach der Konsultationsart (Erstvorstellung oder Verlaufskontrolle). Inhalte, die nur zu einer Art gehören, tragen `visit: "erst"` bzw. `visit: "verlauf"`; ohne Angabe erscheinen sie bei beiden.
 
 Neue Skalen, Checklistenpunkte oder Textbausteine werden in der passenden Datei unter `daten/` ergänzt. Eine neue Krankheitsseite braucht eine Datei unter `daten/` und eine kurze HTML-Datei wie `als.html`.
 

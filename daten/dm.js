@@ -25,7 +25,7 @@
   function messModule(type) {
     const fields = [
       { id: "date", label: "Datum", type: "date" },
-      type === 1 ? { id: "ctg", label: "CTG-Repeats (DMPK)", type: "num", hint: "laut Befund, falls bekannt" } : null,
+      type === 1 ? { id: "ctg", label: "CTG-Repeats (DMPK)", type: "num", hint: "laut Befund, falls bekannt", visit: "erst" } : null,
       { id: "ess", label: "Epworth Sleepiness Scale", type: "num", unit: "/24", hint: "Summenwert aus dem Fragebogen" },
       type === 2 ? { id: "nrs", label: "Muskelschmerz (NRS)", type: "num", unit: "/10" } : null,
       { id: "pr", label: "EKG: PR-Intervall", type: "num", unit: "ms" },
@@ -45,7 +45,7 @@
         const rows = [], parts = [];
         let flags = [];
         const ctg = v("ctg"), ess = v("ess"), nrs = v("nrs"), pr = v("pr"), qrs = v("qrs"), qtc = v("qtc"), fvc = v("fvc"), fvcL = v("fvcL"), ck = v("ck");
-        if (ctg !== null) parts.push(`DMPK-CTG-Expansion ca. ${u.fmt(ctg, 0)} Repeats`);
+        if (ctg !== null && s.visit !== "verlauf") parts.push(`DMPK-CTG-Expansion ca. ${u.fmt(ctg, 0)} Repeats`);
         if (ess !== null) {
           const c = calc.essClass(ess);
           if (c) { rows.push({ l: "Epworth", v: `<b>${u.fmt(ess, 0)}</b>/24`, n: c + " (0–10 normal, 11–12 leicht, 13–15 mäßig, 16–24 ausgeprägt)" }); parts.push(`Epworth Sleepiness Scale ${u.fmt(ess, 0)}/24 (${c})`); }
@@ -159,9 +159,92 @@
     ];
     G.forEach(g => { g.items = g.items.filter(Boolean); });
     return {
-      type: "checklist", id: "check", title: "Jahreskontrolle", short: "Checkliste",
+      type: "checklist", id: "check", title: "Jahreskontrolle", short: "Checkliste", visit: "verlauf",
       source: dm1 ? "In Anlehnung an die Consensus-based Care Recommendations für DM1 (Ashizawa et al., Neurol Clin Pract 2018)." : "In Anlehnung an die Consensus-based Care Recommendations für DM2 (Schoser et al., Neurol Clin Pract 2019).",
       intro: "Abhaken, was besprochen oder veranlasst wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
+      groups: G
+    };
+  }
+
+  /* ---------- Neurostatus ---------- */
+  function status(type) {
+    const ns = NMA.ns, dm1 = type === 1;
+    const myotonie = { title: "Myotonie", items: [
+      { id: "griff", l: "Griffmyotonie", norm: "keine Griffmyotonie", nl: "keine", d: dm1 ? "" : "bei DM2 oft gering oder fehlend", o: [["ja", "vorhanden"], ["warm", "mit Warm-up-Phänomen"]] },
+      { id: "perk", l: "Perkussionsmyotonie", norm: "keine Perkussionsmyotonie", nl: "keine", o: [["thenar", "Thenar"], ["fext", "Fingerextensoren"], ["zunge", "Zunge"]] }
+    ]};
+    const kopf = dm1
+      ? { title: "Kopf und Hirnnerven", items: [
+          { id: "gesicht", l: "Gesicht", norm: "keine Facies myopathica", nl: "unauffällig", o: [["myop", "Facies myopathica"], ["temp", "Temporalisatrophie"], ["mass", "Masseteratrophie"], ["glatze", "frontale Glatze"]] },
+          { id: "ptosis", l: "Lider", norm: "keine Ptosis", o: [["ptosis", "Ptosis"]], side: true },
+          { id: "mimik", l: "Mimik", norm: "mimische Muskulatur kräftig", o: [["schw", "Schwäche"], ["lid", "inkompletter Lidschluss"]] },
+          ns.okulo([["doppel", "Doppelbilder"]]),
+          { id: "sprache", l: "Sprechen", norm: "keine Dysarthrie", o: [["nasal", "näselnd"], ["dys", "dysarthrisch"]] },
+          { id: "scm", l: "M. sternocleidomastoideus", norm: "keine Atrophie des M. sternocleidomastoideus", nl: "unauffällig", o: [["atr", "Atrophie"]], side: true }
+        ]}
+      : { title: "Kopf und Hirnnerven", items: [
+          { id: "mimik", l: "Mimik", norm: "mimische Muskulatur kräftig", o: [["schw", "faziale Schwäche"]] },
+          { id: "ptosis", l: "Lider", norm: "keine Ptosis", o: [["ptosis", "Ptosis"]], side: true },
+          ns.okulo([["doppel", "Doppelbilder"]])
+        ]};
+    const motorik = dm1
+      ? { title: "Motorik", items: [
+          { id: "atrophie", l: "Atrophien", norm: "keine Atrophien", nl: "keine", side: true, o: [["unterarm", "Unterarme distal"], ["hand", "Hände"], ["unter", "Unterschenkel"], ["ober", "Oberschenkel"]] },
+          ns.mrc(["nflex", "schab", "ellf", "elle", "handext", "fflex", "fspr", "hfl", "kext", "df", "pf"])
+        ]}
+      : { title: "Motorik", items: [
+          { id: "volumen", l: "Muskelvolumen", norm: "Muskelvolumen regelrecht", nl: "regelrecht", o: [["wade", "Wadenhypertrophie"], ["atr", "Atrophie"]] },
+          { id: "druck", l: "Muskeldruckschmerz", norm: "kein Muskeldruckschmerz", nl: "kein", o: [["prox", "proximal"], ["diffus", "diffus"]] },
+          { id: "tremor", l: "Tremor", norm: "kein Tremor", nl: "kein", o: [["halte", "Haltetremor"], ["aktion", "Aktionstremor"]] },
+          ns.mrc(["nflex", "schab", "ellf", "elle", "handext", "fflex", "hfl", "hext", "habd", "kext", "kfl", "df"])
+        ]};
+    return {
+      type: "exam", id: "status", title: `Neurostatus DM${type}`, short: "Neurostatus",
+      intro: "Je Zeile „unauffällig“ oder die auffälligen Befunde anklicken, bei Bedarf Seite und Ergänzung. Mit „Nicht erhobene Punkte unauffällig“ wird der Rest ergänzt. Im Text erscheinen nur erhobene Punkte.",
+      groups: [kopf, myotonie, motorik,
+        { title: "Reflexe und Sensibilität", items: [ns.reflexe(), ns.sens()] },
+        { title: "Gang", items: [ns.gang, ns.gangproben(dm1 ? [] : [["treppe", "Treppensteigen erschwert"]])] }
+      ]
+    };
+  }
+
+  /* ---------- Checkliste Erstvorstellung ---------- */
+  function checkErst(type) {
+    const dm1 = type === 1;
+    const G = [
+      { title: "Diagnose und Anamnese", items: [
+        { id: "gen", l: dm1 ? "Genetische Sicherung (DMPK-CTG-Expansion)" : "Genetische Sicherung (CNBP-CCTG-Expansion)", d: "vorhanden bzw. veranlasst; nach genetischer Beratung und schriftlicher Einwilligung", inp: "Befund" },
+        { id: "fam", l: "Familienanamnese, Stammbaum", t: "Familienanamnese erhoben", inp: "Befund" },
+        { id: "beginn", l: "Erstsymptom und Erkrankungsbeginn", t: "Erstsymptom und Erkrankungsbeginn erhoben", inp: "z. B. Griffmyotonie seit dem 20. Lj." },
+        dm1 ? { id: "form", l: "Verlaufsform eingeordnet", d: "kongenital, kindlich, juvenil/adult, spät beginnend", inp: "Verlaufsform" } : null,
+        { id: "symptome", l: "Multisystem-Anamnese", d: "Herz, Atmung/Schlaf, Augen, Magen-Darm, Hormone, Kognition, Schmerz" }
+      ]},
+      { title: "Basisdiagnostik", items: [
+        { id: "ekg", l: "12-Kanal-EKG", t: "12-Kanal-EKG abgeleitet", d: "PR, QRS, QTc ins Modul „Messwerte“" },
+        { id: "kardio", l: "Kardiologische Erstvorstellung", d: "Langzeit-EKG, Echokardiographie, ggf. kardiale MRT" },
+        { id: "lufu", l: "Lungenfunktion (FVC sitzend/liegend)" },
+        { id: "schlaf", l: "Schlafanamnese, ggf. Polygraphie/Kapnometrie" },
+        { id: "auge", l: "Augenärztliche Untersuchung (Spaltlampe, Katarakt)" },
+        { id: "labor", l: "Labor", d: "CK, Blutbild, Leberwerte inkl. GGT, HbA1c, Lipide, TSH, Vitamin D; Testosteron bei Männern mit Symptomen" },
+        dm1 ? { id: "nps", l: "Neuropsychologische Testung" } : null
+      ]},
+      { title: "Aufklärung", items: [
+        { id: "multisystem", l: "Charakter als Multisystemerkrankung erklärt, Bedeutung der Jahreskontrollen" },
+        { id: "narkose", l: "Narkoserisiko besprochen, Notfallpass (DGM) empfohlen", flag: "wichtig" },
+        { id: "erbgang", l: "Erbgang und genetische Beratung", d: dm1 ? "autosomal-dominant mit Antizipation; Risiko kongenitaler DM1 bei Vererbung über die Mutter" : "autosomal-dominant" },
+        { id: "familienplan", l: "Familienplanung und Schwangerschaft besprochen" },
+        { id: "fahr", l: "Fahreignung besprochen" },
+        { id: "sozial", l: "Sozialberatung, Selbsthilfe (z. B. DGM)" }
+      ]},
+      { title: "Procedere", items: [
+        { id: "register", l: "Registeraufnahme", d: "DM/NDM-Registeraufnahme" },
+        { id: "kontrolle", l: "Nächste Kontrolle vereinbart", t: "Nächste Kontrolle", inp: "z. B. in 12 Monaten" }
+      ]}
+    ];
+    G.forEach(g => { g.items = g.items.filter(Boolean); });
+    return {
+      type: "checklist", id: "checkErst", title: "Erstvorstellung", short: "Checkliste", visit: "erst",
+      intro: "Abhaken, was erhoben, veranlasst oder besprochen wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
       groups: G
     };
   }
@@ -171,8 +254,9 @@
     const dm1 = type === 1;
     const items = [
       dm1
-        ? { id: "dx", title: "Diagnose", text: "Myotone Dystrophie Typ 1 (Curschmann-Steinert), genetisch gesichert (DMPK-CTG-Repeat-Expansion, ca. [__] Repeats), [klassische/milde/juvenile] Verlaufsform." }
-        : { id: "dx", title: "Diagnose", text: "Myotone Dystrophie Typ 2 (proximale myotone Myopathie, PROMM), genetisch gesichert (CCTG-Repeat-Expansion im CNBP-Gen)." },
+        ? { id: "dx", title: "Diagnose", visit: "erst", text: "Myotone Dystrophie Typ 1 (Curschmann-Steinert), genetisch gesichert (DMPK-CTG-Repeat-Expansion, ca. [__] Repeats), [klassische/milde/juvenile] Verlaufsform." }
+        : { id: "dx", title: "Diagnose", visit: "erst", text: "Myotone Dystrophie Typ 2 (proximale myotone Myopathie, PROMM), genetisch gesichert (CCTG-Repeat-Expansion im CNBP-Gen)." },
+      { id: "aufklaerung", title: "Aufklärung Multisystemerkrankung", visit: "erst", text: `Wir haben die Diagnose ausführlich besprochen. Die myotone Dystrophie Typ ${type} ist eine Multisystemerkrankung, die neben der Muskulatur auch Herz, Atmung, Augen, Hormonsystem und Magen-Darm-Trakt betreffen kann. Daher sind jährliche Kontrollen in unserer Ambulanz sowie kardiologische, augenärztliche und pulmologische Kontrollen wichtig.` },
       { id: "narkose", title: "Narkosehinweis", text: `Bei myotoner Dystrophie Typ ${type} besteht ein erhöhtes Narkoserisiko, insbesondere eine erhöhte Empfindlichkeit gegenüber Sedativa, Opioiden und Muskelrelaxantien sowie ein Risiko für verlängerte Hypoventilation und Aspiration. Vor elektiven Eingriffen anästhesiologische Vorstellung und postoperativ verlängerte Überwachung empfohlen.` },
       { id: "notfallpass", title: "Notfallpass", text: "Es wird empfohlen, den „Notfallpass für Muskelkranke“ über die DGM zu bestellen und stets bei sich zu tragen." },
       { id: "proc", title: "Procedere Jahreskontrollen", text: "Vorstellung an der Universitätsklinik für Kardiologie bzw. jährliche kardiologische Kontrollen empfohlen (Herzrhythmusstörung? Kardiomyopathie?), Zuweisung ausgehändigt.\nVorstellung an der Universitätsklinik für Augenheilkunde bzw. Kontrolle im niedergelassenen augenärztlichen Bereich (Katarakt?), Zuweisung ausgehändigt.\nJährliche Kontrollen beim niedergelassenen Facharzt für Pulmologie (OSAS? Respiratorische Insuffizienz? Lungenfunktionstest h.e.)." },
@@ -192,20 +276,25 @@
     type: "links", id: "tools", title: "Weitere Werkzeuge", short: "Werkzeuge",
     items: [
       { href: "dm-ndm-register.html", title: "DM/NDM-Registeraufnahme", desc: "Ausführliches Aufnahmeformular mit MRC-Kraftgraden und Registerliste" },
-      { href: "dm1.html", title: "Myotone Dystrophie Typ 1", desc: "Jahreskontrolle DM1" },
-      { href: "dm2.html", title: "Myotone Dystrophie Typ 2", desc: "Jahreskontrolle DM2" }
+      { href: "dm1.html", title: "Myotone Dystrophie Typ 1", desc: "Erstvorstellung und Jahreskontrolle DM1" },
+      { href: "dm2.html", title: "Myotone Dystrophie Typ 2", desc: "Erstvorstellung und Jahreskontrolle DM2" }
     ]
   };
   const linksFor = type => ({ ...links, items: links.items.filter(l => l.href !== `dm${type}.html`) });
 
+  const VISIT_INFO = { erst: "Genetik und Familienanamnese, ausführlicher Neurostatus, Basisdiagnostik der Organbeteiligung, Aufklärung", verlauf: "Jahreskontrolle: Neurostatus, Messwerte, Kontrollpunkte nach Organsystemen" };
   NMA.data.dm1 = {
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
-    lead: "Jahreskontrolle: MIRS, Messwerte mit EKG-Hinweisen, Checkliste nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    modules: [mirs, messModule(1), checklist(1), snippets(1), linksFor(1)]
+    lead: "Neurostatus, MIRS, Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
+    visitInfo: VISIT_INFO,
+    order: { erst: ["checkErst", "status", "mirs", "mess", "text", "tools"], verlauf: ["status", "mirs", "mess", "check", "text", "tools"] },
+    modules: [status(1), mirs, messModule(1), checkErst(1), checklist(1), snippets(1), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
-    lead: "Jahreskontrolle: Messwerte mit EKG-Hinweisen, Checkliste nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    modules: [messModule(2), checklist(2), snippets(2), linksFor(2)]
+    lead: "Neurostatus, Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
+    visitInfo: VISIT_INFO,
+    order: { erst: ["checkErst", "status", "mess", "text", "tools"], verlauf: ["status", "mess", "check", "text", "tools"] },
+    modules: [status(2), messModule(2), checkErst(2), checklist(2), snippets(2), linksFor(2)]
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,9 +1,10 @@
 /* Prüft die Rechenregeln der Skalen. Aufruf: node tests/run.js */
 "use strict";
 require("../assets/nma.js");
+require("../daten/neurostatus.js");
 require("../daten/als.js");
 require("../daten/dm.js");
-const { u, data } = globalThis.NMA;
+const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
   n++;
@@ -77,11 +78,53 @@ eq("MIRS Text", mirs.evaluate({ i: { mirs: 3 } }).text, "MIRS 3/5 (distale Schw�
 for (const k of ["dm1", "dm2"]) eq(k + " Notfallpass-Baustein", data[k].modules.find(m => m.id === "text").items.some(i => i.id === "notfallpass" && i.text.includes("Notfallpass für Muskelkranke")), true);
 eq("DM2 ohne MIRS", data.dm2.modules.some(m => m.id === "mirs"), false);
 
+
+/* Neurostatus: Raster */
+const mrcIt = globalThis.NMA.ns.mrc(["nflex", "schab", "ellf", "handext", "hfl", "kext", "df"]);
+const allFive = {}; ["schab", "ellf", "handext", "hfl", "kext", "df"].forEach(k => { allFive[k + "_r"] = "5"; allFive[k + "_l"] = "5"; });
+eq("MRC Summe 60", exam.mrcSum(mrcIt, allFive), { complete: true, sum: 60 });
+eq("MRC 4- und 4+ zählen 4", exam.mrcSum(mrcIt, { ...allFive, df_r: "4-", df_l: "4+" }).sum, 58);
+eq("MRC unvollständig", exam.mrcSum(mrcIt, { schab_r: "5" }).complete, false);
+eq("MRC Text normal", exam.gridText(mrcIt, allFive), "Kraft (MRC): 5/5 in allen geprüften Muskelgruppen; MRC-Summenscore 60/60");
+eq("MRC Text Parese", exam.gridText(mrcIt, { ...allFive, df_r: "3", df_l: "4", nflex: "4" }),
+  "Kraft (MRC): Nackenbeugung 4; Fußhebung re 3, li 4; übrige geprüfte Muskelgruppen 5/5; MRC-Summenscore 57/60");
+eq("MRC nur auffällige Seite", exam.gridText(mrcIt, { ...allFive, df_r: "3" }), "Kraft (MRC): Fußhebung re 3; übrige geprüfte Muskelgruppen 5/5; MRC-Summenscore 58/60");
+eq("MRC Text bds gleich", exam.gridText(mrcIt, { hfl_r: "4", hfl_l: "4" }), "Kraft (MRC): Hüftbeugung bds 4; übrige geprüfte Muskelgruppen 5/5");
+eq("MRC leer", exam.gridText(mrcIt, {}), null);
+const merIt = globalThis.NMA.ns.reflexe();
+const merN = {}; ["bsr", "rpr", "tsr", "psr", "asr"].forEach(k => { merN[k + "_r"] = "2"; merN[k + "_l"] = "2"; });
+eq("MER normal", exam.gridText(merIt, merN), "MER seitengleich mittellebhaft");
+eq("MER auffällig", exam.gridText(merIt, { ...merN, asr_r: "0", asr_l: "0", psr_r: "4", psr_l: "3" }),
+  "MER PSR re gesteigert, li lebhaft; ASR bds fehlend; übrige mittellebhaft");
+
+/* Neurostatus: Befundzeilen */
+const zunge = data.als.modules.find(m => m.id === "status").groups[0].items.find(i => i.id === "zunge");
+eq("Befund normal", exam.examItemText(zunge, { x: { zunge: { sel: ["n"] } }, g: {} }), "Zunge ohne Atrophie und Faszikulationen, frei beweglich");
+eq("Befund auffällig", exam.examItemText(zunge, { x: { zunge: { sel: ["atr", "fasz"], note: "li betont" } }, g: {} }), "Zunge: Atrophie, Faszikulationen (li betont)");
+const ptosis = data.dm1.modules.find(m => m.id === "status").groups[0].items.find(i => i.id === "ptosis");
+eq("Befund mit Seite", exam.examItemText(ptosis, { x: { ptosis: { sel: ["ptosis"], side: "bds" } }, g: {} }), "Lider: Ptosis beidseits");
+eq("Befund leer", exam.examItemText(ptosis, { x: {}, g: {} }), null);
+
+/* Konsultationsart */
+for (const k of ["als", "dm1", "dm2"]) {
+  const d = data[k];
+  eq(k + " Erst-Checkliste nur Erst", d.modules.find(m => m.id === "checkErst").visit, "erst");
+  eq(k + " Verlaufs-Checkliste nur Verlauf", d.modules.find(m => m.id === "check").visit, "verlauf");
+  eq(k + " Neurostatus bei beiden", !!d.modules.find(m => m.id === "status") && !d.modules.find(m => m.id === "status").visit, true);
+  for (const v of ["erst", "verlauf"]) {
+    const ids = d.modules.map(m => m.id);
+    eq(k + " Reihenfolge " + v + " kennt alle Module", d.order[v].every(id => ids.includes(id)), true);
+  }
+}
+/* ALS: Vorwert zählt in der Erstvorstellung nicht */
+const erstTxt = alsMod.evaluate({ ...st, visit: "erst" }, u).text;
+eq("ALS Erst ohne Vorwert", erstTxt.includes("Vorwert"), false);
+
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
   const ids = data[k].modules.map(m => m.id);
   eq(k + " Modul-IDs eindeutig", new Set(ids).size, ids.length);
-  data[k].modules.filter(m => m.type === "checklist").forEach(m => {
+  data[k].modules.filter(m => m.type === "checklist" || m.type === "exam").forEach(m => {
     const it = m.groups.flatMap(g => g.items.map(i => i.id));
     eq(k + " Checklisten-IDs eindeutig", new Set(it).size, it.length);
   });

@@ -5,7 +5,12 @@
  *             die Funktion evaluate(s, u) liefert Ergebnis, Hinweise und Text für den Brief.
  *   checklist Checkliste mit Gruppen; abgehakte Punkte gehen in den Brief, offene werden angezeigt.
  *   snippets  Textbausteine, die per Klick in den Brief übernommen und vorher angepasst werden können.
+ *   exam      Neurostatus: Befundzeilen (normal/auffällig, ggf. Seite) und Raster für Kraft (MRC) und Reflexe.
  *   links     Verweise auf andere Werkzeuge (kein Text).
+ *
+ * Konsultationsart: Module, Felder, Gruppen, Items und Textbausteine können mit
+ * visit: "erst" (nur Erstvorstellung) oder visit: "verlauf" (nur Verlaufskontrolle) markiert werden.
+ * Ohne Angabe erscheinen sie bei beiden. Zu Beginn wählt man die Konsultationsart.
  *
  * Es wird nichts gespeichert: Jeder Aufruf startet leer.
  */
@@ -48,15 +53,88 @@
   const NMA = root.NMA || {};
   NMA.u = u; NMA.defs = {}; NMA.data = NMA.data || {};
   root.NMA = NMA;
+  /* ---------- Neurostatus: reine Textfunktionen (auch für Tests) ---------- */
+  const SIDES = ["re", "li", "bds"];
+  const REFLEX = [["0", "∅", "fehlend"], ["1", "↓", "abgeschwächt"], ["2", "N", "mittellebhaft"], ["3", "↑", "lebhaft"], ["4", "↑↑", "gesteigert"]];
+  const MRC = ["0", "1", "2", "3", "4-", "4", "4+", "5"];
+  const gridOpts = it => it.grid === "reflex" ? REFLEX : MRC.map(v => [v, v, v]);
+  const gridNormal = it => it.grid === "reflex" ? "2" : "5";
+  const cells = it => it.rows.flatMap(([id, , single]) => single ? [id] : [id + "_r", id + "_l"]);
+
+  /* MRC-Summenscore (Kleyweg 1991): 6 Muskelgruppen beidseits, 0–5, max. 60; 4- und 4+ zählen als 4 */
+  function mrcSum(it, g) {
+    const rows = it.rows.filter(r => r[3]);
+    if (rows.length !== 6) return null;
+    const vals = rows.flatMap(([id]) => [g[id + "_r"], g[id + "_l"]]);
+    const complete = vals.every(v => v !== undefined);
+    return { complete, sum: vals.reduce((a, v) => a + (v === undefined ? 0 : parseInt(v, 10)), 0) };
+  }
+
+  function sidePhrase(r, l) {
+    if (r !== undefined && l !== undefined && r === l) return { both: true, v: r };
+    return { both: false, r, l };
+  }
+
+  function gridText(it, g) {
+    const filled = cells(it).filter(c => g[c] !== undefined);
+    if (!filled.length) return null;
+    const N = gridNormal(it);
+    const name = v => it.grid === "reflex" ? REFLEX.find(o => o[0] === v)[2] : v;
+    const abn = [];
+    it.rows.forEach(([id, lab, single]) => {
+      if (single) { if (g[id] !== undefined && g[id] !== N) abn.push(`${lab} ${name(g[id])}`); return; }
+      const r = g[id + "_r"], l = g[id + "_l"];
+      const ra = r !== undefined && r !== N, la = l !== undefined && l !== N;
+      if (!ra && !la) return;
+      const p = sidePhrase(r, l);
+      // Kraft: nur die auffällige Seite; Reflexe: beide Seiten (Seitendifferenz ist relevant)
+      const showR = it.grid === "mrc" ? ra : r !== undefined, showL = it.grid === "mrc" ? la : l !== undefined;
+      abn.push(p.both ? `${lab} bds ${name(r)}` : `${lab} ${u.join([showR && `re ${name(r)}`, showL && `li ${name(l)}`])}`);
+    });
+    const allFilled = filled.length === cells(it).length;
+    let t;
+    if (it.grid === "mrc") {
+      t = abn.length ? `${abn.join("; ")}${abn.length < it.rows.length ? "; übrige geprüfte Muskelgruppen 5/5" : ""}` : "5/5 in allen geprüften Muskelgruppen";
+      const ms = mrcSum(it, g);
+      if (ms && ms.complete) t += `; MRC-Summenscore ${ms.sum}/60`;
+    } else {
+      t = abn.length ? `${abn.join("; ")}${abn.length < it.rows.length ? "; übrige mittellebhaft" : ""}` : (allFilled ? "seitengleich mittellebhaft" : "mittellebhaft");
+    }
+    return `${it.tl || it.l}${it.grid === "reflex" ? " " : ": "}${t}`;
+  }
+
+  function examItemText(it, s) {
+    if (it.grid) return gridText(it, s.g[it.id] || {});
+    const x = s.x[it.id];
+    if (!x || !x.sel || !x.sel.length) return null;
+    const abn = x.sel.filter(v => v !== "n");
+    if (!abn.length) return it.norm || `${it.l} unauffällig`;
+    const labs = abn.map(v => { const o = it.o.find(o => o[0] === v); return o ? (o[2] || o[1]) : v; });
+    const side = it.side && x.side ? (x.side === "bds" ? " beidseits" : x.side === "re" ? " rechts" : " links") : "";
+    const note = (x.note || "").trim();
+    return `${it.tl || it.l}: ${labs.join(", ")}${side}${note ? ` (${note})` : ""}`;
+  }
+
+  NMA.exam = { mrcSum, gridText, examItemText, REFLEX, MRC };
+
   if (typeof document === "undefined") return; // Node (Tests): nur Hilfsfunktionen
 
   /* ---------- Zustand ---------- */
-  let DEF = null, ST = {}, INC = {}, appendOpen = false;
-  const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {} });
+  let DEF = null, ST = {}, INC = {}, appendOpen = false, VISIT = null;
+  const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {} });
   const mod = id => DEF.modules.find(m => m.id === id);
+  const vis = x => !x.visit || !VISIT || x.visit === VISIT;
+  /* sichtbare Module, ggf. je Konsultationsart in eigener Reihenfolge (def.order) */
+  const MODS = () => {
+    const a = DEF.modules.filter(vis), o = DEF.order && DEF.order[VISIT];
+    if (!o) return a;
+    const ix = m => { const i = o.indexOf(m.id); return i < 0 ? 999 : i; };
+    return a.slice().sort((x, y) => ix(x) - ix(y));
+  };
+  const VISITS = { erst: "Erstvorstellung", verlauf: "Verlaufskontrolle" };
 
   /* ---------- Rendering ---------- */
-  const KIND = { scale: "Skala", checklist: "Checkliste", snippets: "Textbausteine", links: "Weitere Werkzeuge" };
+  const KIND = { scale: "Skala", checklist: "Checkliste", snippets: "Textbausteine", links: "Weitere Werkzeuge", exam: "Befund" };
 
   function fieldHTML(m, f) {
     const s = ST[m.id], val = s.f[f.id] ?? "";
@@ -86,7 +164,7 @@
 
   function evalScale(m) {
     if (!m.evaluate) return null;
-    try { return m.evaluate(ST[m.id], u); } catch (e) { console.error(e); return { headline: "Fehler bei der Auswertung", rows: [], flags: [], text: "" }; }
+    try { ST[m.id].visit = VISIT; return m.evaluate(ST[m.id], u); } catch (e) { console.error(e); return { headline: "Fehler bei der Auswertung", rows: [], flags: [], text: "" }; }
   }
 
   function resultHTML(m) {
@@ -100,11 +178,11 @@
   function scaleBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    if (m.fields && m.fields.length) h += `<div class="fields">${m.fields.filter(f => !f.show || f.show(s)).map(f => fieldHTML(m, f)).join("")}</div>`;
+    if (m.fields && m.fields.length) h += `<div class="fields">${m.fields.filter(f => vis(f) && (!f.show || f.show(s))).map(f => fieldHTML(m, f)).join("")}</div>`;
     if (m.groups) {
       if (m.tools !== false) h += `<div class="m-tools"><button type="button" class="btn small" data-act="max" data-m="${m.id}">Leere Items auf Normalwert</button><button type="button" class="btn small" data-act="clear" data-m="${m.id}">Skala leeren</button></div>`;
-      h += `<div class="${m.compact ? "compact" : ""}">` + m.groups.map(g => {
-        const items = g.items.filter(it => !it.show || it.show(s));
+      h += `<div class="${m.compact ? "compact" : ""}">` + m.groups.filter(vis).map(g => {
+        const items = g.items.filter(it => vis(it) && (!it.show || it.show(s)));
         const vals = items.map(it => s.i[it.id]).filter(v => v !== undefined);
         const max = items.reduce((a, it) => a + Math.max(...it.options.map(o => o[0])), 0);
         const gsum = g.sum && vals.length ? `<span class="gsum">${vals.reduce((a, b) => a + b, 0)}/${max}</span>` : "";
@@ -115,10 +193,13 @@
     return h;
   }
 
+  /* sichtbare Gruppen mit sichtbaren Items */
+  const clGroups = m => m.groups.filter(vis).map(g => ({ ...g, items: g.items.filter(vis) })).filter(g => g.items.length);
+
   function checklistBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    h += m.groups.map(g => {
+    h += clGroups(m).map(g => {
       const done = g.items.filter(it => s.c[it.id] || s.na[it.id]).length;
       return `<div class="cl-group"><h3><span>${u.esc(g.title)}</span><span class="cnt">${done}/${g.items.length}</span></h3><ul class="cl">${g.items.map(it => {
         const on = !!s.c[it.id], na = !!s.na[it.id];
@@ -136,7 +217,7 @@
   function snippetsBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    h += `<div class="snips">${m.items.map(it => {
+    h += `<div class="snips">${m.items.filter(vis).map(it => {
       const on = !!s.on[it.id];
       const txt = s.txt[it.id] ?? it.text;
       return `<div class="snip${on ? " on" : ""}"><div class="snip-head"><b>${u.esc(it.title)}</b>
@@ -151,13 +232,71 @@
     return `<div class="links">${m.items.map(l => `<a class="lk" href="${u.esc(l.href)}"><b>${u.esc(l.title)}</b><span>${u.esc(l.desc || "")}</span></a>`).join("")}</div>`;
   }
 
+  /* ---------- Neurostatus ---------- */
+  const examGroups = m => m.groups.filter(vis).map(g => ({ ...g, items: g.items.filter(vis) })).filter(g => g.items.length);
+  function examItemHTML(m, it) {
+    const s = ST[m.id];
+    if (it.grid) {
+      const g = s.g[it.id] || {};
+      const opts = gridOpts(it);
+      const btns = cell => `<span class="gbtns">${opts.map(([v, sym, lab]) =>
+        `<button type="button" class="gb${v === gridNormal(it) ? " nrm" : ""}" data-act="grid" data-m="${m.id}" data-i="${it.id}" data-c="${cell}" data-v="${v}" data-key="${m.id}|g|${it.id}|${cell}|${v}" aria-pressed="${g[cell] === v}" title="${u.esc(lab)}">${u.esc(sym)}</button>`).join("")}</span>`;
+      const rows = it.rows.map(([id, lab, single, sum]) => `<tr><th scope="row">${u.esc(lab)}${sum ? ' <span class="hint" title="MRC-Summenscore">●</span>' : ""}</th>${single ? `<td colspan="2">${btns(id)}</td>` : `<td>${btns(id + "_r")}</td><td>${btns(id + "_l")}</td>`}</tr>`).join("");
+      const r = it.grid === "mrc" ? mrcSum(it, g) : null;
+      return `<div class="ex-grid"><div class="ex-gh"><b>${u.esc(it.l)}</b>${r && r.complete ? `<span class="gsum">MRC-Summenscore ${r.sum}/60</span>` : it.grid === "mrc" && it.rows.some(x => x[3]) ? `<span class="hint">Summenscore, sobald die 6 markierten Muskelgruppen (●) beidseits erhoben sind</span>` : ""}</div>
+        <div class="tbl-scroll"><table class="grid"><thead><tr><th></th><th>rechts</th><th>links</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${it.grid === "reflex" ? `<p class="hint">∅ fehlend · ↓ abgeschwächt · N mittellebhaft · ↑ lebhaft · ↑↑ gesteigert/verbreitert</p>` : ""}</div>`;
+    }
+    const x = s.x[it.id] || { sel: [] };
+    const sel = x.sel || [];
+    const abn = sel.filter(v => v !== "n");
+    const key = `${m.id}|x|${it.id}`;
+    return `<div class="ex-row${sel.length ? (abn.length ? " abn" : " ok") : ""}">
+      <span class="ex-l">${u.esc(it.l)}${it.d ? `<span class="d">${u.esc(it.d)}</span>` : ""}</span>
+      <span class="ex-o">
+        <button type="button" class="chip nrm" data-act="ex" data-m="${m.id}" data-i="${it.id}" data-v="n" data-key="${key}|n" aria-pressed="${sel.includes("n")}">${u.esc(it.nl || "unauffällig")}</button>
+        ${it.o.map(([v, lab]) => `<button type="button" class="chip" data-act="ex" data-m="${m.id}" data-i="${it.id}" data-v="${u.esc(v)}" data-key="${key}|${u.esc(v)}" aria-pressed="${sel.includes(v)}">${u.esc(lab)}</button>`).join("")}
+        ${it.side && abn.length ? `<span class="seg sm" role="group" aria-label="Seite">${SIDES.map(sd => `<button type="button" data-act="exside" data-m="${m.id}" data-i="${it.id}" data-v="${sd}" data-key="${key}|s|${sd}" aria-pressed="${x.side === sd}">${sd}</button>`).join("")}</span>` : ""}
+      </span>
+      ${abn.length ? `<input type="text" class="ex-note" data-m="${m.id}" data-xi="${it.id}" data-key="${key}|note" value="${u.esc(x.note || "")}" placeholder="Ergänzung (optional)" aria-label="${u.esc(it.l)}: Ergänzung">` : ""}
+    </div>`;
+  }
+
+  function examBody(m) {
+    let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
+    h += `<div class="m-tools"><button type="button" class="btn small" data-act="exnorm" data-m="${m.id}">Nicht erhobene Punkte unauffällig</button><button type="button" class="btn small" data-act="exclear" data-m="${m.id}">Status leeren</button></div>`;
+    h += examGroups(m).map(g => `<div class="ex-group"><h3>${u.esc(g.title)}</h3>${g.items.map(it => examItemHTML(m, it)).join("")}</div>`).join("");
+    return h;
+  }
+
+  function examText(m) {
+    const s = ST[m.id];
+    const lines = examGroups(m).map(g => {
+      const parts = g.items.map(it => examItemText(it, s)).filter(Boolean);
+      return parts.length ? `${g.title}: ${parts.join("; ")}.` : null;
+    }).filter(Boolean);
+    return lines.length ? (m.textTitle || "Neurologischer Status") + ":\n" + lines.join("\n") : "";
+  }
+
+  function examCount(m) {
+    const s = ST[m.id];
+    let n = 0, tot = 0;
+    examGroups(m).forEach(g => g.items.forEach(it => {
+      tot++;
+      if (it.grid) { if (Object.keys(s.g[it.id] || {}).length) n++; }
+      else if (s.x[it.id] && s.x[it.id].sel.length) n++;
+    }));
+    return { n, tot };
+  }
+
   function moduleHTML(m) {
-    const body = { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody }[m.type](m);
+    const body = { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody, exam: examBody }[m.type](m);
     return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>${m.source ? `<span class="src">${m.source}</span>` : ""}</div><div class="m-body">${body}</div>`;
   }
 
   function renderModule(id) {
     const el = document.getElementById("m-" + id);
+    if (!el) return;
     const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null;
     el.innerHTML = moduleHTML(mod(id));
     if (active) {
@@ -170,8 +309,9 @@
   function moduleText(m) {
     const s = ST[m.id];
     if (m.type === "scale") { const r = evalScale(m); return r && r.text ? r.text : ""; }
+    if (m.type === "exam") return examText(m);
     if (m.type === "checklist") {
-      const lines = m.groups.map(g => {
+      const lines = clGroups(m).map(g => {
         const parts = g.items.filter(it => s.c[it.id]).map(it => {
           const v = (s.v[it.id] || "").trim();
           return (it.t || it.l) + (v ? ` (${v})` : "");
@@ -181,16 +321,16 @@
       return lines.length ? (m.textTitle ? m.textTitle + "\n" : "") + lines.join("\n") : "";
     }
     if (m.type === "snippets") {
-      return m.items.filter(it => s.on[it.id]).map(it => (s.txt[it.id] ?? it.text).trim()).filter(Boolean).join("\n\n");
+      return m.items.filter(vis).filter(it => s.on[it.id]).map(it => (s.txt[it.id] ?? it.text).trim()).filter(Boolean).join("\n\n");
     }
     return "";
   }
 
   function openItems() {
     const out = [];
-    DEF.modules.filter(m => m.type === "checklist").forEach(m => {
+    MODS().filter(m => m.type === "checklist").forEach(m => {
       const s = ST[m.id];
-      m.groups.forEach(g => g.items.forEach(it => {
+      clGroups(m).forEach(g => g.items.forEach(it => {
         if (!s.c[it.id] && !s.na[it.id]) out.push({ m, g, it });
       }));
     });
@@ -198,29 +338,31 @@
   }
 
   function renderOutput() {
-    const blocks = DEF.modules.filter(m => m.type !== "links" && INC[m.id] !== false).map(moduleText).filter(Boolean);
+    const ta = document.getElementById("outText");
+    if (!ta) return;
+    const blocks = MODS().filter(m => m.type !== "links" && INC[m.id] !== false).map(moduleText).filter(Boolean);
     const open = openItems();
     if (appendOpen && open.length) blocks.push("Noch offen: " + open.map(o => o.it.l).join("; ") + ".");
-    document.getElementById("outText").value = blocks.length ? blocks.join("\n\n") : "Noch keine Angaben.";
+    ta.value = blocks.length ? blocks.join("\n\n") : "Noch keine Angaben.";
 
     const box = document.getElementById("openBox");
-    const lists = DEF.modules.filter(m => m.type === "checklist");
-    if (!lists.length) { box.hidden = true; } else {
+    if (!MODS().some(m => m.type === "checklist")) { box.hidden = true; } else {
       box.hidden = false;
       box.innerHTML = open.length
         ? `<b>Noch offen: ${open.length} Punkt${open.length > 1 ? "e" : ""}</b><ul>${open.slice(0, 12).map(o => `<li><a href="#ci-${o.m.id}-${o.it.id}">${u.esc(o.it.l)}</a></li>`).join("")}${open.length > 12 ? `<li>… und ${open.length - 12} weitere</li>` : ""}</ul>`
         : `<b>Alle Checklistenpunkte erledigt oder als nicht relevant markiert.</b>`;
     }
-    DEF.modules.forEach(m => {
+    MODS().forEach(m => {
       const a = document.querySelector(`[data-nav="${m.id}"] .n`);
       if (!a) return;
-      let n = 0;
       const s = ST[m.id];
-      if (m.type === "scale") n = Object.keys(s.i).length + Object.keys(s.f).filter(k => String(s.f[k]).trim() !== "" && s.f[k] !== m._f0[k]).length;
-      if (m.type === "checklist") { const tot = m.groups.reduce((x, g) => x + g.items.length, 0); n = Object.keys(s.c).length + Object.keys(s.na).length; a.textContent = n ? `${n}/${tot}` : ""; a.parentElement.classList.toggle("has", n > 0); return; }
-      if (m.type === "snippets") n = Object.keys(s.on).length;
-      a.textContent = n ? n : "";
-      a.parentElement.classList.toggle("has", n > 0);
+      let txt = "";
+      if (m.type === "scale") { const n = Object.keys(s.i).length + Object.keys(s.f).filter(k => String(s.f[k]).trim() !== "" && s.f[k] !== m._f0[k]).length; txt = n ? String(n) : ""; }
+      if (m.type === "checklist") { const tot = clGroups(m).reduce((x, g) => x + g.items.length, 0); const n = clGroups(m).reduce((x, g) => x + g.items.filter(it => s.c[it.id] || s.na[it.id]).length, 0); txt = n ? `${n}/${tot}` : ""; }
+      if (m.type === "exam") { const c = examCount(m); txt = c.n ? `${c.n}/${c.tot}` : ""; }
+      if (m.type === "snippets") { const n = m.items.filter(vis).filter(it => s.on[it.id]).length; txt = n ? String(n) : ""; }
+      a.textContent = txt;
+      a.parentElement.classList.toggle("has", !!txt);
     });
   }
 
@@ -234,22 +376,46 @@
     DEF = def;
     NMA.defs[def.id] = def;
     def.modules.forEach(m => { ST[m.id] = blank(m); if (m.init) m.init(ST[m.id], u); m._f0 = { ...ST[m.id].f }; });
+    const usesVisit = def.visits !== false && def.modules.some(m => m.visit || (m.groups || m.items || m.fields || []).some(x => x.visit || (x.items || []).some(y => y.visit)));
+    VISIT = usesVisit ? null : "alle";
+    document.title = def.title + " · Neuromuskuläre Ambulanz";
+    renderShell();
+    bind();
+  };
 
+  function visitSwitch() {
+    return `<span class="seg visit" role="group" aria-label="Konsultationsart">${Object.entries(VISITS).map(([k, l]) =>
+      `<button type="button" data-act="visit" data-v="${k}" aria-pressed="${VISIT === k}">${l}</button>`).join("")}</span>`;
+  }
+
+  function renderShell() {
+    const def = DEF;
     const crumbs = [`<a href="index.html">Neuromuskuläre Ambulanz</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
-    const outMods = def.modules.filter(m => m.type !== "links");
-    document.body.innerHTML = `
+    const header = `
       <header class="top"><div class="top-in pad">
         <div><div class="crumbs">${crumbs}</div><h1>${u.esc(def.title)}</h1>${def.lead ? `<p>${def.lead}</p>` : ""}</div>
-        <div class="top-actions"><button class="btn" type="button" id="printBtn">Drucken</button><button class="btn" type="button" id="resetBtn">Alles leeren</button></div>
-      </div></header>
-      <nav class="sec" aria-label="Abschnitte"><div class="in pad">${def.modules.map(m => `<a href="#m-${m.id}" data-nav="${m.id}">${u.esc(m.short || m.title)}<span class="n"></span></a>`).join("")}</div></nav>
+        <div class="top-actions">${VISIT && VISIT !== "alle" ? visitSwitch() : ""}${VISIT ? `<button class="btn" type="button" data-act="print">Drucken</button><button class="btn" type="button" data-act="reset">Alles leeren</button>` : ""}</div>
+      </div></header>`;
+    if (!VISIT) {
+      const sum = k => { const prev = VISIT; VISIT = k; const t = MODS().filter(m => m.type !== "links").map(m => m.short || m.title).join(" · "); VISIT = prev; return t; };
+      document.body.innerHTML = header + `
+        <div class="choose pad"><h2>Art der Konsultation</h2>
+          <div class="choose-grid">${Object.entries(VISITS).map(([k, l]) => `<button type="button" class="choose-btn" data-act="visit" data-v="${k}"><b>${l}</b><span>${u.esc((def.visitInfo || {})[k] || "")}</span><small>${u.esc(sum(k))}</small></button>`).join("")}</div>
+          <p class="hint">Die Auswahl lässt sich oben jederzeit wechseln. Bereits eingegebene Werte bleiben erhalten.</p>
+        </div>`;
+      return;
+    }
+    const mods = MODS();
+    const outMods = mods.filter(m => m.type !== "links");
+    document.body.innerHTML = header + `
+      <nav class="sec" aria-label="Abschnitte"><div class="in pad">${mods.map(m => `<a href="#m-${m.id}" data-nav="${m.id}">${u.esc(m.short || m.title)}<span class="n"></span></a>`).join("")}</div></nav>
       <div class="wrap pad">
-        <main>${def.modules.map(m => `<section class="m" id="m-${m.id}"></section>`).join("")}</main>
+        <main>${mods.map(m => `<section class="m" id="m-${m.id}"></section>`).join("")}</main>
         <aside class="out-col">
           <div class="out">
-            <div class="out-head"><b>Text für den Arztbrief</b><button class="btn primary small" type="button" id="copyBtn">Kopieren</button></div>
-            <div class="out-inc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}" checked>${u.esc(m.short || m.title)}</label>`).join("")}
-              ${def.modules.some(m => m.type === "checklist") ? `<label><input type="checkbox" id="appendOpen">offene Punkte anhängen</label>` : ""}</div>
+            <div class="out-head"><b>Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>
+            <div class="out-inc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}"${INC[m.id] === false ? "" : " checked"}>${u.esc(m.short || m.title)}</label>`).join("")}
+              ${mods.some(m => m.type === "checklist") ? `<label><input type="checkbox" id="appendOpen"${appendOpen ? " checked" : ""}>offene Punkte anhängen</label>` : ""}</div>
             <textarea id="outText" aria-label="Text für den Arztbrief" spellcheck="false"></textarea>
             <div class="out-foot">Wird bei jeder Eingabe neu erstellt. Erst kopieren, dann im Brief nachbearbeiten.</div>
           </div>
@@ -257,31 +423,69 @@
         </aside>
         <footer class="note">${def.footer || ""} Dokumentationshilfe, kein Medizinprodukt und kein Diagnoseinstrument. Eingaben werden weder gespeichert noch übertragen: Beim Neuladen oder Schließen der Seite ist alles leer.</footer>
       </div>`;
-    document.title = def.title + " · Neuromuskuläre Ambulanz";
-    def.modules.forEach(m => renderModule(m.id));
+    mods.forEach(m => renderModule(m.id));
     renderOutput();
-    bind();
-  };
+  }
+
+  function toggleIn(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); return arr; }
+
+  async function copyOut(btn) {
+    const ta = document.getElementById("outText");
+    let ok = false;
+    try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (err) { }
+    if (!ok) { try { ta.select(); ok = document.execCommand("copy"); } catch (err) { } }
+    btn.textContent = ok ? "Kopiert" : "Text markiert";
+    setTimeout(() => { btn.textContent = "Kopieren"; }, 1800);
+  }
 
   function bind() {
     document.addEventListener("click", e => {
       const b = e.target.closest("[data-act]");
       if (!b) return;
+      const act = b.dataset.act;
+      if (act === "visit") { VISIT = b.dataset.v; renderShell(); window.scrollTo(0, 0); return; }
+      if (act === "copy") { copyOut(b); return; }
+      if (act === "print") { window.print(); return; }
+      if (act === "reset") { if (confirm("Alle Eingaben auf dieser Seite löschen?")) location.reload(); return; }
       const m = b.dataset.m ? mod(b.dataset.m) : null, s = m ? ST[m.id] : null;
-      switch (b.dataset.act) {
+      if (!m) return;
+      const id = b.dataset.i;
+      switch (act) {
         case "opt": {
           const v = +b.dataset.v;
-          if (s.i[b.dataset.i] === v) delete s.i[b.dataset.i]; else s.i[b.dataset.i] = v;
+          if (s.i[id] === v) delete s.i[id]; else s.i[id] = v;
           break;
         }
         case "seg": s.f[b.dataset.f] = s.f[b.dataset.f] === b.dataset.v ? "" : b.dataset.v; break;
         case "max":
-          m.groups.forEach(g => g.items.forEach(it => { if ((!it.show || it.show(s)) && s.i[it.id] === undefined) s.i[it.id] = Math.max(...it.options.map(o => o[0])); }));
+          m.groups.filter(vis).forEach(g => g.items.forEach(it => { if (vis(it) && (!it.show || it.show(s)) && s.i[it.id] === undefined) s.i[it.id] = Math.max(...it.options.map(o => o[0])); }));
           break;
         case "clear": s.i = {}; break;
-        case "chk": s.c[b.dataset.i] ? delete s.c[b.dataset.i] : (s.c[b.dataset.i] = true, delete s.na[b.dataset.i]); break;
-        case "na": s.na[b.dataset.i] ? delete s.na[b.dataset.i] : (s.na[b.dataset.i] = true, delete s.c[b.dataset.i]); break;
-        case "snip": s.on[b.dataset.i] ? delete s.on[b.dataset.i] : (s.on[b.dataset.i] = true); break;
+        case "chk": s.c[id] ? delete s.c[id] : (s.c[id] = true, delete s.na[id]); break;
+        case "na": s.na[id] ? delete s.na[id] : (s.na[id] = true, delete s.c[id]); break;
+        case "snip": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "ex": {
+          const x = s.x[id] || (s.x[id] = { sel: [], side: "", note: "" });
+          const v = b.dataset.v;
+          if (v === "n") x.sel = x.sel.includes("n") ? [] : ["n"];
+          else { x.sel = toggleIn(x.sel.filter(y => y !== "n"), v); }
+          if (!x.sel.length) delete s.x[id];
+          break;
+        }
+        case "exside": { const x = s.x[id]; x.side = x.side === b.dataset.v ? "" : b.dataset.v; break; }
+        case "grid": {
+          const g = s.g[id] || (s.g[id] = {});
+          const c = b.dataset.c;
+          if (g[c] === b.dataset.v) delete g[c]; else g[c] = b.dataset.v;
+          break;
+        }
+        case "exnorm":
+          examGroups(m).forEach(gr => gr.items.forEach(it => {
+            if (it.grid) { const g = s.g[it.id] || (s.g[it.id] = {}); cells(it).forEach(c => { if (g[c] === undefined) g[c] = gridNormal(it); }); }
+            else if (!s.x[it.id]) s.x[it.id] = { sel: ["n"], side: "", note: "" };
+          }));
+          break;
+        case "exclear": s.x = {}; s.g = {}; break;
         default: return;
       }
       renderModule(m.id); renderOutput();
@@ -292,28 +496,16 @@
       if (t.id === "appendOpen") { appendOpen = t.checked; renderOutput(); return; }
       if (!m) return;
       const s = ST[m.id];
-      if (t.dataset.f) {
-        s.f[t.dataset.f] = t.value;
-        refreshResult(m.id);
-      }
+      if (t.dataset.f) { s.f[t.dataset.f] = t.value; refreshResult(m.id); }
       if (t.dataset.ci) s.v[t.dataset.ci] = t.value;
       if (t.dataset.si) s.txt[t.dataset.si] = t.value;
+      if (t.dataset.xi && s.x[t.dataset.xi]) s.x[t.dataset.xi].note = t.value;
       renderOutput();
     });
-    document.getElementById("copyBtn").addEventListener("click", async e => {
-      const ta = document.getElementById("outText"), btn = e.currentTarget;
-      let ok = false;
-      try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (err) { }
-      if (!ok) { try { ta.select(); ok = document.execCommand("copy"); } catch (err) { } }
-      btn.textContent = ok ? "Kopiert" : "Text markiert";
-      setTimeout(() => { btn.textContent = "Kopieren"; }, 1800);
-    });
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      if (!confirm("Alle Eingaben auf dieser Seite löschen?")) return;
-      location.reload();
-    });
-    document.getElementById("printBtn").addEventListener("click", () => window.print());
     // Beim Zurückspringen aus dem Browser-Cache nicht den alten Stand zeigen
     window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   }
+
+  /* für Tests im Browser */
+  NMA._debug = { state: () => ST, visit: () => VISIT };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -86,13 +86,13 @@
   const alsfrs = {
     type: "scale", id: "alsfrs", title: "ALSFRS-R", short: "ALSFRS-R",
     source: "Cedarbaum et al., J Neurol Sci 1999. King's-Stadium geschätzt nach Balendra et al. 2014, MiToS nach Chiò et al. 2015.",
-    intro: "Revidierte ALS Functional Rating Scale, 12 Items zu je 0–4 Punkten (max. 48). Symptombeginn eintragen, dann wird die Progressionsrate (ΔFS) berechnet; mit einem Vorwert zusätzlich die Veränderung seit der letzten Visite.",
+    intro: "Revidierte ALS Functional Rating Scale, 12 Items zu je 0–4 Punkten (max. 48). Symptombeginn eintragen, dann wird die Progressionsrate (ΔFS) berechnet; in der Verlaufskontrolle mit einem Vorwert zusätzlich die Veränderung seit der letzten Visite.",
     fields: [
       { id: "date", label: "Datum der Erhebung", type: "date" },
       { id: "onset", label: "Symptombeginn", type: "date", hint: "Tag unbekannt: 15. des Monats wählen" },
       { id: "peg", label: "Gastrostomie (PEG/RIG)", type: "choice", o: ["nein", "ja"], hint: "Bei „ja“ wird Item 5b statt 5a erhoben" },
-      { id: "prevScore", label: "Vorwert ALSFRS-R", type: "num", unit: "/48" },
-      { id: "prevDate", label: "Datum Vorwert", type: "date" }
+      { id: "prevScore", label: "Vorwert ALSFRS-R", type: "num", unit: "/48", visit: "verlauf" },
+      { id: "prevDate", label: "Datum Vorwert", type: "date", visit: "verlauf" }
     ],
     init: (s, u) => { s.f.date = u.today(); s.f.peg = "nein"; },
     groups: ALSFRS_GROUPS,
@@ -109,7 +109,7 @@
       const dfs = calc.deltaFS(r.total, mo);
       if (dfs !== null) rows.push({ l: "ΔFS (Progressionsrate)", v: `<b>${u.fmt(dfs, 2)}</b> Punkte/Monat (${calc.deltaFSClass(dfs)})`, n: `(48 − ${r.total}) / ${u.fmt(mo, 1)} Monate seit Symptombeginn. Orientierung: < 0,5 langsam, 0,5–1,0 intermediär, > 1,0 rasch.` });
       else if (s.f.onset) flags.push("Symptombeginn muss vor dem Erhebungsdatum liegen.");
-      const prev = u.num(s.f.prevScore);
+      const prev = s.visit === "erst" ? null : u.num(s.f.prevScore);
       let slope = null, prevMo = null;
       if (prev !== null) {
         prevMo = u.months(s.f.prevDate, s.f.date);
@@ -178,8 +178,87 @@
   };
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
+  /* ---------- Neurostatus ---------- */
+  const ns = NMA.ns;
+  const status = {
+    type: "exam", id: "status", title: "Neurostatus ALS", short: "Neurostatus",
+    intro: "Je Zeile „unauffällig“ oder die auffälligen Befunde anklicken, bei Bedarf Seite und Ergänzung. Mit „Nicht erhobene Punkte unauffällig“ wird der Rest ergänzt. Im Text erscheinen nur erhobene Punkte.",
+    groups: [
+      { title: "Hirnnerven und bulbär", items: [
+        ns.okulo([["sakk", "verlangsamte Sakkaden"], ["vert", "vertikale Blickparese"]]),
+        { id: "mimik", l: "Mimik", norm: "Mimik seitengleich", o: [["par", "Parese"]], side: true },
+        { id: "masseter", l: "Masseterreflex", norm: "Masseterreflex nicht gesteigert", nl: "nicht gesteigert", o: [["gest", "gesteigert"]] },
+        { id: "gaumen", l: "Gaumensegel", norm: "Gaumensegel seitengleich gehoben", o: [["par", "Parese"]] },
+        { id: "zunge", l: "Zunge", norm: "Zunge ohne Atrophie und Faszikulationen, frei beweglich", o: [["atr", "Atrophie"], ["fasz", "Faszikulationen"], ["schw", "Schwäche"], ["verl", "verlangsamte Beweglichkeit"]] },
+        { id: "sprache", l: "Sprechen", norm: "keine Dysarthrie", o: [["schlaff", "schlaffe Dysarthrie"], ["spast", "spastische Dysarthrie"], ["gem", "gemischte Dysarthrie"], ["anarth", "Anarthrie"]] },
+        { id: "affekt", l: "Affekt", norm: "kein pathologisches Lachen oder Weinen", o: [["pba", "pathologisches Lachen/Weinen"]] }
+      ]},
+      { title: "Motorik", items: [
+        { id: "kopf", l: "Kopfhaltung", norm: "Kopfhaltung regelrecht", o: [["nack", "Nackenstreckerschwäche"], ["drop", "Kopfhalteschwäche (head drop)"]] },
+        { id: "atrophie", l: "Atrophien", norm: "keine Atrophien", nl: "keine", side: true, o: [["hand", "Hand (Thenar, Interossei)"], ["split", "Split-Hand-Muster"], ["unterarm", "Unterarm"], ["schulter", "Schultergürtel"], ["ober", "Oberschenkel"], ["unter", "Unterschenkel"]] },
+        { id: "fasz", l: "Faszikulationen", norm: "keine Faszikulationen", nl: "keine", o: [["oe", "obere Extremitäten"], ["ue", "untere Extremitäten"], ["rumpf", "Rumpf"]] },
+        { id: "tonus", l: "Tonus", norm: "Tonus regelrecht", o: [["spoe", "spastisch OE"], ["spue", "spastisch UE"], ["schlaff", "schlaff"]] },
+        ns.mrc(["nflex", "next", "schab", "ellf", "elle", "handext", "fext", "fspr", "dab", "hfl", "kext", "kfl", "df", "pf"])
+      ]},
+      { title: "Reflexe", items: [
+        ns.reflexe(),
+        { id: "pyr", l: "Pyramidenbahnzeichen", norm: "keine Pyramidenbahnzeichen", nl: "keine", side: true, o: [["bab", "Babinski"], ["hoff", "Hoffmann/Trömner"], ["klon", "Fußkloni"], ["add", "gekreuzter Adduktorenreflex"], ["pmr", "Palmomentalreflex"]] },
+        { id: "bhr", l: "Bauchhautreflexe", norm: "Bauchhautreflexe auslösbar", nl: "auslösbar", o: [["fehl", "fehlend"]] }
+      ]},
+      { title: "Sensibilität, Koordination, Gang", items: [
+        ns.sens("Eine relevante Sensibilitätsstörung passt nicht zur ALS"),
+        ns.koord,
+        ns.gang,
+        ns.gangproben()
+      ]},
+      { title: "Atmung und Kognition", items: [
+        { id: "atmung", l: "Atmung", norm: "Atmung unauffällig", o: [["hilfsm", "Einsatz der Atemhilfsmuskulatur"], ["parad", "paradoxe Bauchatmung"], ["husten", "schwacher Hustenstoß"], ["dysp", "Ruhedyspnoe"]] },
+        { id: "kog", l: "Kognition, Verhalten", norm: "kognitiv und im Verhalten unauffällig", o: [["exek", "exekutive Defizite"], ["verh", "Verhaltensänderung"], ["sprach", "Sprachstörung"]] }
+      ]}
+    ]
+  };
+
+  /* ---------- Checkliste Erstvorstellung ---------- */
+  const checkErst = {
+    type: "checklist", id: "checkErst", title: "Erstvorstellung", short: "Checkliste", visit: "erst",
+    intro: "Abhaken, was erhoben, veranlasst oder besprochen wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
+    groups: [
+      { title: "Anamnese", items: [
+        { id: "beginn", l: "Symptombeginn, Erstsymptom und Ausbreitung", t: "Symptombeginn und Ausbreitung erhoben", inp: "z. B. 03/2026 Schwäche re. Hand, seither Ausbreitung auf li. Hand" },
+        { id: "fam", l: "Familienanamnese: ALS, FTD, Demenz, psychiatrische Erkrankungen", t: "Familienanamnese erhoben", inp: "Befund" },
+        { id: "gewicht", l: "Prämorbides Gewicht und Gewichtsverlauf" },
+        { id: "fremd", l: "Fremdanamnese zu Kognition und Verhalten" },
+        { id: "dd", l: "Hinweise auf Differenzialdiagnosen erfragt", d: "Sensibilitätsstörung, Schmerzen, Blasenstörung, Belastungsabhängigkeit, Toxine, Medikamente" }
+      ]},
+      { title: "Diagnostik", items: [
+        { id: "emg", l: "EMG/NLG inkl. Suche nach Leitungsblöcken", d: "Abgrenzung zur multifokalen motorischen Neuropathie", inp: "Befund" },
+        { id: "mrt", l: "MRT Neurokranium und Halswirbelsäule", d: "ggf. gesamte Neuroachse", inp: "Befund" },
+        { id: "labor", l: "Labor", d: "Blutbild, CRP, Elektrolyte inkl. Calcium, Nieren- und Leberwerte, CK, TSH, Vitamin B12, Folsäure, HbA1c, Immunfixation und freie Leichtketten" },
+        { id: "laborx", l: "Erweitertes Labor nach Klinik", d: "z. B. Borrelien, Lues, HIV, Anti-GM1-Antikörper, Kupfer, Hexosaminidase A" },
+        { id: "liquor", l: "Liquor bei atypischem Bild" },
+        { id: "goldcoast", l: "Gold-Coast-Kriterien geprüft", d: "ALS-Symptomcheck unten verlinkt", inp: "Ergebnis" },
+        { id: "lufu", l: "Lungenfunktion als Ausgangswert (FVC sitzend/liegend, SNIP)" },
+        { id: "ecas", l: "ECAS als Ausgangswert", inp: "Ergebnis" },
+        { id: "genetik", l: "Genetische Untersuchung besprochen bzw. veranlasst", d: "C9orf72, SOD1, TARDBP, FUS; nach genetischer Beratung und schriftlicher Einwilligung" }
+      ]},
+      { title: "Aufklärung und Therapie", items: [
+        { id: "mitteilung", l: "Diagnosemitteilung, möglichst im Beisein von Angehörigen" },
+        { id: "riluzol", l: "Riluzol begonnen", d: "vorher Transaminasen und Blutbild", inp: "Dosis" },
+        { id: "sod1", l: "Bei SOD1-Mutation: Tofersen besprochen" },
+        { id: "studien", l: "Studienteilnahme angesprochen" }
+      ]},
+      { title: "Versorgung", items: [
+        { id: "therapie", l: "Physio-, Ergotherapie, Logopädie verordnet" },
+        { id: "diaet", l: "Ernährungsberatung" },
+        { id: "sozial", l: "Sozialberatung, Selbsthilfegruppe" },
+        { id: "fahr", l: "Fahreignung besprochen" },
+        { id: "kontrolle", l: "Nächste Kontrolle vereinbart", t: "Nächste Kontrolle", inp: "z. B. in 3 Monaten" }
+      ]}
+    ]
+  };
+
   const check = {
-    type: "checklist", id: "check", title: "Verlaufskontrolle", short: "Checkliste",
+    type: "checklist", id: "check", title: "Verlaufskontrolle", short: "Checkliste", visit: "verlauf",
     intro: "Abhaken, was besprochen oder veranlasst wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
     groups: [
       { title: "Krankheitsverlauf", items: [
@@ -245,8 +324,10 @@
     type: "snippets", id: "text", title: "Textbausteine ALS", short: "Textbausteine",
     intro: "Vorlagen zum Anpassen. Eckige Klammern sind Platzhalter. Eigene Formulierungen lassen sich in daten/als.js ergänzen.",
     items: [
-      { id: "dx", title: "Diagnose", text: "Amyotrophe Lateralsklerose (ALS) mit [spinalem/bulbärem] Beginn [Monat/Jahr], Gold-Coast-Kriterien erfüllt." },
-      { id: "riluzol", title: "Riluzol-Therapie", text: "Fortführung der Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
+      { id: "dx", title: "Diagnose", visit: "erst", text: "Amyotrophe Lateralsklerose (ALS) mit [spinalem/bulbärem] Beginn [Monat/Jahr], Gold-Coast-Kriterien erfüllt." },
+      { id: "mitteilung", title: "Diagnosemitteilung", visit: "erst", text: "Die Diagnose wurde dem Patienten/der Patientin [im Beisein von __] ausführlich mitgeteilt. Fragen zu Verlauf, Therapiemöglichkeiten und Unterstützungsangeboten wurden beantwortet. Wir bieten eine engmaschige Anbindung an unsere Ambulanz an." },
+      { id: "riluzolStart", title: "Riluzol-Beginn", visit: "erst", text: "Nach Aufklärung über Wirkung und Nebenwirkungen Beginn einer Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
+      { id: "riluzol", title: "Riluzol-Fortführung", visit: "verlauf", text: "Fortführung der Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
       { id: "peg", title: "PEG-Aufklärung", text: "Wir haben mit dem Patienten/der Patientin und den Angehörigen ausführlich über die Anlage einer perkutanen Gastrostomie gesprochen. Angesichts der zunehmenden Schluckstörung und des Gewichtsverlusts wird die Anlage empfohlen, solange die Atemfunktion dies risikoarm zulässt." },
       { id: "niv", title: "NIV-Einleitung", text: "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] besteht die Indikation zur nicht-invasiven Beatmung. Wir veranlassen die Einleitung über [Zentrum]." },
       { id: "vorsorge", title: "Vorausplanung", text: "Wir haben die Möglichkeiten einer Patientenverfügung und Vorsorgevollmacht besprochen und entsprechende Unterlagen mitgegeben. Ein Gespräch über die Haltung zu lebensverlängernden Maßnahmen inkl. invasiver Beatmung wird beim nächsten Termin fortgeführt." }
@@ -260,7 +341,9 @@
 
   NMA.data.als = {
     id: "als", title: "ALS / Motoneuronerkrankung", calc,
-    lead: "Verlaufskontrolle: ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checkliste und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    modules: [alsfrs, mess, check, snippets, links]
+    lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
+    visitInfo: { erst: "Diagnostik und Differenzialdiagnosen, ausführlicher Neurostatus, Ausgangswerte, Aufklärung", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
+    order: { erst: ["checkErst", "status", "alsfrs", "mess", "text", "tools"], verlauf: ["alsfrs", "status", "mess", "check", "text", "tools"] },
+    modules: [alsfrs, status, mess, checkErst, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);
