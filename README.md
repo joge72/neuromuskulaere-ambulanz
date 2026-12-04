@@ -1,4 +1,8 @@
-# Neuromuskuläre Ambulanz
+# neurojg
+
+Arbeitshilfen für Befund und Dokumentation in der Neurologie: Elektroneurodiagnostik (END, eigenes Repository `befundgebertator`) und Neuromuskuläre Ambulanz (NMA, dieses Repository).
+
+## Neuromuskuläre Ambulanz
 
 Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Build-Schritt und ohne Server.
 

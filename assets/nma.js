@@ -378,7 +378,7 @@
     def.modules.forEach(m => { ST[m.id] = blank(m); if (m.init) m.init(ST[m.id], u); m._f0 = { ...ST[m.id].f }; });
     const usesVisit = def.visits !== false && def.modules.some(m => m.visit || (m.groups || m.items || m.fields || []).some(x => x.visit || (x.items || []).some(y => y.visit)));
     VISIT = usesVisit ? null : "alle";
-    document.title = def.title + " · Neuromuskuläre Ambulanz";
+    document.title = def.title + " · neurojg";
     renderShell();
     bind();
   };
@@ -390,7 +390,7 @@
 
   function renderShell() {
     const def = DEF;
-    const crumbs = [`<a href="index.html">Start</a>`, `<a href="nma.html">Neuromuskuläre Ambulanz</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
+    const crumbs = [`<a href="index.html">neurojg</a>`, `<a href="nma.html">Neuromuskuläre Ambulanz</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
     const header = `
       <header class="top"><div class="top-in pad">
         <div><div class="crumbs">${crumbs}</div><h1>${u.esc(def.title)}</h1>${def.lead ? `<p>${def.lead}</p>` : ""}</div>
