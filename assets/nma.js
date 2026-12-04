@@ -390,7 +390,7 @@
 
   function renderShell() {
     const def = DEF;
-    const crumbs = [`<a href="index.html">Neuromuskuläre Ambulanz</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
+    const crumbs = [`<a href="index.html">Start</a>`, `<a href="nma.html">Neuromuskuläre Ambulanz</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
     const header = `
       <header class="top"><div class="top-in pad">
         <div><div class="crumbs">${crumbs}</div><h1>${u.esc(def.title)}</h1>${def.lead ? `<p>${def.lead}</p>` : ""}</div>
