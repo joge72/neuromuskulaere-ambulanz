@@ -14,17 +14,14 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
 main{max-width:860px;margin:0 auto;padding:48px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
 h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15;margin:0 0 8px;text-wrap:balance}
-.lead{color:var(--muted);margin:0 0 32px;max-width:60ch}
+.lead{color:var(--muted);margin:0 0 28px;max-width:60ch}
+h2.grp{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 10px}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 a.tool{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
 a.tool:hover{border-color:var(--ink)}
 a.tool:focus-visible{outline:2px solid var(--umn);outline-offset:3px}
 a.tool h2{margin:0;font-size:1.2rem}
 a.tool p{margin:0;color:var(--muted);font-size:.95rem}
-.mark{display:flex;gap:4px}
-.mark i{width:22px;height:8px;border-radius:4px;display:block}
-.a .mark i:first-child{background:var(--umn)} .a .mark i:last-child{background:var(--lmn)}
-.r .mark i{background:var(--umn-soft);border:1px solid var(--umn)}
 .open{margin-top:auto;font-weight:700;color:var(--umn);font-size:.92rem}
 footer{margin-top:40px;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:70ch}
 </style>
@@ -32,22 +29,41 @@ footer{margin-top:40px;font-size:.82rem;color:var(--muted);border-top:1px solid 
 <body>
 <main>
   <h1>Neuromuskuläre Ambulanz</h1>
-  <p class="lead">Arbeitshilfen für Befunderhebung, Einordnung und Dokumentation in der Sprechstunde.</p>
+  <p class="lead">Arbeitshilfen für Befunderhebung, Skalen, Checklisten und Dokumentation in der Sprechstunde.</p>
+
+  <h2 class="grp">Krankheitsbilder</h2>
   <div class="tools">
-    <a class="tool a" href="als-symptomcheck.html">
-      <span class="mark"><i></i><i></i></span>
+    <a class="tool" href="als.html">
+      <h2>ALS / Motoneuronerkrankung</h2>
+      <p>ALSFRS-R mit Progressionsrate (ΔFS), King's- und MiToS-Stadium, Gewicht und Atemfunktion, Checkliste Verlaufskontrolle, Textbausteine.</p>
+      <span class="open">Öffnen</span>
+    </a>
+    <a class="tool" href="dm1.html">
+      <h2>Myotone Dystrophie Typ 1</h2>
+      <p>MIRS, Epworth, EKG- und Lungenfunktionswerte mit Hinweisen, Checkliste Jahreskontrolle nach Konsensus-Empfehlungen, Textbausteine.</p>
+      <span class="open">Öffnen</span>
+    </a>
+    <a class="tool" href="dm2.html">
+      <h2>Myotone Dystrophie Typ 2</h2>
+      <p>Epworth, Schmerz, EKG- und Lungenfunktionswerte mit Hinweisen, Checkliste Jahreskontrolle nach Konsensus-Empfehlungen, Textbausteine.</p>
+      <span class="open">Öffnen</span>
+    </a>
+  </div>
+
+  <h2 class="grp">Weitere Werkzeuge</h2>
+  <div class="tools">
+    <a class="tool" href="als-symptomcheck.html">
       <h2>ALS-Symptomcheck</h2>
       <p>Zeichen des 1. und 2. Motoneurons nach Region anklicken, Gold-Coast-Kriterien prüfen, Verhaltensänderungen erfassen und Text für den Arztbrief erzeugen.</p>
       <span class="open">Öffnen</span>
     </a>
-    <a class="tool r" href="dm-ndm-register.html">
-      <span class="mark"><i></i><i></i><i></i></span>
+    <a class="tool" href="dm-ndm-register.html">
       <h2>DM/NDM-Registeraufnahme</h2>
       <p>Aufnahmeformular für myotone Dystrophien und nicht-dystrophe Myotonien mit MRC-Kraftgraden, Arztbrief-Text und Registerliste.</p>
       <span class="open">Öffnen</span>
     </a>
   </div>
-  <footer>Lernhilfen und Dokumentationshilfen, keine Diagnoseinstrumente. Eingaben werden weder gespeichert noch übertragen. Jedes Tool startet beim Öffnen leer.</footer>
+  <footer>Dokumentationshilfen, kein Medizinprodukt und keine Diagnoseinstrumente. Eingaben werden weder gespeichert noch übertragen. Jede Seite startet beim Öffnen leer.</footer>
 </main>
 </body>
 </html>
