@@ -214,13 +214,17 @@
     intro: "Freitext. Nur ausgefüllte Felder erscheinen im Brief.",
     fields: [
       { id: "anam", type: "area", l: "Anamnese", rows: 6 },
-      { id: "dd", type: "toggle", l: "Hinweise auf Differenzialdiagnosen", rows: 2,
-        def: "Keine Schmerzen, keine Sensibilitätsstörung, kein H.a. Umwelttoxine, keine rel. Medikamentenanamnese" },
+      { id: "dd", type: "toggle", l: "Hinweise auf Differenzialdiagnosen", rows: 2, nolabel: true,
+        def: "Keine Schmerzen, keine Sensibilitätsstörung, kein H.a. Umwelttoxine, keine rel. Medikamentenanamnese." },
       { id: "vorerk", type: "area", l: "Frühere Erkrankungen", rows: 3 },
-      { id: "fam", type: "area", l: "Familienanamnese", rows: 2 },
+      { id: "med", type: "meds", l: "Medikamente",
+        sigs: ["1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1", "1-1-1-1", "½-0-0", "0-0-½", "½-0-½", "bei Bedarf", "1× wöchentlich", "Sonstiges"] },
+      { id: "fam", type: "area", l: "Familienanamnese", rows: 2,
+        def: "Keine bekannten Fälle einer ALS, FTD oder anderweitiger Motoneuronerkrankungen. Kein H.a. andere neurologische Erkrankungen." },
       { id: "sozial", type: "area", l: "Sozialanamnese", rows: 2 },
       { id: "veg", type: "area", l: "Vegetativum", rows: 2,
-        chips: ["Orthostatische Hypotonie", "Obstipation", "Diarrhoe", "Stuhlinkontinenz", "Harninkontinenz"] },
+        def: "Appetit, Verdauung, Miktion und Schlaf regelrecht",
+        chips: ["Orthostatische Dysregulation", "Obstipation", "Diarrhoe", "Stuhlinkontinenz", "Harninkontinenz", "Einschlafstörung", "Durchschlafstörung", "Appetitminderung"] },
       { id: "bef", type: "picks", l: "Vorliegende Befunde",
         o: [["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["cmrt", "cMRT"], ["mrthws", "MRT HWS"], ["mrtlws", "MRT LWS"], ["liquor", "Liquor"], ["genetik", "Genetik"], ["sonst", "Sonstiges"]] }
     ]
@@ -251,7 +255,7 @@
         { id: "mrcNacken", l: "Kraft Nacken", grid: "mrc", rows: [[M.nflex[0], "Nackenbeugung", true], [M.next[0], "Nackenstreckung", true]] }
       ]},
       { title: "Obere Extremitäten", prefix: "OE", items: [
-        { id: "atrOE", l: "Atrophien", norm: "Keine eindeutigen Atrophien", nl: "keine", abn: "Atrophie: {} {s}", side: true, o: [["io", "Interosseus I"], ["thenar", "Thenar"], ["hypo", "Hypothenar"], ["split", "Split-Hand"], ["ua", "Unterarm"], ["schulter", "Schultergürtel"]] },
+        { id: "atrOE", l: "Trophik", norm: "Trophik unauffällig", nl: "unauffällig", abn: "Atrophie: {} {s}", side: true, o: [["io", "Interosseus I"], ["thenar", "Thenar"], ["hypo", "Hypothenar"], ["split", "Split-Hand"], ["ua", "Unterarm"], ["schulter", "Schultergürtel"]] },
         { id: "tonOE", l: "Tonus", norm: "Tonus: normal", nl: "normal", abn: "Tonus: {} {s}", side: true, o: [["spast", "spastisch erhöht"], ["schlaff", "schlaff"]] },
         { id: "mrcOE", l: "Kraft", grid: "mrc", rows: [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], ["faust", "Faustschluss"], [M.fspr[0], "Fingerspreizen"]] },
         { id: "merOE", l: "Reflexe", grid: "reflex", rows: [["tsr", "TSR"], ["bsr", "BSR"], ["rpr", "RPR"]] },
@@ -261,7 +265,7 @@
         { id: "pmr", l: "Palmomentalreflex", norm: "PMR -/-", nl: "-/-", abn: "PMR {}", o: [["pp", "+/+"], ["pm", "+/-"], ["mp", "-/+"]] }
       ]},
       { title: "Untere Extremitäten", prefix: "UE", items: [
-        { id: "atrUE", l: "Atrophien", norm: "Keine eindeutigen Atrophien", nl: "keine", abn: "Atrophie: {} {s}", side: true, o: [["ober", "Oberschenkel"], ["unter", "Unterschenkel"], ["fuss", "Fußmuskulatur"]] },
+        { id: "atrUE", l: "Trophik", norm: "Trophik unauffällig", nl: "unauffällig", abn: "Atrophie: {} {s}", side: true, o: [["ober", "Oberschenkel"], ["unter", "Unterschenkel"], ["fuss", "Fußmuskulatur"]] },
         { id: "tonUE", l: "Tonus", norm: "Tonus: normal", nl: "normal", abn: "Tonus: {} {s}", side: true, o: [["spast", "spastisch erhöht"], ["schlaff", "schlaff"]] },
         { id: "mrcUE", l: "Kraft", grid: "mrc", rows: [[M.hfl[0], "Hüftflexion", false, true], [M.kext[0], "Kniestreckung", false, true], [M.df[0], "Fußdorsalflexion", false, true], [M.pf[0], "Plantarflexion"]] },
         { id: "merUE", l: "Reflexe", grid: "reflex", rows: [["psr", "PSR"], ["asr", "ASR"]] },

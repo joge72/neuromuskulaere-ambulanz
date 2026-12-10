@@ -218,6 +218,13 @@ table.grid tbody th{font-weight:400}
 .fields.compact-f{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 12px}
 .fields.compact-f input{padding:5px 8px;font-size:.9rem}
 
+.med-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.med-row input,.med-row select{font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.med-row input[data-mf="name"]{flex:1 1 260px;min-width:0}
+.med-row select{flex:0 0 auto}
+.med-row .med-free{flex:0 1 160px}
+.chip.nrm-btn[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose{display:none!important}
   .wrap{display:block}

@@ -104,7 +104,7 @@ eq("MER auffällig", exam.gridText(merIt, { ...merN, asr_r: "0", asr_l: "0", psr
 const alsSt = data.als.modules.find(m => m.id === "status");
 const G = id => alsSt.groups.find(g => g.items.some(i => i.id === id)).items.find(i => i.id === id);
 eq("Brief: Normalbefund mit Ergänzung", exam.briefItem(G("atrOE"), { sel: ["n"], note: "bei schlanker Regio interosseus I bds" }),
-  "Keine eindeutigen Atrophien (bei schlanker Regio interosseus I bds)");
+  "Trophik unauffällig (bei schlanker Regio interosseus I bds)");
 eq("Brief: auffällig mit Seite", exam.briefItem(G("knips"), { sel: ["pos"], side: "re" }), "Knips/Trömner Reflex re. positiv");
 eq("Brief: Faszikulationen", exam.briefItem(G("faszOE"), { sel: ["bds"] }), "Faszikulationen an beiden Armen");
 eq("Brief: PMR", exam.briefItem(G("pmr"), { sel: ["pp"] }), "PMR +/+");
@@ -120,8 +120,8 @@ eq("Brief: Zeilen", lines, [
   "HN: Pupillen rund, mittelweit, isokor, LR stgl. auslösbar. Keine Bulbusbewegungsstörung, keine Doppelbilder. V+VII: stgl. innerviert. Kaudale HN stgl. innerviert. Keine Fibrillationen/Atrophie der Zunge.",
   "Sprache: Keine Dysarthrie, keine Aphasie.",
   "Nacken: Kopfhaltung regelrecht. Kraft: Nackenbeugung: KG5. Nackenstreckung: KG5.",
-  "OE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Schulterabduktion: rechts KG5, links KG5. Ellbogenextension: rechts KG5, links KG5. Ellbogenflexion: rechts KG5, links KG5. Handgelenksstreckung: rechts KG5, links KG5. Faustschluss: rechts KG5, links KG5. Fingerspreizen: rechts KG5, links KG5. TSR, BSR und RPR bds. mlh. Knips/Trömner Reflex bds. negativ. Sensibilität auf Berührung normal. Keine Faszikulationen. PMR -/-.",
-  "UE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Hüftflexion: rechts KG5, links KG5. Kniestreckung: rechts KG5, links KG5. Fußdorsalflexion: rechts KG5, links KG5. Plantarflexion: rechts KG5, links KG5. PSR und ASR bds. mlh. Babinski unauffällig. Sensibilität auf Berührung normal. Keine Faszikulationen.",
+  "OE: Trophik unauffällig. Tonus: normal. Kraft: Schulterabduktion: rechts KG5, links KG5. Ellbogenextension: rechts KG5, links KG5. Ellbogenflexion: rechts KG5, links KG5. Handgelenksstreckung: rechts KG5, links KG5. Faustschluss: rechts KG5, links KG5. Fingerspreizen: rechts KG5, links KG5. TSR, BSR und RPR bds. mlh. Knips/Trömner Reflex bds. negativ. Sensibilität auf Berührung normal. Keine Faszikulationen. PMR -/-.",
+  "UE: Trophik unauffällig. Tonus: normal. Kraft: Hüftflexion: rechts KG5, links KG5. Kniestreckung: rechts KG5, links KG5. Fußdorsalflexion: rechts KG5, links KG5. Plantarflexion: rechts KG5, links KG5. PSR und ASR bds. mlh. Babinski unauffällig. Sensibilität auf Berührung normal. Keine Faszikulationen.",
   "Koordination: FNV und KHV bds. zielsicher.",
   "Zehenspitzengang und Fersengang bds. möglich.",
   "Atmung: unauffällig, keine Atemhilfsmuskulatur.",
@@ -156,7 +156,12 @@ eq("Brief: leere Gruppen fehlen", exam.briefLines(alsSt.groups, { x: { affekt: {
 /* ALS: Anamnese-Modul */
 const anam = data.als.modules.find(m => m.id === "anam");
 eq("Anamnese nur Erstvorstellung", anam.visit, "erst");
-eq("Vegetativum-Vorschläge", anam.fields.find(f => f.id === "veg").chips.length, 5);
+eq("Vegetativum-Vorschläge", anam.fields.find(f => f.id === "veg").chips.join(","), "Orthostatische Dysregulation,Obstipation,Diarrhoe,Stuhlinkontinenz,Harninkontinenz,Einschlafstörung,Durchschlafstörung,Appetitminderung");
+eq("Vegetativum unauffällig", anam.fields.find(f => f.id === "veg").def, "Appetit, Verdauung, Miktion und Schlaf regelrecht");
+eq("Familienanamnese unauffällig", anam.fields.find(f => f.id === "fam").def, "Keine bekannten Fälle einer ALS, FTD oder anderweitiger Motoneuronerkrankungen. Kein H.a. andere neurologische Erkrankungen.");
+eq("Medikamente nach früheren Erkrankungen", anam.fields.map(f => f.id).slice(2, 4), ["vorerk", "med"]);
+eq("Signaturen enden mit Sonstiges", anam.fields.find(f => f.id === "med").sigs.slice(-1)[0], "Sonstiges");
+eq("DD ohne Überschrift im Brief", anam.fields.find(f => f.id === "dd").nolabel, true);
 eq("Vorliegende Befunde: 9 Auswahlpunkte", anam.fields.find(f => f.id === "bef").o.map(o => o[1]).join(","), "EMG,NLG,Labor,cMRT,MRT HWS,MRT LWS,Liquor,Genetik,Sonstiges");
 eq("ALS ohne Erstvorstellungs-Checkliste", data.als.modules.some(m => m.id === "checkErst"), false);
 

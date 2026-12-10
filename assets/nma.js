@@ -191,7 +191,7 @@
 
   /* ---------- Zustand ---------- */
   let DEF = null, ST = {}, INC = {}, appendOpen = false, VISIT = null;
-  const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {} });
+  const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {}, list: {} });
   const mod = id => DEF.modules.find(m => m.id === id);
   const vis = x => !x.visit || !VISIT || x.visit === VISIT;
   /* sichtbare Module, ggf. je Konsultationsart in eigener Reihenfolge (def.order) */
@@ -383,7 +383,19 @@
       if (f.type === "toggle") {
         const on = !!s.on[f.id];
         return `<div class="ff"><button type="button" class="btn small${on ? " primary" : ""}" data-act="ftog" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|t|${f.id}" aria-pressed="${on}">${on ? "✓ " : "+ "}${u.esc(f.l)}</button>
-          ${on ? `<div class="ff-in">${f.def ? `<div class="ff-chips"><button type="button" class="chip" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}">unauffällig</button></div>` : ""}${area(m, f.id, f.l, val, f.rows || 2)}</div>` : ""}</div>`;
+          ${on ? `<div class="ff-in">${area(m, f.id, f.l, val, f.rows || 2)}</div>` : ""}</div>`;
+      }
+      if (f.type === "meds") {
+        const list = s.list[f.id] || [];
+        return `<div class="ff"><label class="ff-l">${u.esc(f.l)}</label>
+          ${list.map((r, i) => `<div class="med-row">
+            <input type="text" data-m="${m.id}" data-med="${f.id}" data-idx="${i}" data-mf="name" data-key="${m.id}|med|${f.id}|${i}|name" value="${u.esc(r.name)}" placeholder="Medikament und Dosis, z. B. Riluzol 50 mg" aria-label="Medikament ${i + 1}">
+            <select data-m="${m.id}" data-med="${f.id}" data-idx="${i}" data-mf="sig" data-key="${m.id}|med|${f.id}|${i}|sig" aria-label="Signatur ${i + 1}">
+              <option value="">Signatur</option>${f.sigs.map(x => `<option${r.sig === x ? " selected" : ""}>${u.esc(x)}</option>`).join("")}</select>
+            ${r.sig === "Sonstiges" ? `<input type="text" class="med-free" data-m="${m.id}" data-med="${f.id}" data-idx="${i}" data-mf="free" data-key="${m.id}|med|${f.id}|${i}|free" value="${u.esc(r.free || "")}" placeholder="Signatur" aria-label="Signatur ${i + 1} selbst eintragen">` : ""}
+            <button type="button" class="btn small" data-act="meddel" data-m="${m.id}" data-i="${f.id}" data-idx="${i}" title="Zeile entfernen" aria-label="Medikament ${i + 1} entfernen">×</button>
+          </div>`).join("")}
+          <button type="button" class="btn small" data-act="medadd" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|medadd|${f.id}">+ Medikament</button></div>`;
       }
       if (f.type === "picks") {
         const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
@@ -391,7 +403,8 @@
           <div class="ff-chips">${f.o.map(([k, l]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}">${u.esc(l)}</button>`).join("")}</div>
           ${sel.map(([k, l]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
       }
-      const chips = f.chips ? `<div class="ff-chips">${f.chips.map(c => `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(c)}" data-key="${m.id}|c|${f.id}|${u.esc(c)}" aria-pressed="${val.includes(c)}">${u.esc(c)}</button>`).join("")}</div>` : "";
+      const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">unauffällig</button>` : "";
+      const chips = f.chips || f.def ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(c)}" data-key="${m.id}|c|${f.id}|${u.esc(c)}" aria-pressed="${val.includes(c)}">${u.esc(c)}</button>`).join("")}</div>` : "";
       return `<div class="ff"><label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
     }).join("");
     return h;
@@ -405,16 +418,27 @@
         if (sub.length) out.push(`${f.tl || f.l}:\n${sub.join("\n")}`);
         return;
       }
+      if (f.type === "meds") {
+        const rows = (s.list[f.id] || []).filter(r => r.name.trim()).map(r => {
+          const sig = r.sig === "Sonstiges" ? (r.free || "").trim() : r.sig;
+          return r.name.trim() + (sig ? " " + sig : "");
+        });
+        if (rows.length) out.push(`${f.tl || f.l}:\n${rows.join("\n")}`);
+        return;
+      }
       if (f.type === "toggle" && !s.on[f.id]) return;
       const v = (s.f[f.id] || "").trim();
-      if (v) out.push(`${f.tl || f.l}: ${v}`);
+      if (!v) return;
+      const t = f.nolabel ? v : `${f.tl || f.l}: ${v}`;
+      // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
+      if (f.nolabel && out.length) out[out.length - 1] += "\n" + t; else out.push(t);
     });
     return out.join("\n\n");
   }
 
   function formCount(m) {
     const s = ST[m.id];
-    return m.fields.filter(vis).filter(f => f.type === "picks"
+    return m.fields.filter(vis).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
       ? f.o.some(([k]) => (s.f[f.id + ":" + k] || "").trim())
       : (f.type !== "toggle" || s.on[f.id]) && (s.f[f.id] || "").trim()).length;
   }
@@ -622,15 +646,27 @@
           }));
           break;
         case "exclear": s.x = {}; s.g = {}; break;
-        case "ftog": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
-        case "fdef": {
-          const f = m.fields.find(x => x.id === id), cur = (s.f[id] || "").trim();
-          s.f[id] = cur ? (cur.includes(f.def) ? cur : cur.replace(/[\s,.;]*$/, "") + ". " + f.def) : f.def;
+        case "ftog": {
+          const f = m.fields.find(x => x.id === id);
+          if (s.on[id]) delete s.on[id];
+          else { s.on[id] = true; if (f.def && !(s.f[id] || "").trim()) s.f[id] = f.def; }
           break;
         }
+        case "fdef": {
+          // „unauffällig“: Normaltext einfügen bzw. wieder entfernen
+          const f = m.fields.find(x => x.id === id), cur = (s.f[id] || "").trim();
+          if (cur.includes(f.def)) s.f[id] = cur.replace(f.def, "").replace(/^[\s,.;]+|[\s,;]+$/g, "");
+          else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ". " + f.def : f.def;
+          break;
+        }
+        case "medadd": (s.list[id] || (s.list[id] = [])).push({ name: "", sig: "", free: "" }); break;
+        case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
         case "fchip": {
-          const v = b.dataset.v, cur = (s.f[id] || "").trim();
+          const f = m.fields.find(x => x.id === id);
+          let cur = (s.f[id] || "").trim();
+          if (f.def && cur === f.def) cur = "";   // auffälliger Befund ersetzt „unauffällig“
+          const v = b.dataset.v;
           if (cur.includes(v)) s.f[id] = cur.replace(v, "").replace(/^[\s,]+|[\s,]+$/g, "").replace(/,\s*,/g, ",");
           else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v;
           break;
@@ -638,6 +674,7 @@
         default: return;
       }
       renderModule(m.id); refreshDeps(m.id); renderOutput();
+      if (act === "medadd") { const ins = document.querySelectorAll(`[data-med="${id}"][data-mf="name"]`); if (ins.length) ins[ins.length - 1].focus(); }
     });
     document.addEventListener("input", e => {
       const t = e.target, m = t.dataset.m ? mod(t.dataset.m) : null;
@@ -649,6 +686,11 @@
       if (t.dataset.ci) s.v[t.dataset.ci] = t.value;
       if (t.dataset.si) s.txt[t.dataset.si] = t.value;
       if (t.dataset.xi && s.x[t.dataset.xi]) s.x[t.dataset.xi].note = t.value;
+      if (t.dataset.med) {
+        const r = s.list[t.dataset.med][+t.dataset.idx];
+        r[t.dataset.mf] = t.value;
+        if (t.dataset.mf === "sig") renderModule(m.id);   // „Sonstiges“ blendet ein Freitextfeld ein
+      }
       renderOutput();
     });
     // Beim Zurückspringen aus dem Browser-Cache nicht den alten Stand zeigen
