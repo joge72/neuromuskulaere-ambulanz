@@ -497,7 +497,16 @@
   function renderOutput() {
     const ta = document.getElementById("outText");
     if (!ta) return;
-    const blocks = MODS().filter(m => m.type !== "links" && INC[m.id] !== false).map(moduleText).filter(Boolean);
+    // Module mit gleicher textGroup (z. B. „Scores“) stehen im Brief unter einer gemeinsamen Überschrift
+    const blocks = [];
+    let lastGroup = null;
+    MODS().filter(m => m.type !== "links" && INC[m.id] !== false).forEach(m => {
+      const t = moduleText(m);
+      if (!t) return;
+      if (m.textGroup && m.textGroup === lastGroup) blocks[blocks.length - 1] += "\n" + t;
+      else blocks.push(m.textGroup ? `${m.textGroup}:\n${t}` : t);
+      lastGroup = m.textGroup || null;
+    });
     const open = openItems();
     if (appendOpen && open.length) blocks.push("Noch offen: " + open.map(o => o.it.l).join("; ") + ".");
     ta.value = blocks.length ? blocks.join("\n\n") : "Noch keine Angaben.";

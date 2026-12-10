@@ -100,7 +100,7 @@
 
   const alsfrs = {
     type: "scale", id: "alsfrs", title: "ALSFRS-R", short: "ALSFRS-R",
-    kind: "Score",
+    kind: "Score", textGroup: "Scores",
     intro: "12 Fragen, je 0–4 Punkte, maximal 48. Mit dem Symptombeginn wird die Progressionsrate (ΔFS) berechnet.",
     fields: [
       { id: "date", label: "Datum der Erhebung", type: "date" },
@@ -302,7 +302,7 @@
   /* ---------- Scores: MRC-Summenscore aus dem Neurostatus ---------- */
   const SUM = { sumOf: ["mrcOE", "mrcUE"] };
   const mrcsum = {
-    type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", deps: true, compactFields: true,
+    type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", textGroup: "Scores", deps: true, compactFields: true,
     intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60). Vorwerte zum Vergleich eintragen.",
     fields: [
       { id: "date", label: "Datum", type: "date" },
