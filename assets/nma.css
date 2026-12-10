@@ -204,6 +204,16 @@ table.grid tbody th{font-weight:400}
 .gb[aria-pressed="true"]{background:var(--warn);color:var(--surface)}
 .gb.nrm[aria-pressed="true"]{background:var(--ok);color:var(--ok-ink)}
 
+/* Formular (Anamnese) */
+.ff{margin-bottom:14px}
+.ff-l{display:block;font-size:.8rem;color:var(--muted);font-weight:700;margin-bottom:4px}
+.ff textarea{display:block;width:100%;font:inherit;font-size:.93rem;line-height:1.45;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;resize:vertical}
+.ff textarea:focus{border-color:var(--accent);outline:none}
+.ff-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.chip.pick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ff-in{margin-top:8px}
+.ff-sub{margin:8px 0 0 12px;padding-left:10px;border-left:2px solid var(--accent-soft)}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose{display:none!important}
   .wrap{display:block}

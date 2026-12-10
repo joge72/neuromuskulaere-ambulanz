@@ -115,7 +115,62 @@
     return `${it.tl || it.l}: ${labs.join(", ")}${side}${note ? ` (${note})` : ""}`;
   }
 
-  NMA.exam = { mrcSum, gridText, examItemText, REFLEX, MRC };
+  /* ----- Briefstil (style: "brief"): Zeilen wie im Arztbrief, z. B. „OE: … Kraft: Schulterabduktion: rechts KG5, links KG5.“ ----- */
+  const REFLEX_KURZ = { "0": "erloschen", "1": "abgeschw.", "2": "mlh.", "3": "lebh.", "4": "gesteigert" };
+  const SIDE_KURZ = { re: "re.", li: "li.", bds: "bds." };
+  const listDe = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " und " + a[a.length - 1];
+  const endDot = t => /[.!?:]$/.test(t) ? t : t + ".";
+
+  function briefGrid(it, g) {
+    if (it.grid === "mrc") {
+      const parts = it.rows.map(([id, lab]) => {
+        const r = g[id + "_r"], l = g[id + "_l"];
+        if (r === undefined && l === undefined) return null;
+        return `${lab}: ${u.join([r !== undefined && "rechts KG" + r, l !== undefined && "links KG" + l])}`;
+      }).filter(Boolean);
+      return parts.length ? "Kraft: " + parts.join(". ") : null;
+    }
+    // Reflexe: gleiche Befunde zusammenfassen („TSR, BSR und RPR bds. mlh.“)
+    const groups = [];
+    it.rows.forEach(([id, lab]) => {
+      const r = g[id + "_r"], l = g[id + "_l"];
+      if (r === undefined && l === undefined) return;
+      const v = r !== undefined && r === l ? "bds. " + REFLEX_KURZ[r]
+        : u.join([r !== undefined && "re. " + REFLEX_KURZ[r], l !== undefined && "li. " + REFLEX_KURZ[l]]);
+      const grp = groups.find(x => x.v === v);
+      if (grp) grp.names.push(lab); else groups.push({ v, names: [lab] });
+    });
+    return groups.length ? groups.map(x => `${listDe(x.names)} ${x.v}`).join(", ") : null;
+  }
+
+  function briefItem(it, x) {
+    if (it.grid) return briefGrid(it, x || {});
+    if (!x || !x.sel || !x.sel.length) return null;
+    const note = (x.note || "").trim();
+    const abn = x.sel.filter(v => v !== "n");
+    let t;
+    if (!abn.length) t = it.norm;
+    else {
+      const labs = abn.map(v => { const o = it.o.find(o => o[0] === v); return o ? (o[2] || o[1]) : v; }).join(", ");
+      const side = it.side && x.side ? SIDE_KURZ[x.side] : "";
+      const tpl = it.abn || "{}";
+      t = tpl.replace("{}", labs);
+      t = tpl.includes("{s}") ? t.replace("{s}", side) : (side ? t + " " + side : t);
+      t = t.replace(/\s+/g, " ").trim();
+    }
+    return t + (note ? ` (${note})` : "");
+  }
+
+  /* groups: sichtbare Gruppen; s: Modulzustand. Liefert die Zeilen des Status */
+  function briefLines(groups, s) {
+    return groups.map(g => {
+      const parts = g.items.map(it => briefItem(it, it.grid ? s.g[it.id] : s.x[it.id])).filter(Boolean);
+      if (!parts.length) return null;
+      return (g.prefix ? g.prefix + ": " : "") + parts.map(endDot).join(" ");
+    }).filter(Boolean);
+  }
+
+  NMA.exam = { mrcSum, gridText, examItemText, briefGrid, briefItem, briefLines, REFLEX, MRC };
 
   if (typeof document === "undefined") return; // Node (Tests): nur Hilfsfunktionen
 
@@ -134,7 +189,7 @@
   const VISITS = { erst: "Erstvorstellung", verlauf: "Verlaufskontrolle" };
 
   /* ---------- Rendering ---------- */
-  const KIND = { scale: "Skala", checklist: "Checkliste", snippets: "Textbausteine", links: "Weitere Werkzeuge", exam: "Befund" };
+  const KIND = { scale: "Skala", checklist: "Checkliste", snippets: "Textbausteine", links: "Weitere Werkzeuge", exam: "Befund", form: "Anamnese" };
 
   function fieldHTML(m, f) {
     const s = ST[m.id], val = s.f[f.id] ?? "";
@@ -258,7 +313,7 @@
         ${it.o.map(([v, lab]) => `<button type="button" class="chip" data-act="ex" data-m="${m.id}" data-i="${it.id}" data-v="${u.esc(v)}" data-key="${key}|${u.esc(v)}" aria-pressed="${sel.includes(v)}">${u.esc(lab)}</button>`).join("")}
         ${it.side && abn.length ? `<span class="seg sm" role="group" aria-label="Seite">${SIDES.map(sd => `<button type="button" data-act="exside" data-m="${m.id}" data-i="${it.id}" data-v="${sd}" data-key="${key}|s|${sd}" aria-pressed="${x.side === sd}">${sd}</button>`).join("")}</span>` : ""}
       </span>
-      ${abn.length ? `<input type="text" class="ex-note" data-m="${m.id}" data-xi="${it.id}" data-key="${key}|note" value="${u.esc(x.note || "")}" placeholder="Ergänzung (optional)" aria-label="${u.esc(it.l)}: Ergänzung">` : ""}
+      ${abn.length || (m.style === "brief" && sel.length) ? `<input type="text" class="ex-note" data-m="${m.id}" data-xi="${it.id}" data-key="${key}|note" value="${u.esc(x.note || "")}" placeholder="Ergänzung (optional)" aria-label="${u.esc(it.l)}: Ergänzung">` : ""}
     </div>`;
   }
 
@@ -271,6 +326,10 @@
 
   function examText(m) {
     const s = ST[m.id];
+    if (m.style === "brief") {
+      const bl = briefLines(examGroups(m), s);
+      return bl.length ? (m.textTitle || "Neurologischer Status") + ":\n" + bl.join("\n") : "";
+    }
     const lines = examGroups(m).map(g => {
       const parts = g.items.map(it => examItemText(it, s)).filter(Boolean);
       return parts.length ? `${g.title}: ${parts.join("; ")}.` : null;
@@ -289,8 +348,55 @@
     return { n, tot };
   }
 
+  /* ---------- Formular: Textfelder, aufklappbare Felder, Vorschlags-Knöpfe, Befundauswahl ---------- */
+  const area = (m, key, label, val, rows) => `<textarea id="${m.id}-${key}" rows="${rows || 2}" data-m="${m.id}" data-f="${u.esc(key)}" data-key="${m.id}|f|${u.esc(key)}" aria-label="${u.esc(label)}">${u.esc(val || "")}</textarea>`;
+
+  function formBody(m) {
+    const s = ST[m.id];
+    let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
+    h += m.fields.filter(vis).map(f => {
+      const val = s.f[f.id] || "";
+      if (f.type === "toggle") {
+        const on = !!s.on[f.id];
+        return `<div class="ff"><button type="button" class="btn small${on ? " primary" : ""}" data-act="ftog" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|t|${f.id}" aria-pressed="${on}">${on ? "✓ " : "+ "}${u.esc(f.l)}</button>
+          ${on ? `<div class="ff-in">${f.def ? `<div class="ff-chips"><button type="button" class="chip" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}">unauffällig</button></div>` : ""}${area(m, f.id, f.l, val, f.rows || 2)}</div>` : ""}</div>`;
+      }
+      if (f.type === "picks") {
+        const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
+        return `<div class="ff"><label class="ff-l">${u.esc(f.l)}</label>
+          <div class="ff-chips">${f.o.map(([k, l]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}">${u.esc(l)}</button>`).join("")}</div>
+          ${sel.map(([k, l]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
+      }
+      const chips = f.chips ? `<div class="ff-chips">${f.chips.map(c => `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(c)}" data-key="${m.id}|c|${f.id}|${u.esc(c)}" aria-pressed="${val.includes(c)}">${u.esc(c)}</button>`).join("")}</div>` : "";
+      return `<div class="ff"><label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
+    }).join("");
+    return h;
+  }
+
+  function formText(m) {
+    const s = ST[m.id], out = [];
+    m.fields.filter(vis).forEach(f => {
+      if (f.type === "picks") {
+        const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim()).map(([k, l]) => `${l}: ${s.f[f.id + ":" + k].trim()}`);
+        if (sub.length) out.push(`${f.tl || f.l}:\n${sub.join("\n")}`);
+        return;
+      }
+      if (f.type === "toggle" && !s.on[f.id]) return;
+      const v = (s.f[f.id] || "").trim();
+      if (v) out.push(`${f.tl || f.l}: ${v}`);
+    });
+    return out.join("\n\n");
+  }
+
+  function formCount(m) {
+    const s = ST[m.id];
+    return m.fields.filter(vis).filter(f => f.type === "picks"
+      ? f.o.some(([k]) => (s.f[f.id + ":" + k] || "").trim())
+      : (f.type !== "toggle" || s.on[f.id]) && (s.f[f.id] || "").trim()).length;
+  }
+
   function moduleHTML(m) {
-    const body = { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody, exam: examBody }[m.type](m);
+    const body = { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody, exam: examBody, form: formBody }[m.type](m);
     return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>${m.source ? `<span class="src">${m.source}</span>` : ""}</div><div class="m-body">${body}</div>`;
   }
 
@@ -310,6 +416,7 @@
     const s = ST[m.id];
     if (m.type === "scale") { const r = evalScale(m); return r && r.text ? r.text : ""; }
     if (m.type === "exam") return examText(m);
+    if (m.type === "form") return formText(m);
     if (m.type === "checklist") {
       const lines = clGroups(m).map(g => {
         const parts = g.items.filter(it => s.c[it.id]).map(it => {
@@ -360,6 +467,7 @@
       if (m.type === "scale") { const n = Object.keys(s.i).length + Object.keys(s.f).filter(k => String(s.f[k]).trim() !== "" && s.f[k] !== m._f0[k]).length; txt = n ? String(n) : ""; }
       if (m.type === "checklist") { const tot = clGroups(m).reduce((x, g) => x + g.items.length, 0); const n = clGroups(m).reduce((x, g) => x + g.items.filter(it => s.c[it.id] || s.na[it.id]).length, 0); txt = n ? `${n}/${tot}` : ""; }
       if (m.type === "exam") { const c = examCount(m); txt = c.n ? `${c.n}/${c.tot}` : ""; }
+      if (m.type === "form") { const n = formCount(m); txt = n ? String(n) : ""; }
       if (m.type === "snippets") { const n = m.items.filter(vis).filter(it => s.on[it.id]).length; txt = n ? String(n) : ""; }
       a.textContent = txt;
       a.parentElement.classList.toggle("has", !!txt);
@@ -486,6 +594,19 @@
           }));
           break;
         case "exclear": s.x = {}; s.g = {}; break;
+        case "ftog": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "fdef": {
+          const f = m.fields.find(x => x.id === id), cur = (s.f[id] || "").trim();
+          s.f[id] = cur ? (cur.includes(f.def) ? cur : cur.replace(/[\s,.;]*$/, "") + ". " + f.def) : f.def;
+          break;
+        }
+        case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "fchip": {
+          const v = b.dataset.v, cur = (s.f[id] || "").trim();
+          if (cur.includes(v)) s.f[id] = cur.replace(v, "").replace(/^[\s,]+|[\s,]+$/g, "").replace(/,\s*,/g, ",");
+          else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v;
+          break;
+        }
         default: return;
       }
       renderModule(m.id); renderOutput();
