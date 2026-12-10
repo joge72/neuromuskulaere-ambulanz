@@ -145,23 +145,23 @@
       const lines = [];
       if (prev !== null) lines.push(line(s.f.prevDate, prev, pp.items));
       lines.push(line(s.f.date, r.total, calc.items(s.i, peg)) + (peg ? " Frage 5 als 5b (PEG)." : ""));
-      const extra = [];
-      if (dfs !== null) extra.push(`ΔFS ${u.fmt(dfs, 2)} Punkte/Monat (${calc.deltaFSClass(dfs)}e Progression; Symptombeginn ${u.fmtD(s.f.onset)}).`);
-      if (slope !== null) extra.push(`Veränderung seit dem letzten Score: ${u.signed(r.total - prev)} ${Math.abs(r.total - prev) === 1 ? "Punkt" : "Punkte"} (${u.signed(slope, 2)} Punkte/Monat).`);
-      extra.push(`King's-Stadium ${k.label} (aus ALSFRS-R geschätzt), MiToS-Stadium ${mi.stage}.`);
-      const t = lines.join("\n") + "\n" + extra.join(" ");
+      // Im Brief nur die Score-Zeilen; ΔFS, Verlauf und Stadien stehen nur auf dem Bildschirm
+      const t = lines.join("\n");
       return { headline: `${r.total} <small>/ 48 Punkte</small>`, rows, flags, text: t };
     }
   };
 
   /* ---------- Messwerte ---------- */
   const mess = {
-    type: "scale", id: "mess", title: "Gewicht und Atemfunktion", short: "Messwerte", kind: "Messwerte",
+    type: "scale", id: "mess", title: "Gewicht, Handkraft und Atemfunktion", short: "Messwerte", kind: "Messwerte",
     intro: "Nur ausgefüllte Werte erscheinen im Brief. Die Hinweise sind Orientierungswerte und ersetzen keine individuelle Beurteilung.",
     fields: [
       { id: "kg", label: "Gewicht aktuell", type: "num", unit: "kg" },
       { id: "kgPre", label: "Prämorbides Gewicht", type: "num", unit: "kg" },
       { id: "cm", label: "Größe", type: "num", unit: "cm" },
+      { id: "hand", label: "Handkraft", type: "flag", flagLabel: "Handdynamometrie" },
+      { id: "handR", label: "Handdynamometrie rechts", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
+      { id: "handL", label: "Handdynamometrie links", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
       { id: "spiro", label: "Atemfunktion", type: "flag", flagLabel: "Spirometrie erhoben", hint: "Klick öffnet FVC, SNIP, Hustenstoß und pCO₂" },
       { id: "fvc", label: "FVC sitzend", type: "num", unit: "% Soll", show: s => s.f.spiro === "ja" },
       { id: "fvcL", label: "FVC liegend", type: "num", unit: "% Soll", show: s => s.f.spiro === "ja" },
@@ -170,8 +170,8 @@
       { id: "pco2", label: "pCO₂ (BGA/transkutan)", type: "num", unit: "mmHg", show: s => s.f.spiro === "ja" }
     ],
     evaluate(s, u) {
-      const resp = ["fvc", "fvcL", "snip", "pcf", "pco2"];
-      const v = k => resp.includes(k) && s.f.spiro !== "ja" ? null : u.num(s.f[k]);
+      const resp = ["fvc", "fvcL", "snip", "pcf", "pco2"], handK = ["handR", "handL"];
+      const v = k => (resp.includes(k) && s.f.spiro !== "ja") || (handK.includes(k) && s.f.hand !== "ja") ? null : u.num(s.f[k]);
       const kg = v("kg"), pre = v("kgPre"), cm = v("cm"), fvc = v("fvc"), fvcL = v("fvcL"), snip = v("snip"), pcf = v("pcf"), pco2 = v("pco2");
       const rows = [], flags = [], parts = [];
       const bmi = calc.bmi(kg, cm), loss = calc.weightLoss(pre, kg);
@@ -180,6 +180,12 @@
       if (loss !== null) rows.push({ l: "Gewichtsveränderung", v: `<b>${loss >= 0 ? "−" : "+"}${u.fmt(Math.abs(loss), 1)} %</b> gegenüber prämorbid` });
       if (loss !== null && loss >= 5) flags.push(`Gewichtsverlust ≥ ${loss >= 10 ? 10 : 5} %: Ernährungsberatung, hochkalorische Kost und PEG/RIG besprechen.`);
       if (bmi && bmi < 18.5) flags.push("BMI < 18,5 kg/m²: Untergewicht.");
+      const hR = v("handR"), hL = v("handL");
+      if (hR !== null || hL !== null) {
+        const hd = u.join([hR !== null && `rechts ${u.fmt(hR, 0)} kg`, hL !== null && `links ${u.fmt(hL, 0)} kg`]);
+        parts.push("Handdynamometrie " + hd);
+        rows.push({ l: "Handdynamometrie", v: hd });
+      }
       if (fvc !== null) { parts.push(`FVC sitzend ${u.fmt(fvc, 0)} % Soll`); rows.push({ l: "FVC sitzend", v: `<b>${u.fmt(fvc, 0)}</b> % Soll` }); }
       if (fvcL !== null) {
         parts.push(`FVC liegend ${u.fmt(fvcL, 0)} % Soll`);

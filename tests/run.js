@@ -62,8 +62,10 @@ const alsMod = data.als.modules.find(m => m.id === "alsfrs");
 const st = { f: { date: "2026-12-04", onset: "2025-12-04", peg: "nein", prevScore: "40", prevDate: "2026-09-04" }, i: ex };
 const out = alsMod.evaluate(st, u);
 eq("ALS Text enthält Summe", out.text.includes("ALSFRSR vom 04.12.2026: 36 Punkte (3-4-3-2-3-3-3-2-1-4-4-4)."), true);
-eq("ALS Text ΔFS", /ΔFS 1,00 Punkte\/Monat \(intermediäre Progression/.test(out.text), true);
-eq("ALS Text Verlauf", out.text.includes("−4 Punkte (−1,34 Punkte/Monat)"), true);
+eq("ALS Brief ohne ΔFS", out.text.includes("ΔFS"), false);
+eq("ΔFS weiter auf dem Bildschirm", out.rows.some(r => r.l.startsWith("ΔFS")), true);
+eq("ALS Brief ohne Stadien", /King|MiToS|Veränderung/.test(out.text), false);
+eq("ALS Brief: zwei Zeilen mit letztem Score", out.text.split("\n").length, 2);
 
 /* DM */
 const D = data.dm1.calc;
@@ -191,6 +193,8 @@ eq("Frage 12 ohne Stundenangaben", af.groups[3].items[2].options.some(o => /h\)/
 const messM = data.als.modules.find(m => m.id === "mess");
 eq("FVC ohne Klick nicht im Text", messM.evaluate({ f: { fvc: "70" } }, u).text, "");
 eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u).text, "Messwerte: FVC sitzend 70 % Soll.");
+eq("Handdynamometrie ohne Klick nicht im Text", messM.evaluate({ f: { handR: "30" } }, u).text, "");
+eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32", handL: "28" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg, links 28 kg.");
 
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
