@@ -6,7 +6,7 @@
 
   /* ---------- ALSFRS-R ---------- */
   const O = (...labels) => labels.map((l, i) => [4 - i, l]);
-  /* Wortlaut nach der deutschen Selbstbewertungsskala ALSFRS-R; 5b (bei PEG) ergänzt */
+  /* Wortlaut nach der deutschen Selbstbewertungsskala ALSFRS-R; Frage 4 (Stufe 1), 10 und 12 wie im Original; 5b (bei PEG) ergänzt */
   const ALSFRS_GROUPS = [
     { title: "Bulbär", sum: true, items: [
       { id: "i1", label: "1 Sprache", options: O("Normaler Sprachfluss", "Wahrnehmbare Sprachstörungen", "Verständlich bei Wiederholung", "Sprache kombiniert mit nichtverbaler Kommunikation", "Verlust der verständlichen Sprache") },
@@ -14,7 +14,7 @@
       { id: "i3", label: "3 Schlucken", options: O("Normale Essgewohnheiten", "Beginnende Essprobleme mit gelegentlichem Verschlucken", "Änderung der Nahrungskonsistenz notwendig", "Ergänzende Ernährung über eine PEG-Sonde erforderlich", "Keine orale Nahrungsaufnahme möglich, ausschließlich PEG-Sondennahrung") }
     ]},
     { title: "Feinmotorik", sum: true, items: [
-      { id: "i4", label: "4 Handschrift", options: O("Normal", "Langsam oder unordentlich, alle Wörter lesbar", "Nicht alle Wörter lesbar", "Kann Stift halten", "Kann Stift nicht halten") },
+      { id: "i4", label: "4 Handschrift", options: O("Normal", "Langsam oder unordentlich, alle Wörter lesbar", "Nicht alle Wörter lesbar", "Kann Stift halten, aber nicht schreiben", "Kann Stift nicht halten") },
       { id: "i5a", label: "5 Gebrauch von Besteck", show: s => s.f.peg !== "ja",
         options: O("Normal", "Etwas langsam und unbeholfen, aber keine Hilfe erforderlich", "Kann das Essen meistens schneiden, aber unbeholfen und langsam; braucht teilweise Hilfe", "Essen muss mundgerecht vorgeschnitten werden, kann aber noch langsam allein essen", "Muss gefüttert werden") },
       { id: "i5b", label: "5b Umgang mit der PEG-Sonde (statt 5 bei PEG)", show: s => s.f.peg === "ja",
@@ -27,14 +27,28 @@
       { id: "i9", label: "9 Treppensteigen", options: O("Normal", "Langsam", "Leichte Unsicherheit oder Ermüdung", "Braucht Unterstützung", "Nicht möglich") }
     ]},
     { title: "Respiratorisch", sum: true, items: [
-      { id: "i10", label: "10 Luftnot", options: O("Keine", "Beim Gehen", "Bei Aktivitäten des täglichen Lebens einschließlich Essen, Baden, Ankleiden", "Leichte Atemnot im Sitzen", "Schwere Atemnot im Sitzen") },
+      { id: "i10", label: "10 Luftnot", options: O("Keine", "Beim Gehen", "Bei Aktivitäten des täglichen Lebens einschließlich Essen, Baden, Ankleiden", "In Ruhe, Atemnot im Sitzen oder Liegen", "Erhebliche Atemnot, maschinelle Beatmung wird erwogen") },
       { id: "i11", label: "11 Luftnot im Liegen", options: O("Keine", "Wiederholte nächtliche Luftnot, aber flaches Liegen ist möglich", "Regelmäßige Verwendung von mehr als 2 Kissen zum Schlafen erforderlich", "Kann nur im Sitzen schlafen", "Hochgradige Schlafstörung") },
-      { id: "i12", label: "12 Atemhilfen", options: O("Keine Atemhilfe erforderlich", "Zwischenzeitliche Atemhilfe durch stundenweise Maskenbeatmung (weniger als 8 h)", "Atemhilfe durch anhaltende Maskenbeatmung in den Nachtstunden (mehr als 8 h)", "Atemhilfe durch anhaltende Maskenbeatmung in den Tag- und Nachtstunden (mehr als 20 h)", "Künstliche Beatmung durch Luftröhrenschnitt (Tracheotomie)") }
+      { id: "i12", label: "12 Atemhilfen", options: O("Keine Atemhilfe erforderlich", "Zeitweise Maskenbeatmung (BiPAP)", "Anhaltende Maskenbeatmung in der Nacht", "Anhaltende Maskenbeatmung in der Nacht und am Tag", "Invasive Beatmung durch Intubation oder Tracheotomie") }
     ]}
   ];
 
   /* Reine Rechenfunktionen, getrennt testbar (tests/run.js) */
   const calc = {
+    /* Einzelwerte in der Reihenfolge 1–12 (5a oder 5b an Stelle 5) */
+    items(i, peg) { return ["i1", "i2", "i3", "i4", peg ? "i5b" : "i5a", "i6", "i7", "i8", "i9", "i10", "i11", "i12"].map(k => i[k]); },
+    /* „Letzter Score“: Gesamtwert (z. B. 44) oder 12 Einzelwerte (z. B. 3-2-3-4-4-4-4-4-4-4-4-4) */
+    parsePrev(txt) {
+      const t = String(txt || "").trim();
+      if (!t) return null;
+      if (/^\d{1,2}$/.test(t)) { const n = +t; return n <= 48 ? { total: n, items: null } : { error: true }; }
+      const parts = t.split(/[^0-9]+/).filter(Boolean);
+      if (parts.length === 12 && parts.every(x => /^[0-4]$/.test(x))) {
+        const items = parts.map(Number);
+        return { total: items.reduce((a, b) => a + b, 0), items };
+      }
+      return { error: true };
+    },
     /* Liefert null, solange nicht alle 12 Items beantwortet sind */
     alsfrs(i, peg) {
       const ids = ["i1", "i2", "i3", "i4", peg ? "i5b" : "i5a", "i6", "i7", "i8", "i9", "i10", "i11", "i12"];
@@ -92,8 +106,8 @@
       { id: "date", label: "Datum der Erhebung", type: "date" },
       { id: "onset", label: "Symptombeginn", type: "date", hint: "Tag unbekannt: 15. des Monats wählen" },
       { id: "peg", label: "PEG-Sonde", type: "choice", o: ["nein", "ja"], hint: "Bei „ja“ wird Frage 5b statt 5 erhoben" },
-      { id: "prevScore", label: "Vorwert ALSFRS-R", type: "num", unit: "/48", visit: "verlauf" },
-      { id: "prevDate", label: "Datum Vorwert", type: "date", visit: "verlauf" }
+      { id: "prevScore", label: "Letzter Score", type: "text", ph: "44 oder 3-2-3-4-4-4-4-4-4-4-4-4", hint: "Gesamtwert oder die 12 Einzelwerte" },
+      { id: "prevDate", label: "Datum", type: "date", hint: "des letzten Scores" }
     ],
     init: (s, u) => { s.f.date = u.today(); s.f.peg = "nein"; },
     groups: ALSFRS_GROUPS,
@@ -110,7 +124,9 @@
       const dfs = calc.deltaFS(r.total, mo);
       if (dfs !== null) rows.push({ l: "ΔFS (Progressionsrate)", v: `<b>${u.fmt(dfs, 2)}</b> Punkte/Monat (${calc.deltaFSClass(dfs)})`, n: `(48 − ${r.total}) / ${u.fmt(mo, 1)} Monate seit Symptombeginn. Orientierung: < 0,5 langsam, 0,5–1,0 intermediär, > 1,0 rasch.` });
       else if (s.f.onset) flags.push("Symptombeginn muss vor dem Erhebungsdatum liegen.");
-      const prev = s.visit === "erst" ? null : u.num(s.f.prevScore);
+      const pp = calc.parsePrev(s.f.prevScore);
+      if (pp && pp.error) flags.push("Letzter Score: bitte Gesamtwert (0–48) oder 12 Einzelwerte von 0–4 eingeben.");
+      const prev = pp && !pp.error ? pp.total : null;
       let slope = null, prevMo = null;
       if (prev !== null) {
         prevMo = u.months(s.f.prevDate, s.f.date);
@@ -124,11 +140,16 @@
       if (s.i.i3 !== undefined && s.i.i3 <= 2 && !peg) flags.push("Schluckstörung mit Konsistenzanpassung: PEG/RIG-Anlage besprechen, solange die Vitalkapazität dies erlaubt.");
       if ((s.i.i10 !== undefined && s.i.i10 <= 2) || (s.i.i11 !== undefined && s.i.i11 <= 3)) flags.push("Dyspnoe oder Orthopnoe: Atemfunktion (FVC, SNIP, nächtliche Kapnometrie/Oxymetrie) und NIV-Indikation prüfen.");
 
-      const datum = s.f.date ? ` am ${u.fmtD(s.f.date)}` : "";
-      let t = `ALSFRS-R${datum}: ${r.total}/48 (bulbär ${r.bulbar}/12, Feinmotorik ${r.fine}/12, Grobmotorik ${r.gross}/12, respiratorisch ${r.resp}/12)${peg ? ", Item 5b bei liegender Gastrostomie" : ""}.`;
-      if (dfs !== null) t += ` ΔFS ${u.fmt(dfs, 2)} Punkte/Monat (${calc.deltaFSClass(dfs)}e Progression; Symptombeginn ${u.fmtD(s.f.onset)}).`;
-      if (prev !== null) t += ` Im Vergleich zum Vorwert ${prev}/48${s.f.prevDate ? " vom " + u.fmtD(s.f.prevDate) : ""}: ${u.signed(r.total - prev)} Punkte${slope !== null ? ` (${u.signed(slope, 2)} Punkte/Monat)` : ""}.`;
-      t += ` King's-Stadium ${k.label} (aus ALSFRS-R geschätzt), MiToS-Stadium ${mi.stage}.`;
+      // Untereinander, ältester Wert zuerst: „ALSFRSR vom 03.11.2025: 44 Punkte (3-2-3-4-…).“
+      const line = (d, total, items) => `ALSFRSR ${d ? "vom " + u.fmtD(d) : "(Datum unbekannt)"}: ${total} Punkte${items ? ` (${items.join("-")})` : ""}.`;
+      const lines = [];
+      if (prev !== null) lines.push(line(s.f.prevDate, prev, pp.items));
+      lines.push(line(s.f.date, r.total, calc.items(s.i, peg)) + (peg ? " Frage 5 als 5b (PEG)." : ""));
+      const extra = [];
+      if (dfs !== null) extra.push(`ΔFS ${u.fmt(dfs, 2)} Punkte/Monat (${calc.deltaFSClass(dfs)}e Progression; Symptombeginn ${u.fmtD(s.f.onset)}).`);
+      if (slope !== null) extra.push(`Veränderung seit dem letzten Score: ${u.signed(r.total - prev)} ${Math.abs(r.total - prev) === 1 ? "Punkt" : "Punkte"} (${u.signed(slope, 2)} Punkte/Monat).`);
+      extra.push(`King's-Stadium ${k.label} (aus ALSFRS-R geschätzt), MiToS-Stadium ${mi.stage}.`);
+      const t = lines.join("\n") + "\n" + extra.join(" ");
       return { headline: `${r.total} <small>/ 48 Punkte</small>`, rows, flags, text: t };
     }
   };
@@ -141,14 +162,16 @@
       { id: "kg", label: "Gewicht aktuell", type: "num", unit: "kg" },
       { id: "kgPre", label: "Prämorbides Gewicht", type: "num", unit: "kg" },
       { id: "cm", label: "Größe", type: "num", unit: "cm" },
-      { id: "fvc", label: "FVC sitzend", type: "num", unit: "% Soll" },
-      { id: "fvcL", label: "FVC liegend", type: "num", unit: "% Soll" },
-      { id: "snip", label: "SNIP", type: "num", unit: "cmH₂O" },
-      { id: "pcf", label: "Hustenstoß (PCF)", type: "num", unit: "l/min" },
-      { id: "pco2", label: "pCO₂ (BGA/transkutan)", type: "num", unit: "mmHg" }
+      { id: "spiro", label: "Atemfunktion", type: "flag", flagLabel: "Spirometrie erhoben", hint: "Klick öffnet FVC, SNIP, Hustenstoß und pCO₂" },
+      { id: "fvc", label: "FVC sitzend", type: "num", unit: "% Soll", show: s => s.f.spiro === "ja" },
+      { id: "fvcL", label: "FVC liegend", type: "num", unit: "% Soll", show: s => s.f.spiro === "ja" },
+      { id: "snip", label: "SNIP", type: "num", unit: "cmH₂O", show: s => s.f.spiro === "ja" },
+      { id: "pcf", label: "Hustenstoß (PCF)", type: "num", unit: "l/min", show: s => s.f.spiro === "ja" },
+      { id: "pco2", label: "pCO₂ (BGA/transkutan)", type: "num", unit: "mmHg", show: s => s.f.spiro === "ja" }
     ],
     evaluate(s, u) {
-      const v = k => u.num(s.f[k]);
+      const resp = ["fvc", "fvcL", "snip", "pcf", "pco2"];
+      const v = k => resp.includes(k) && s.f.spiro !== "ja" ? null : u.num(s.f[k]);
       const kg = v("kg"), pre = v("kgPre"), cm = v("cm"), fvc = v("fvc"), fvcL = v("fvcL"), snip = v("snip"), pcf = v("pcf"), pco2 = v("pco2");
       const rows = [], flags = [], parts = [];
       const bmi = calc.bmi(kg, cm), loss = calc.weightLoss(pre, kg);

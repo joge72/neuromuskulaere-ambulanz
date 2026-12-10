@@ -210,7 +210,9 @@
     const s = ST[m.id], val = s.f[f.id] ?? "";
     const key = `${m.id}|f|${f.id}`;
     let ctl;
-    if (f.type === "choice") {
+    if (f.type === "flag") {
+      ctl = `<span class="seg" role="group" aria-label="${u.esc(f.label)}"><button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="ja" data-key="${key}|ja" aria-pressed="${val === "ja"}">${val === "ja" ? "✓ " : "+ "}${u.esc(f.flagLabel || f.label)}</button></span>`;
+    } else if (f.type === "choice") {
       ctl = `<span class="seg" role="group" aria-label="${u.esc(f.label)}">${f.o.map(o =>
         `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="${u.esc(o)}" data-key="${key}|${u.esc(o)}" aria-pressed="${val === o}">${u.esc(o)}</button>`).join("")}</span>`;
     } else {

@@ -61,7 +61,7 @@ eq("BMI", Math.round(A.bmi(70, 175) * 10) / 10, 22.9);
 const alsMod = data.als.modules.find(m => m.id === "alsfrs");
 const st = { f: { date: "2026-12-04", onset: "2025-12-04", peg: "nein", prevScore: "40", prevDate: "2026-09-04" }, i: ex };
 const out = alsMod.evaluate(st, u);
-eq("ALS Text enthält Summe", out.text.includes("ALSFRS-R am 04.12.2026: 36/48"), true);
+eq("ALS Text enthält Summe", out.text.includes("ALSFRSR vom 04.12.2026: 36 Punkte (3-4-3-2-3-3-3-2-1-4-4-4)."), true);
 eq("ALS Text ΔFS", /ΔFS 1,00 Punkte\/Monat \(intermediäre Progression/.test(out.text), true);
 eq("ALS Text Verlauf", out.text.includes("−4 Punkte (−1,34 Punkte/Monat)"), true);
 
@@ -174,8 +174,23 @@ for (const k of ["als", "dm1", "dm2"]) {
   }
 }
 /* ALS: Vorwert zählt in der Erstvorstellung nicht */
-const erstTxt = alsMod.evaluate({ ...st, visit: "erst" }, u).text;
-eq("ALS Erst ohne Vorwert", erstTxt.includes("Vorwert"), false);
+/* ALSFRS-R: Format wie im Brief, letzter Score darüber */
+const ex2 = { i1: 2, i2: 2, i3: 3, i4: 4, i5a: 4, i6: 4, i7: 4, i8: 4, i9: 4, i10: 4, i11: 4, i12: 4 };
+const t2 = alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein", prevScore: "3-2-3-4-4-4-4-4-4-4-4-4", prevDate: "2025-11-03" }, i: ex2, visit: "erst" }, u).text.split("\n");
+eq("ALSFRSR Zeile letzter Score", t2[0], "ALSFRSR vom 03.11.2025: 44 Punkte (3-2-3-4-4-4-4-4-4-4-4-4).");
+eq("ALSFRSR Zeile aktuell", t2[1], "ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-4-4-4-4-4-4-4-4-4).");
+eq("Letzter Score nur Gesamtwert", alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein", prevScore: "44", prevDate: "2025-11-03" }, i: ex2 }, u).text.split("\n")[0], "ALSFRSR vom 03.11.2025: 44 Punkte.");
+eq("Letzter Score ungültig", A.parsePrev("3-2-3"), { error: true });
+eq("Letzter Score > 48 ungültig", A.parsePrev("50"), { error: true });
+eq("Letzter Score mit Leerzeichen", A.parsePrev("3 2 3 4 4 4 4 4 4 4 4 4").total, 44);
+eq("Frage 4 Stufe 1", af.groups[1].items[0].options[3][1], "Kann Stift halten, aber nicht schreiben");
+eq("Frage 10 Stufe 0 wie Original", af.groups[3].items[0].options[4][1], "Erhebliche Atemnot, maschinelle Beatmung wird erwogen");
+eq("Frage 12 ohne Stundenangaben", af.groups[3].items[2].options.some(o => /h\)/.test(o[1])), false);
+
+/* Messwerte: Spirometrie nur nach Anklicken */
+const messM = data.als.modules.find(m => m.id === "mess");
+eq("FVC ohne Klick nicht im Text", messM.evaluate({ f: { fvc: "70" } }, u).text, "");
+eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u).text, "Messwerte: FVC sitzend 70 % Soll.");
 
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
