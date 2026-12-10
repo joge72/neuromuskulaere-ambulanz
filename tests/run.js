@@ -120,7 +120,6 @@ eq("Brief: Zeilen", lines, [
   "Nacken: Kopfhaltung regelrecht. Kraft: Nackenbeugung: KG5. Nackenstreckung: KG5.",
   "OE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Schulterabduktion: rechts KG5, links KG5. Ellbogenextension: rechts KG5, links KG5. Ellbogenflexion: rechts KG5, links KG5. Handgelenksstreckung: rechts KG5, links KG5. Faustschluss: rechts KG5, links KG5. Fingerspreizen: rechts KG5, links KG5. TSR, BSR und RPR bds. mlh. Knips/Trömner Reflex bds. negativ. Sensibilität auf Berührung normal. Keine Faszikulationen. PMR -/-.",
   "UE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Hüftflexion: rechts KG5, links KG5. Kniestreckung: rechts KG5, links KG5. Fußdorsalflexion: rechts KG5, links KG5. Plantarflexion: rechts KG5, links KG5. PSR und ASR bds. mlh. Babinski unauffällig. Sensibilität auf Berührung normal. Keine Faszikulationen.",
-  "MRC-Summenscore: 60/60.",
   "Koordination: FNV und KHV bds. zielsicher.",
   "Zehenspitzengang und Fersengang bds. möglich.",
   "Atmung: unauffällig, keine Atemhilfsmuskulatur.",
@@ -128,9 +127,28 @@ eq("Brief: Zeilen", lines, [
   "Kognition/Verhalten: unauffällig."
 ]);
 const gLow = JSON.parse(JSON.stringify(gN)); gLow.mrcOE.handext_r = "4-"; gLow.mrcUE.df_l = "3";
-eq("MRC-Summenscore über OE und UE", exam.mrcSumOf(G("mrcsum"), alsSt.groups, gLow).sum, 57);
-eq("MRC-Summenscore unvollständig", exam.mrcSumOf(G("mrcsum"), alsSt.groups, { mrcOE: { schab_r: "5" } }).complete, false);
-eq("Summenscore fehlt im Text, solange unvollständig", exam.briefLines(alsSt.groups, { x: {}, g: { mrcOE: { schab_r: "5" } } }), ["OE: Kraft: Schulterabduktion: rechts KG5."]);
+const SUMIT = data.als.mrcSumItem;
+eq("MRC-Summenscore über OE und UE", exam.mrcSumOf(SUMIT, alsSt.groups, gLow).sum, 57);
+eq("MRC-Summenscore unvollständig", exam.mrcSumOf(SUMIT, alsSt.groups, { mrcOE: { schab_r: "5" } }).complete, false);
+eq("Status enthält keinen Summenscore mehr", exam.briefLines(alsSt.groups, { x: {}, g: gN }).some(l => l.includes("Summenscore")), false);
+eq("Nackenkraft ohne Seite", exam.briefGrid(G("mrcNacken"), { nflex: "4", next: "5" }), "Kraft: Nackenbeugung: KG4. Nackenstreckung: KG5");
+
+/* Scores: MRC-Summenscore-Modul */
+const sumMod = data.als.modules.find(m => m.id === "mrcsum");
+const ctxOf = g => ({ state: () => ({ g }), groups: () => alsSt.groups });
+const r1 = sumMod.evaluate({ f: { date: "2026-12-10" } }, u, ctxOf(gLow));
+eq("Score-Text ohne Vorwerte", r1.text, "MRC-Summenscore am 10.12.2026: 57/60.");
+const r2 = sumMod.evaluate({ f: { date: "2026-12-10", v1: "60", v1d: "2026-06-01", v2: "59", v2d: "2026-09-01" } }, u, ctxOf(gLow));
+eq("Score-Text mit Vorwerten (zeitlich sortiert)", r2.text, "MRC-Summenscore am 10.12.2026: 57/60 (Vorwerte: 60/60 am 01.06.2026, 59/60 am 01.09.2026).");
+eq("Score-Verlauf", r2.rows[0].n, "Veränderung zum letzten Vorwert: −2");
+eq("Score unvollständig ohne Text", sumMod.evaluate({ f: {} }, u, ctxOf({})).text, "");
+eq("Scores-Überschrift", sumMod.heading, "Scores");
+
+/* ALSFRS-R: deutscher Wortlaut */
+const af = data.als.modules.find(m => m.id === "alsfrs");
+eq("ALSFRS-R ohne Quellenangabe", af.source, undefined);
+eq("ALSFRS-R Frage 12", af.groups[3].items[2].label, "12 Atemhilfen");
+eq("ALSFRS-R Frage 1 Wortlaut", af.groups[0].items[0].options[0][1], "Normaler Sprachfluss");
 eq("Brief: leere Gruppen fehlen", exam.briefLines(alsSt.groups, { x: { affekt: { sel: ["pba"] } }, g: {} }), ["Affekt: pathologisches Lachen/Weinen."]);
 
 /* ALS: Anamnese-Modul */

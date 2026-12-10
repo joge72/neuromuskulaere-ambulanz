@@ -6,29 +6,30 @@
 
   /* ---------- ALSFRS-R ---------- */
   const O = (...labels) => labels.map((l, i) => [4 - i, l]);
+  /* Wortlaut nach der deutschen Selbstbewertungsskala ALSFRS-R; 5b (bei PEG) ergänzt */
   const ALSFRS_GROUPS = [
     { title: "Bulbär", sum: true, items: [
-      { id: "i1", label: "1 Sprache", options: O("Normaler Sprechvorgang", "Erkennbare Sprechstörung", "Verständlich nach Wiederholung", "Sprache kombiniert mit nonverbaler Kommunikation", "Verlust verwertbarer Sprache") },
-      { id: "i2", label: "2 Speichelfluss", options: O("Normal", "Leichter, aber eindeutiger Speichelüberschuss im Mund; evtl. nächtliches Speicheln", "Mäßig vermehrter Speichel; evtl. minimales Speicheln", "Deutlich vermehrter Speichel mit etwas Speicheln", "Ausgeprägtes Speicheln, ständig Taschentuch nötig") },
-      { id: "i3", label: "3 Schlucken", options: O("Normale Essgewohnheiten", "Beginnende Essprobleme, gelegentliches Verschlucken", "Änderung der Nahrungskonsistenz", "Ergänzende Sondenernährung", "Ausschließlich parenterale oder enterale Ernährung (nichts per os)") }
+      { id: "i1", label: "1 Sprache", options: O("Normaler Sprachfluss", "Wahrnehmbare Sprachstörungen", "Verständlich bei Wiederholung", "Sprache kombiniert mit nichtverbaler Kommunikation", "Verlust der verständlichen Sprache") },
+      { id: "i2", label: "2 Speichelfluss", options: O("Normal", "Geringfügig, aber eindeutig mit Übermaß an Speichel im Mund; nachts Speichelverlust möglich", "Mäßig vermehrter Speichelfluss; geringer Speichelverlust möglich", "Deutlich vermehrter Speichelfluss; teilweise mit Speichelverlust", "Deutlicher Speichelverlust; Taschentuch ständig erforderlich") },
+      { id: "i3", label: "3 Schlucken", options: O("Normale Essgewohnheiten", "Beginnende Essprobleme mit gelegentlichem Verschlucken", "Änderung der Nahrungskonsistenz notwendig", "Ergänzende Ernährung über eine PEG-Sonde erforderlich", "Keine orale Nahrungsaufnahme möglich, ausschließlich PEG-Sondennahrung") }
     ]},
     { title: "Feinmotorik", sum: true, items: [
-      { id: "i4", label: "4 Handschrift", options: O("Normal", "Langsam oder ungenau, alle Wörter lesbar", "Nicht alle Wörter lesbar", "Kann Stift halten, aber nicht schreiben", "Kann Stift nicht halten") },
-      { id: "i5a", label: "5a Speisen schneiden, Umgang mit Besteck (ohne Gastrostomie)", show: s => s.f.peg !== "ja",
-        options: O("Normal", "Etwas langsam und ungeschickt, aber keine Hilfe nötig", "Kann die meisten Speisen schneiden, langsam und ungeschickt, etwas Hilfe nötig", "Speisen müssen geschnitten werden, kann noch langsam selbst essen", "Muss gefüttert werden") },
-      { id: "i5b", label: "5b Umgang mit der Gastrostomie (bei Gastrostomie)", show: s => s.f.peg === "ja",
-        options: O("Normal", "Ungeschickt, kann aber alle Handgriffe selbständig ausführen", "Etwas Hilfe bei Verschlüssen und Befestigungen nötig", "Leistet der Pflegeperson geringe Hilfe", "Kann keinen Teil der Aufgabe ausführen") },
-      { id: "i6", label: "6 Ankleiden und Körperpflege", options: O("Normal", "Unabhängig und vollständig, mit Mühe oder verminderter Effizienz", "Zeitweise Hilfe oder Ersatzmethoden", "Hilfe durch Pflegeperson nötig", "Vollständig abhängig") }
+      { id: "i4", label: "4 Handschrift", options: O("Normal", "Langsam oder unordentlich, alle Wörter lesbar", "Nicht alle Wörter lesbar", "Kann Stift halten", "Kann Stift nicht halten") },
+      { id: "i5a", label: "5 Gebrauch von Besteck", show: s => s.f.peg !== "ja",
+        options: O("Normal", "Etwas langsam und unbeholfen, aber keine Hilfe erforderlich", "Kann das Essen meistens schneiden, aber unbeholfen und langsam; braucht teilweise Hilfe", "Essen muss mundgerecht vorgeschnitten werden, kann aber noch langsam allein essen", "Muss gefüttert werden") },
+      { id: "i5b", label: "5b Umgang mit der PEG-Sonde (statt 5 bei PEG)", show: s => s.f.peg === "ja",
+        options: O("Normal", "Unbeholfen, kann aber alle Handgriffe selbständig ausführen", "Etwas Hilfe bei Verschlüssen und Befestigungen nötig", "Leistet der Pflegeperson geringe Hilfe", "Kann keinen Teil der Aufgabe ausführen") },
+      { id: "i6", label: "6 Ankleiden und Körperpflege", options: O("Normale Funktion", "Unabhängige und vollständige Selbstpflege mit Mühe", "Zeitweilige Hilfe oder Hilfsverfahren", "Zur Selbsthilfe ist Hilfspersonal erforderlich", "Vollständige Abhängigkeit") }
     ]},
     { title: "Grobmotorik", sum: true, items: [
-      { id: "i7", label: "7 Umdrehen im Bett, Bettdecke richten", options: O("Normal", "Etwas langsam und ungeschickt, aber keine Hilfe nötig", "Kann sich allein umdrehen bzw. Bettdecke richten, aber mit großer Mühe", "Kann beginnen, aber nicht allein umdrehen bzw. Bettdecke richten", "Hilflos") },
-      { id: "i8", label: "8 Gehen", options: O("Normal", "Beginnende Gehschwierigkeiten", "Gehen mit Hilfe (Person oder Hilfsmittel)", "Nur noch nicht-gehende funktionelle Bewegungen", "Keine zielgerichteten Beinbewegungen") },
-      { id: "i9", label: "9 Treppensteigen", options: O("Normal", "Langsam", "Leichte Unsicherheit oder Ermüdung", "Hilfe nötig", "Nicht möglich") }
+      { id: "i7", label: "7 Umdrehen im Bett und Richten der Bettdecke", options: O("Normal", "Etwas langsam und unbeholfen, aber keine Hilfe erforderlich", "Kann sich allein umdrehen oder die Bettdecke zurechtziehen, aber mit großer Mühe", "Kann die Drehung bzw. das Zurechtziehen der Bettdecke beginnen, aber nicht alleine ausführen", "Vollständige Abhängigkeit") },
+      { id: "i8", label: "8 Gehen", options: O("Normal", "Beginnende Gehschwierigkeiten durch Schwäche der Beine", "Deutliche Gangstörung; nur mit Unterstützung oder Gebrauch von Hilfsmitteln möglich", "Nicht gehfähig, aber gezielte Bewegungen der Beine möglich", "Keine zielgerichtete Beinbewegung") },
+      { id: "i9", label: "9 Treppensteigen", options: O("Normal", "Langsam", "Leichte Unsicherheit oder Ermüdung", "Braucht Unterstützung", "Nicht möglich") }
     ]},
     { title: "Respiratorisch", sum: true, items: [
-      { id: "i10", label: "10 Dyspnoe", options: O("Keine", "Beim Gehen", "Bei Essen, Baden oder Ankleiden", "In Ruhe (im Sitzen oder Liegen)", "Erhebliche Schwierigkeiten, maschinelle Atemhilfe wird erwogen") },
-      { id: "i11", label: "11 Orthopnoe", options: O("Keine", "Schlafstörung durch nächtliche Atemnot, nicht regelmäßig mehr als 2 Kissen", "Benötigt mehr als 2 Kissen zum Schlafen", "Kann nur im Sitzen schlafen", "Kann nicht schlafen") },
-      { id: "i12", label: "12 Respiratorische Insuffizienz", options: O("Keine", "Intermittierende NIV (BiPAP)", "Kontinuierliche NIV nachts", "Kontinuierliche NIV Tag und Nacht", "Invasive Beatmung (Intubation oder Tracheostoma)") }
+      { id: "i10", label: "10 Luftnot", options: O("Keine", "Beim Gehen", "Bei Aktivitäten des täglichen Lebens einschließlich Essen, Baden, Ankleiden", "Leichte Atemnot im Sitzen", "Schwere Atemnot im Sitzen") },
+      { id: "i11", label: "11 Luftnot im Liegen", options: O("Keine", "Wiederholte nächtliche Luftnot, aber flaches Liegen ist möglich", "Regelmäßige Verwendung von mehr als 2 Kissen zum Schlafen erforderlich", "Kann nur im Sitzen schlafen", "Hochgradige Schlafstörung") },
+      { id: "i12", label: "12 Atemhilfen", options: O("Keine Atemhilfe erforderlich", "Zwischenzeitliche Atemhilfe durch stundenweise Maskenbeatmung (weniger als 8 h)", "Atemhilfe durch anhaltende Maskenbeatmung in den Nachtstunden (mehr als 8 h)", "Atemhilfe durch anhaltende Maskenbeatmung in den Tag- und Nachtstunden (mehr als 20 h)", "Künstliche Beatmung durch Luftröhrenschnitt (Tracheotomie)") }
     ]}
   ];
 
@@ -85,12 +86,12 @@
 
   const alsfrs = {
     type: "scale", id: "alsfrs", title: "ALSFRS-R", short: "ALSFRS-R",
-    source: "Cedarbaum et al., J Neurol Sci 1999. King's-Stadium geschätzt nach Balendra et al. 2014, MiToS nach Chiò et al. 2015.",
-    intro: "Revidierte ALS Functional Rating Scale, 12 Items zu je 0–4 Punkten (max. 48). Symptombeginn eintragen, dann wird die Progressionsrate (ΔFS) berechnet; in der Verlaufskontrolle mit einem Vorwert zusätzlich die Veränderung seit der letzten Visite.",
+    kind: "Score",
+    intro: "12 Fragen, je 0–4 Punkte, maximal 48. Mit dem Symptombeginn wird die Progressionsrate (ΔFS) berechnet.",
     fields: [
       { id: "date", label: "Datum der Erhebung", type: "date" },
       { id: "onset", label: "Symptombeginn", type: "date", hint: "Tag unbekannt: 15. des Monats wählen" },
-      { id: "peg", label: "Gastrostomie (PEG/RIG)", type: "choice", o: ["nein", "ja"], hint: "Bei „ja“ wird Item 5b statt 5a erhoben" },
+      { id: "peg", label: "PEG-Sonde", type: "choice", o: ["nein", "ja"], hint: "Bei „ja“ wird Frage 5b statt 5 erhoben" },
       { id: "prevScore", label: "Vorwert ALSFRS-R", type: "num", unit: "/48", visit: "verlauf" },
       { id: "prevDate", label: "Datum Vorwert", type: "date", visit: "verlauf" }
     ],
@@ -201,7 +202,6 @@
   const M = ns.MUSKELN;
   const status = {
     type: "exam", style: "brief", id: "status", title: "Neurostatus ALS", short: "Neurostatus",
-    intro: "Je Zeile „unauffällig“ oder die auffälligen Befunde anklicken, bei Bedarf Seite und Ergänzung (z. B. „bei schlanker Regio interosseus I bds“). Mit „Nicht erhobene Punkte unauffällig“ wird der Rest ergänzt. Im Brief erscheint der Status zeilenweise: HN, Sprache, OE, UE, Gang, Affekt.",
     groups: [
       { title: "Allgemein", prefix: "", items: [
         { id: "bew", l: "Bewusstsein, Orientierung", norm: "Patient ist wach, allseits orientiert", abn: "Patient ist {}", o: [["somn", "somnolent"], ["desor", "nicht allseits orientiert"]] },
@@ -240,9 +240,6 @@
         { id: "sensUE", l: "Sensibilität", norm: "Sensibilität auf Berührung normal", nl: "normal", abn: "Sensibilität: {} {s}", side: true, o: [["hyp", "Hypästhesie"], ["pall", "Pallhypästhesie"]] },
         { id: "faszUE", l: "Faszikulationen", norm: "Keine Faszikulationen", nl: "keine", abn: "Faszikulationen {}", o: [["ober", "an beiden Oberschenkeln"], ["unter", "an beiden Unterschenkeln"], ["re", "am rechten Bein"], ["li", "am linken Bein"]] }
       ]},
-      { title: "MRC-Summenscore", prefix: "", items: [
-        { id: "mrcsum", l: "MRC-Summenscore", sumOf: ["mrcOE", "mrcUE"] }
-      ]},
       { title: "Koordination", prefix: "Koordination", items: [
         { id: "koord", l: "Koordination", norm: "FNV und KHV bds. zielsicher", nl: "zielsicher", abn: "{} {s}", side: true, o: [["parese", "paresebedingt verlangsamt"], ["atax", "ataktisch"], ["dysdiad", "Dysdiadochokinese"]] }
       ]},
@@ -259,6 +256,38 @@
         { id: "kog", l: "Kognition, Verhalten", norm: "unauffällig", abn: "{}", o: [["exek", "exekutive Defizite"], ["apathie", "Apathie"], ["enthemm", "Enthemmung"], ["verh", "Verhaltensänderung"], ["sprach", "Sprachstörung"]] }
       ]}
     ]
+  };
+
+  /* ---------- Scores: MRC-Summenscore aus dem Neurostatus ---------- */
+  const SUM = { sumOf: ["mrcOE", "mrcUE"] };
+  const mrcsum = {
+    type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", deps: true, compactFields: true,
+    intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60). Vorwerte zum Vergleich eintragen.",
+    fields: [
+      { id: "date", label: "Datum", type: "date" },
+      { id: "v1", label: "Vorwert 1", type: "num", unit: "/60" },
+      { id: "v1d", label: "vom", type: "date" },
+      { id: "v2", label: "Vorwert 2", type: "num", unit: "/60" },
+      { id: "v2d", label: "vom", type: "date" }
+    ],
+    init: (s, u) => { s.f.date = u.today(); },
+    evaluate(s, u, ctx) {
+      const r = ctx ? NMA.exam.mrcSumOf(SUM, ctx.groups("status"), ctx.state("status").g) : { complete: false, done: 0, rows: [] };
+      const prev = [["v1", "v1d"], ["v2", "v2d"]].map(([v, d]) => ({ v: u.num(s.f[v]), d: s.f[d] })).filter(x => x.v !== null)
+        .sort((a, b) => String(a.d || "").localeCompare(String(b.d || "")));
+      const pts = prev.map(x => `${u.fmt(x.v, 0)}${x.d ? ` (${u.fmtD(x.d)})` : ""}`);
+      if (!r.complete) {
+        return { headline: "", rows: [{ l: "Ergebnis", v: `noch nicht berechenbar: ${r.done}/12 Werte im Neurostatus`, n: "Schulterabduktion, Ellbogenflexion, Handgelenksstreckung, Hüftflexion, Kniestreckung, Fußdorsalflexion, jeweils rechts und links" }], text: "" };
+      }
+      const datum = s.f.date ? u.fmtD(s.f.date) : "";
+      const rows = [];
+      if (pts.length) {
+        const last = prev[prev.length - 1].v;
+        rows.push({ l: "Verlauf", v: `${pts.join(" → ")} → <b>${r.sum}</b>${datum ? ` (${datum})` : ""}`, n: `Veränderung zum letzten Vorwert: ${u.signed(r.sum - last)}` });
+      }
+      const t = `MRC-Summenscore${datum ? ` am ${datum}` : ""}: ${r.sum}/60` + (pts.length ? ` (Vorwerte: ${prev.map(x => `${u.fmt(x.v, 0)}/60${x.d ? ` am ${u.fmtD(x.d)}` : ""}`).join(", ")})` : "") + ".";
+      return { headline: `${r.sum} <small>/ 60${datum ? ` · ${datum}` : ""}</small>`, rows, text: t };
+    }
   };
 
   const check = {
@@ -344,10 +373,10 @@
   };
 
   NMA.data.als = {
-    id: "als", title: "ALS / Motoneuronerkrankung", calc,
+    id: "als", title: "ALS / Motoneuronerkrankung", calc, mrcSumItem: SUM,
     lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visitInfo: { erst: "Anamnese und vorliegende Befunde, Neurostatus, Ausgangswerte", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
-    order: { erst: ["anam", "status", "alsfrs", "mess", "text", "tools"], verlauf: ["alsfrs", "status", "mess", "check", "text", "tools"] },
-    modules: [anam, alsfrs, status, mess, check, snippets, links]
+    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "mess", "text", "tools"], verlauf: ["status", "mrcsum", "alsfrs", "mess", "check", "text", "tools"] },
+    modules: [anam, alsfrs, status, mrcsum, mess, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -234,7 +234,7 @@
 
   function evalScale(m) {
     if (!m.evaluate) return null;
-    try { ST[m.id].visit = VISIT; return m.evaluate(ST[m.id], u); } catch (e) { console.error(e); return { headline: "Fehler bei der Auswertung", rows: [], flags: [], text: "" }; }
+    try { ST[m.id].visit = VISIT; return m.evaluate(ST[m.id], u, { state: id => ST[id], groups: id => examGroups(mod(id)) }); } catch (e) { console.error(e); return { headline: "Fehler bei der Auswertung", rows: [], flags: [], text: "" }; }
   }
 
   function resultHTML(m) {
@@ -248,7 +248,7 @@
   function scaleBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    if (m.fields && m.fields.length) h += `<div class="fields">${m.fields.filter(f => vis(f) && (!f.show || f.show(s))).map(f => fieldHTML(m, f)).join("")}</div>`;
+    if (m.fields && m.fields.length) h += `<div class="fields${m.compactFields ? " compact-f" : ""}">${m.fields.filter(f => vis(f) && (!f.show || f.show(s))).map(f => fieldHTML(m, f)).join("")}</div>`;
     if (m.groups) {
       if (m.tools !== false) h += `<div class="m-tools"><button type="button" class="btn small" data-act="max" data-m="${m.id}">Leere Items auf Normalwert</button><button type="button" class="btn small" data-act="clear" data-m="${m.id}">Skala leeren</button></div>`;
       h += `<div class="${m.compact ? "compact" : ""}">` + m.groups.filter(vis).map(g => {
@@ -317,10 +317,10 @@
       const opts = gridOpts(it);
       const btns = cell => `<span class="gbtns">${opts.map(([v, sym, lab]) =>
         `<button type="button" class="gb${v === gridNormal(it) ? " nrm" : ""}" data-act="grid" data-m="${m.id}" data-i="${it.id}" data-c="${cell}" data-v="${v}" data-key="${m.id}|g|${it.id}|${cell}|${v}" aria-pressed="${g[cell] === v}" title="${u.esc(lab)}">${u.esc(sym)}</button>`).join("")}</span>`;
-      const rows = it.rows.map(([id, lab, single, sum]) => `<tr><th scope="row">${u.esc(lab)}${sum ? ' <span class="hint" title="MRC-Summenscore">●</span>' : ""}</th>${single ? `<td colspan="2">${btns(id)}</td>` : `<td>${btns(id + "_r")}</td><td>${btns(id + "_l")}</td>`}</tr>`).join("");
+      const rows = it.rows.map(([id, lab, single, sum]) => `<tr><th scope="row">${u.esc(lab)}${sum ? ' <span class="hint" title="MRC-Summenscore">●</span>' : ""}</th>${single ? `<td${it.rows.every(r => r[2]) ? "" : ' colspan="2"'}>${btns(id)}</td>` : `<td>${btns(id + "_r")}</td><td>${btns(id + "_l")}</td>`}</tr>`).join("");
       const r = it.grid === "mrc" ? mrcSum(it, g) : null;
       return `<div class="ex-grid"><div class="ex-gh"><b>${u.esc(it.l)}</b>${r && r.complete ? `<span class="gsum">MRC-Summenscore ${r.sum}/60</span>` : it.grid === "mrc" && it.rows.some(x => x[3]) ? `<span class="hint">Summenscore, sobald die 6 markierten Muskelgruppen (●) beidseits erhoben sind</span>` : ""}</div>
-        <div class="tbl-scroll"><table class="grid"><thead><tr><th></th><th>rechts</th><th>links</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tbl-scroll"><table class="grid"><thead><tr><th></th>${it.rows.every(r => r[2]) ? "<th></th>" : "<th>rechts</th><th>links</th>"}</tr></thead><tbody>${rows}</tbody></table></div>
         ${it.grid === "reflex" ? `<p class="hint">∅ fehlend · ↓ abgeschwächt · N mittellebhaft · ↑ lebhaft · ↑↑ gesteigert/verbreitert</p>` : ""}</div>`;
     }
     const x = s.x[it.id] || { sel: [] };
@@ -496,6 +496,10 @@
     });
   }
 
+  function refreshDeps(changed) {
+    MODS().filter(x => x.deps && x.id !== changed).forEach(x => refreshResult(x.id));
+  }
+
   function refreshResult(id) {
     const r = document.querySelector(`[data-result="${id}"]`);
     if (r) r.innerHTML = resultHTML(mod(id));
@@ -540,7 +544,7 @@
     document.body.innerHTML = header + `
       <nav class="sec" aria-label="Abschnitte"><div class="in pad">${mods.map(m => `<a href="#m-${m.id}" data-nav="${m.id}">${u.esc(m.short || m.title)}<span class="n"></span></a>`).join("")}</div></nav>
       <div class="wrap pad">
-        <main>${mods.map(m => `<section class="m" id="m-${m.id}"></section>`).join("")}</main>
+        <main>${mods.map(m => (m.heading ? `<h2 class="sec-h">${u.esc(m.heading)}</h2>` : "") + `<section class="m" id="m-${m.id}"></section>`).join("")}</main>
         <aside class="out-col">
           <div class="out">
             <div class="out-head"><b>Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>
@@ -631,7 +635,7 @@
         }
         default: return;
       }
-      renderModule(m.id); renderOutput();
+      renderModule(m.id); refreshDeps(m.id); renderOutput();
     });
     document.addEventListener("input", e => {
       const t = e.target, m = t.dataset.m ? mod(t.dataset.m) : null;

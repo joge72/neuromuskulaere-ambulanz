@@ -214,6 +214,10 @@ table.grid tbody th{font-weight:400}
 .ff-in{margin-top:8px}
 .ff-sub{margin:8px 0 0 12px;padding-left:10px;border-left:2px solid var(--accent-soft)}
 
+.sec-h{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.fields.compact-f{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 12px}
+.fields.compact-f input{padding:5px 8px;font-size:.9rem}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose{display:none!important}
   .wrap{display:block}
