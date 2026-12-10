@@ -221,7 +221,7 @@
       const input = `<input id="${key}" type="${type}"${im} data-m="${m.id}" data-f="${f.id}" data-key="${key}" value="${u.esc(val)}" placeholder="${u.esc(f.ph || "")}">`;
       ctl = f.unit ? `<span class="unit">${input}<span>${u.esc(f.unit)}</span></span>` : input;
     }
-    return `<div class="f"><label for="${key}">${u.esc(f.label)}</label>${ctl}${f.hint ? `<span class="hint">${u.esc(f.hint)}</span>` : ""}</div>`;
+    return `<div class="f"><label for="${key}">${f.type === "flag" ? "&nbsp;" : u.esc(f.label)}</label>${ctl}${f.hint ? `<span class="hint">${u.esc(f.hint)}</span>` : ""}</div>`;
   }
 
   function itemHTML(m, it) {
@@ -250,7 +250,9 @@
   function scaleBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    if (m.fields && m.fields.length) h += `<div class="fields${m.compactFields ? " compact-f" : ""}">${m.fields.filter(f => vis(f) && (!f.show || f.show(s))).map(f => fieldHTML(m, f)).join("")}</div>`;
+    const shown = f => vis(f) && (!f.show || f.show(s));
+    if (m.fieldRows) h += m.fieldRows.map(ids => `<div class="fields f-row">${ids.map(id => m.fields.find(f => f.id === id)).filter(f => f && shown(f)).map(f => fieldHTML(m, f)).join("")}</div>`).join("");
+    else if (m.fields && m.fields.length) h += `<div class="fields${m.compactFields ? " compact-f" : ""}">${m.fields.filter(shown).map(f => fieldHTML(m, f)).join("")}</div>`;
     if (m.groups) {
       if (m.tools !== false) h += `<div class="m-tools"><button type="button" class="btn small" data-act="max" data-m="${m.id}">Leere Items auf Normalwert</button><button type="button" class="btn small" data-act="clear" data-m="${m.id}">Skala leeren</button></div>`;
       h += `<div class="${m.compact ? "compact" : ""}">` + m.groups.filter(vis).map(g => {
@@ -405,7 +407,7 @@
       }
       const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">unauffällig</button>` : "";
       const chips = f.chips || f.def ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(c)}" data-key="${m.id}|c|${f.id}|${u.esc(c)}" aria-pressed="${val.includes(c)}">${u.esc(c)}</button>`).join("")}</div>` : "";
-      return `<div class="ff"><label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
+      return `<div class="ff">${f.nolabelUi ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
     }).join("");
     return h;
   }
@@ -429,7 +431,7 @@
       if (f.type === "toggle" && !s.on[f.id]) return;
       const v = (s.f[f.id] || "").trim();
       if (!v) return;
-      const t = f.nolabel ? v : `${f.tl || f.l}: ${v}`;
+      const t = f.nolabel ? v : f.block ? `${f.tl || f.l}:\n${v}` : `${f.tl || f.l}: ${v}`;
       // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
       if (f.nolabel && out.length) out[out.length - 1] += "\n" + t; else out.push(t);
     });

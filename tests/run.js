@@ -199,6 +199,9 @@ const messM = data.als.modules.find(m => m.id === "mess");
 eq("FVC ohne Klick nicht im Text", messM.evaluate({ f: { fvc: "70" } }, u).text, "");
 eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u).text, "Messwerte: FVC sitzend 70 % Soll.");
 eq("Handdynamometrie ohne Klick nicht im Text", messM.evaluate({ f: { handR: "30" } }, u).text, "");
+eq("Messwerte-Reihenfolge im Brief", messM.evaluate({ f: { hand: "ja", handR: "32", kg: "70", spiro: "ja", fvc: "80" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg; Gewicht 70,0 kg; FVC sitzend 80 % Soll.");
+eq("Messwerte je Thema eine Zeile", messM.fieldRows.map(r => r[0]), ["hand", "kg", "spiro"]);
+eq("Zusammenfassung und Procedere nach Messwerten", data.als.order.erst.slice(4, 7), ["mess", "zus", "proc"]);
 eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32", handL: "28" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg, links 28 kg.");
 
 /* Eindeutige IDs je Seite */

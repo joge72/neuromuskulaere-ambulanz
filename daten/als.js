@@ -153,21 +153,23 @@
 
   /* ---------- Messwerte ---------- */
   const mess = {
-    type: "scale", id: "mess", title: "Gewicht, Handkraft und Atemfunktion", short: "Messwerte", kind: "Messwerte",
+    type: "scale", id: "mess", title: "Messwerte", short: "Messwerte", kind: "Befund",
+    /* je Thema eine Zeile: Handdynamometrie, Gewicht, Spirometrie */
+    fieldRows: [["hand", "handR", "handL"], ["kg", "kgPre", "cm"], ["spiro", "fvc", "fvcL", "snip", "pcf", "pco2"]],
     intro: "Nur ausgefüllte Werte erscheinen im Brief. Die Hinweise sind Orientierungswerte und ersetzen keine individuelle Beurteilung.",
     fields: [
+      { id: "hand", label: "Handdynamometrie", type: "flag", flagLabel: "Handdynamometrie" },
+      { id: "handR", label: "rechts", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
+      { id: "handL", label: "links", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
       { id: "kg", label: "Gewicht aktuell", type: "num", unit: "kg" },
-      { id: "kgPre", label: "Prämorbides Gewicht", type: "num", unit: "kg" },
+      { id: "kgPre", label: "prämorbid", type: "num", unit: "kg" },
       { id: "cm", label: "Größe", type: "num", unit: "cm" },
-      { id: "hand", label: "Handkraft", type: "flag", flagLabel: "Handdynamometrie" },
-      { id: "handR", label: "Handdynamometrie rechts", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
-      { id: "handL", label: "Handdynamometrie links", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
-      { id: "spiro", label: "Atemfunktion", type: "flag", flagLabel: "Spirometrie erhoben", hint: "Klick öffnet FVC, SNIP, Hustenstoß und pCO₂" },
+      { id: "spiro", label: "Spirometrie", type: "flag", flagLabel: "Spirometrie" },
       { id: "fvc", label: "FVC sitzend", type: "num", unit: "% Soll", show: s => s.f.spiro === "ja" },
       { id: "fvcL", label: "FVC liegend", type: "num", unit: "% Soll", show: s => s.f.spiro === "ja" },
       { id: "snip", label: "SNIP", type: "num", unit: "cmH₂O", show: s => s.f.spiro === "ja" },
       { id: "pcf", label: "Hustenstoß (PCF)", type: "num", unit: "l/min", show: s => s.f.spiro === "ja" },
-      { id: "pco2", label: "pCO₂ (BGA/transkutan)", type: "num", unit: "mmHg", show: s => s.f.spiro === "ja" }
+      { id: "pco2", label: "pCO₂", type: "num", unit: "mmHg", show: s => s.f.spiro === "ja" }
     ],
     evaluate(s, u) {
       const resp = ["fvc", "fvcL", "snip", "pcf", "pco2"], handK = ["handR", "handL"];
@@ -175,17 +177,17 @@
       const kg = v("kg"), pre = v("kgPre"), cm = v("cm"), fvc = v("fvc"), fvcL = v("fvcL"), snip = v("snip"), pcf = v("pcf"), pco2 = v("pco2");
       const rows = [], flags = [], parts = [];
       const bmi = calc.bmi(kg, cm), loss = calc.weightLoss(pre, kg);
-      if (kg !== null) parts.push(`Gewicht ${u.fmt(kg, 1)} kg` + (bmi ? ` (BMI ${u.fmt(bmi, 1)} kg/m²)` : "") + (loss !== null ? `, ${loss >= 0 ? "Gewichtsverlust" : "Gewichtszunahme"} ${u.fmt(Math.abs(loss), 1)} % gegenüber prämorbid (${u.fmt(pre, 1)} kg)` : ""));
-      if (bmi) rows.push({ l: "BMI", v: `<b>${u.fmt(bmi, 1)}</b> kg/m²` });
-      if (loss !== null) rows.push({ l: "Gewichtsveränderung", v: `<b>${loss >= 0 ? "−" : "+"}${u.fmt(Math.abs(loss), 1)} %</b> gegenüber prämorbid` });
-      if (loss !== null && loss >= 5) flags.push(`Gewichtsverlust ≥ ${loss >= 10 ? 10 : 5} %: Ernährungsberatung, hochkalorische Kost und PEG/RIG besprechen.`);
-      if (bmi && bmi < 18.5) flags.push("BMI < 18,5 kg/m²: Untergewicht.");
       const hR = v("handR"), hL = v("handL");
       if (hR !== null || hL !== null) {
         const hd = u.join([hR !== null && `rechts ${u.fmt(hR, 0)} kg`, hL !== null && `links ${u.fmt(hL, 0)} kg`]);
         parts.push("Handdynamometrie " + hd);
         rows.push({ l: "Handdynamometrie", v: hd });
       }
+      if (kg !== null) parts.push(`Gewicht ${u.fmt(kg, 1)} kg` + (bmi ? ` (BMI ${u.fmt(bmi, 1)} kg/m²)` : "") + (loss !== null ? `, ${loss >= 0 ? "Gewichtsverlust" : "Gewichtszunahme"} ${u.fmt(Math.abs(loss), 1)} % gegenüber prämorbid (${u.fmt(pre, 1)} kg)` : ""));
+      if (bmi) rows.push({ l: "BMI", v: `<b>${u.fmt(bmi, 1)}</b> kg/m²` });
+      if (loss !== null) rows.push({ l: "Gewichtsveränderung", v: `<b>${loss >= 0 ? "−" : "+"}${u.fmt(Math.abs(loss), 1)} %</b> gegenüber prämorbid` });
+      if (loss !== null && loss >= 5) flags.push(`Gewichtsverlust ≥ ${loss >= 10 ? 10 : 5} %: Ernährungsberatung, hochkalorische Kost und PEG/RIG besprechen.`);
+      if (bmi && bmi < 18.5) flags.push("BMI < 18,5 kg/m²: Untergewicht.");
       if (fvc !== null) { parts.push(`FVC sitzend ${u.fmt(fvc, 0)} % Soll`); rows.push({ l: "FVC sitzend", v: `<b>${u.fmt(fvc, 0)}</b> % Soll` }); }
       if (fvcL !== null) {
         parts.push(`FVC liegend ${u.fmt(fvcL, 0)} % Soll`);
@@ -206,6 +208,12 @@
       return { headline: "", rows: rows.length ? rows : [{ l: "Ergebnis", v: "Noch keine Werte eingetragen." }], flags, text: parts.length ? "Messwerte: " + parts.join("; ") + "." : "" };
     }
   };
+
+  /* ---------- Zusammenfassung und Procedere ---------- */
+  const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
+    fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true }] };
+  const proc = { type: "form", id: "proc", title: "Procedere", short: "Procedere", kind: "Beurteilung",
+    fields: [{ id: "proc", type: "area", l: "Procedere", rows: 5, block: true, nolabelUi: true }] };
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */
@@ -409,7 +417,7 @@
     id: "als", title: "ALS / Motoneuronerkrankung", calc, mrcSumItem: SUM,
     lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visitInfo: { erst: "Anamnese und vorliegende Befunde, Neurostatus, Ausgangswerte", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
-    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "mess", "text", "tools"], verlauf: ["status", "mrcsum", "alsfrs", "mess", "check", "text", "tools"] },
-    modules: [anam, alsfrs, status, mrcsum, mess, check, snippets, links]
+    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "mess", "zus", "proc", "text", "tools"], verlauf: ["status", "mrcsum", "alsfrs", "mess", "check", "zus", "proc", "text", "tools"] },
+    modules: [anam, alsfrs, status, mrcsum, mess, zus, proc, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);

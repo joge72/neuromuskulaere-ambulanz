@@ -225,6 +225,14 @@ table.grid tbody th{font-weight:400}
 .med-row .med-free{flex:0 1 160px}
 .chip.nrm-btn[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
 
+.fields.f-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.fields.f-row:last-of-type{border-bottom:0}
+.f-row .seg button{white-space:nowrap}
+.f-row .f{flex:1 1 105px;min-width:105px}
+.f-row .f:first-child{flex:0 0 auto;min-width:0}
+.f-row .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-row .unit span{font-size:.75rem}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose{display:none!important}
   .wrap{display:block}
