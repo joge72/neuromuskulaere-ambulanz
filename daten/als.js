@@ -326,7 +326,7 @@
         const last = prev[prev.length - 1].v;
         rows.push({ l: "Verlauf", v: `${pts.join(" → ")} → <b>${r.sum}</b>${datum ? ` (${datum})` : ""}`, n: `Veränderung zum letzten Vorwert: ${u.signed(r.sum - last)}` });
       }
-      const t = `MRC-Summenscore${datum ? ` am ${datum}` : ""}: ${r.sum}/60` + (pts.length ? ` (Vorwerte: ${prev.map(x => `${u.fmt(x.v, 0)}/60${x.d ? ` am ${u.fmtD(x.d)}` : ""}`).join(", ")})` : "") + ".";
+      const t = `MRC-Sum${datum ? ` am ${datum}` : ""}: ${r.sum}/60` + (pts.length ? ` (Vorwerte: ${prev.map(x => `${u.fmt(x.v, 0)}/60${x.d ? ` am ${u.fmtD(x.d)}` : ""}`).join(", ")})` : "") + ".";
       return { headline: `${r.sum} <small>/ 60${datum ? ` · ${datum}` : ""}</small>`, rows, text: t };
     }
   };

@@ -139,9 +139,9 @@ eq("Nackenkraft ohne Seite", exam.briefGrid(G("mrcNacken"), { nflex: "4", next: 
 const sumMod = data.als.modules.find(m => m.id === "mrcsum");
 const ctxOf = g => ({ state: () => ({ g }), groups: () => alsSt.groups });
 const r1 = sumMod.evaluate({ f: { date: "2026-12-10" } }, u, ctxOf(gLow));
-eq("Score-Text ohne Vorwerte", r1.text, "MRC-Summenscore am 10.12.2026: 57/60.");
+eq("Score-Text ohne Vorwerte", r1.text, "MRC-Sum am 10.12.2026: 57/60.");
 const r2 = sumMod.evaluate({ f: { date: "2026-12-10", v1: "60", v1d: "2026-06-01", v2: "59", v2d: "2026-09-01" } }, u, ctxOf(gLow));
-eq("Score-Text mit Vorwerten (zeitlich sortiert)", r2.text, "MRC-Summenscore am 10.12.2026: 57/60 (Vorwerte: 60/60 am 01.06.2026, 59/60 am 01.09.2026).");
+eq("Score-Text mit Vorwerten (zeitlich sortiert)", r2.text, "MRC-Sum am 10.12.2026: 57/60 (Vorwerte: 60/60 am 01.06.2026, 59/60 am 01.09.2026).");
 eq("Score-Verlauf", r2.rows[0].n, "Veränderung zum letzten Vorwert: −2");
 eq("Score unvollständig ohne Text", sumMod.evaluate({ f: {} }, u, ctxOf({})).text, "");
 eq("Scores-Überschrift", sumMod.heading, "Scores");
