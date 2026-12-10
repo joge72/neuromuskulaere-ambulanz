@@ -123,7 +123,8 @@
 
   function briefGrid(it, g) {
     if (it.grid === "mrc") {
-      const parts = it.rows.map(([id, lab]) => {
+      const parts = it.rows.map(([id, lab, single]) => {
+        if (single) return g[id] !== undefined ? `${lab}: KG${g[id]}` : null;
         const r = g[id + "_r"], l = g[id + "_l"];
         if (r === undefined && l === undefined) return null;
         return `${lab}: ${u.join([r !== undefined && "rechts KG" + r, l !== undefined && "links KG" + l])}`;
@@ -161,16 +162,30 @@
     return t + (note ? ` (${note})` : "");
   }
 
+  /* MRC-Summenscore über mehrere Kraftraster (z. B. OE und UE): die mit ● markierten Zeilen */
+  function mrcSumOf(it, groups, gAll) {
+    const rows = [];
+    groups.forEach(gr => gr.items.forEach(x => {
+      if (x.grid === "mrc" && it.sumOf.includes(x.id)) x.rows.filter(r => r[3]).forEach(r => rows.push([x.id, r[0], r[1]]));
+    }));
+    const vals = rows.flatMap(([gid, id]) => [((gAll[gid] || {})[id + "_r"]), ((gAll[gid] || {})[id + "_l"])]);
+    const done = vals.filter(v => v !== undefined).length;
+    return { rows, complete: rows.length === 6 && done === 12, done, sum: vals.reduce((a, v) => a + (v === undefined ? 0 : parseInt(v, 10)), 0) };
+  }
+
   /* groups: sichtbare Gruppen; s: Modulzustand. Liefert die Zeilen des Status */
   function briefLines(groups, s) {
     return groups.map(g => {
-      const parts = g.items.map(it => briefItem(it, it.grid ? s.g[it.id] : s.x[it.id])).filter(Boolean);
+      const parts = g.items.map(it => {
+        if (it.sumOf) { const r = mrcSumOf(it, groups, s.g); return r.complete ? `MRC-Summenscore: ${r.sum}/60` : null; }
+        return briefItem(it, it.grid ? s.g[it.id] : s.x[it.id]);
+      }).filter(Boolean);
       if (!parts.length) return null;
       return (g.prefix ? g.prefix + ": " : "") + parts.map(endDot).join(" ");
     }).filter(Boolean);
   }
 
-  NMA.exam = { mrcSum, gridText, examItemText, briefGrid, briefItem, briefLines, REFLEX, MRC };
+  NMA.exam = { mrcSum, mrcSumOf, gridText, examItemText, briefGrid, briefItem, briefLines, REFLEX, MRC };
 
   if (typeof document === "undefined") return; // Node (Tests): nur Hilfsfunktionen
 
@@ -291,6 +306,12 @@
   const examGroups = m => m.groups.filter(vis).map(g => ({ ...g, items: g.items.filter(vis) })).filter(g => g.items.length);
   function examItemHTML(m, it) {
     const s = ST[m.id];
+    if (it.sumOf) {
+      const r = mrcSumOf(it, examGroups(m), s.g);
+      return `<div class="ex-row${r.complete ? " ok" : ""}"><span class="ex-l">${u.esc(it.l)}</span><span class="ex-o">${r.complete
+        ? `<b class="gsum">${r.sum}/60</b>`
+        : `<span class="hint">wird berechnet, sobald die 6 mit ● markierten Muskelgruppen beidseits erhoben sind (${r.done}/12): ${u.esc(r.rows.map(x => x[2]).join(", "))}</span>`}</span></div>`;
+    }
     if (it.grid) {
       const g = s.g[it.id] || {};
       const opts = gridOpts(it);
@@ -341,6 +362,7 @@
     const s = ST[m.id];
     let n = 0, tot = 0;
     examGroups(m).forEach(g => g.items.forEach(it => {
+      if (it.sumOf) return;
       tot++;
       if (it.grid) { if (Object.keys(s.g[it.id] || {}).length) n++; }
       else if (s.x[it.id] && s.x[it.id].sel.length) n++;
@@ -590,7 +612,7 @@
         case "exnorm":
           examGroups(m).forEach(gr => gr.items.forEach(it => {
             if (it.grid) { const g = s.g[it.id] || (s.g[it.id] = {}); cells(it).forEach(c => { if (g[c] === undefined) g[c] = gridNormal(it); }); }
-            else if (!s.x[it.id]) s.x[it.id] = { sel: ["n"], side: "", note: "" };
+            else if (!it.sumOf && !s.x[it.id]) s.x[it.id] = { sel: ["n"], side: "", note: "" };
           }));
           break;
         case "exclear": s.x = {}; s.g = {}; break;

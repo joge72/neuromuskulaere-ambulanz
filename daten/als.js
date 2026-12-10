@@ -217,10 +217,14 @@
       { title: "Sprache", prefix: "Sprache", items: [
         { id: "sprache", l: "Sprache", norm: "Keine Dysarthrie, keine Aphasie", abn: "{}", o: [["schlaff", "schlaffe Dysarthrie"], ["spast", "spastische Dysarthrie"], ["gem", "gemischte Dysarthrie"], ["anarth", "Anarthrie"], ["aph", "Aphasie"]] }
       ]},
+      { title: "Nacken", prefix: "Nacken", items: [
+        { id: "kopf", l: "Kopfhaltung", norm: "Kopfhaltung regelrecht", abn: "{}", o: [["nack", "Nackenstreckerschwäche"], ["drop", "Kopfhalteschwäche (head drop)"]] },
+        { id: "mrcNacken", l: "Kraft Nacken", grid: "mrc", rows: [[M.nflex[0], "Nackenbeugung", true], [M.next[0], "Nackenstreckung", true]] }
+      ]},
       { title: "Obere Extremitäten", prefix: "OE", items: [
         { id: "atrOE", l: "Atrophien", norm: "Keine eindeutigen Atrophien", nl: "keine", abn: "Atrophie: {} {s}", side: true, o: [["io", "Interosseus I"], ["thenar", "Thenar"], ["hypo", "Hypothenar"], ["split", "Split-Hand"], ["ua", "Unterarm"], ["schulter", "Schultergürtel"]] },
         { id: "tonOE", l: "Tonus", norm: "Tonus: normal", nl: "normal", abn: "Tonus: {} {s}", side: true, o: [["spast", "spastisch erhöht"], ["schlaff", "schlaff"]] },
-        { id: "mrcOE", l: "Kraft", grid: "mrc", rows: [[M.schab[0], "Schulterabduktion"], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion"], ["faust", "Faustschluss"], [M.fspr[0], "Fingerspreizen"]] },
+        { id: "mrcOE", l: "Kraft", grid: "mrc", rows: [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], ["faust", "Faustschluss"], [M.fspr[0], "Fingerspreizen"]] },
         { id: "merOE", l: "Reflexe", grid: "reflex", rows: [["tsr", "TSR"], ["bsr", "BSR"], ["rpr", "RPR"]] },
         { id: "knips", l: "Knips/Trömner", norm: "Knips/Trömner Reflex bds. negativ", nl: "negativ", abn: "Knips/Trömner Reflex {s} {}", side: true, o: [["pos", "positiv"]] },
         { id: "sensOE", l: "Sensibilität", norm: "Sensibilität auf Berührung normal", nl: "normal", abn: "Sensibilität: {} {s}", side: true, o: [["hyp", "Hypästhesie"], ["pall", "Pallhypästhesie"]] },
@@ -230,36 +234,29 @@
       { title: "Untere Extremitäten", prefix: "UE", items: [
         { id: "atrUE", l: "Atrophien", norm: "Keine eindeutigen Atrophien", nl: "keine", abn: "Atrophie: {} {s}", side: true, o: [["ober", "Oberschenkel"], ["unter", "Unterschenkel"], ["fuss", "Fußmuskulatur"]] },
         { id: "tonUE", l: "Tonus", norm: "Tonus: normal", nl: "normal", abn: "Tonus: {} {s}", side: true, o: [["spast", "spastisch erhöht"], ["schlaff", "schlaff"]] },
-        { id: "mrcUE", l: "Kraft", grid: "mrc", rows: [[M.hfl[0], "Hüftflexion"], [M.kext[0], "Kniestreckung"], [M.df[0], "Fußdorsalflexion"], [M.pf[0], "Plantarflexion"]] },
+        { id: "mrcUE", l: "Kraft", grid: "mrc", rows: [[M.hfl[0], "Hüftflexion", false, true], [M.kext[0], "Kniestreckung", false, true], [M.df[0], "Fußdorsalflexion", false, true], [M.pf[0], "Plantarflexion"]] },
         { id: "merUE", l: "Reflexe", grid: "reflex", rows: [["psr", "PSR"], ["asr", "ASR"]] },
         { id: "bab", l: "Babinski", norm: "Babinski unauffällig", abn: "{} {s}", side: true, o: [["pos", "Babinski positiv"], ["klon", "Fußkloni"], ["add", "gekreuzter Adduktorenreflex"]] },
         { id: "sensUE", l: "Sensibilität", norm: "Sensibilität auf Berührung normal", nl: "normal", abn: "Sensibilität: {} {s}", side: true, o: [["hyp", "Hypästhesie"], ["pall", "Pallhypästhesie"]] },
         { id: "faszUE", l: "Faszikulationen", norm: "Keine Faszikulationen", nl: "keine", abn: "Faszikulationen {}", o: [["ober", "an beiden Oberschenkeln"], ["unter", "an beiden Unterschenkeln"], ["re", "am rechten Bein"], ["li", "am linken Bein"]] }
       ]},
+      { title: "MRC-Summenscore", prefix: "", items: [
+        { id: "mrcsum", l: "MRC-Summenscore", sumOf: ["mrcOE", "mrcUE"] }
+      ]},
+      { title: "Koordination", prefix: "Koordination", items: [
+        { id: "koord", l: "Koordination", norm: "FNV und KHV bds. zielsicher", nl: "zielsicher", abn: "{} {s}", side: true, o: [["parese", "paresebedingt verlangsamt"], ["atax", "ataktisch"], ["dysdiad", "Dysdiadochokinese"]] }
+      ]},
       { title: "Gang", prefix: "", items: [
         { id: "gang", l: "Gangproben", norm: "Zehenspitzengang und Fersengang bds. möglich", nl: "möglich", abn: "{} {s}", side: true, o: [["zehen", "Zehenspitzengang erschwert"], ["fersen", "Fersengang erschwert"], ["spast", "spastisches Gangbild"], ["stepp", "Steppergang"], ["hilfe", "Gehen nur mit Hilfsmittel"]] }
       ]},
+      { title: "Atmung", prefix: "Atmung", items: [
+        { id: "atmung", l: "Atmung", norm: "unauffällig, keine Atemhilfsmuskulatur", abn: "{}", o: [["hilfsm", "Einsatz der Atemhilfsmuskulatur"], ["parad", "paradoxe Bauchatmung"], ["sprech", "Sprechdyspnoe"], ["dysp", "Ruhedyspnoe"], ["husten", "schwacher Hustenstoß"]] }
+      ]},
       { title: "Affekt", prefix: "Affekt", items: [
         { id: "affekt", l: "Affekt", norm: "unauffällig", abn: "{}", o: [["pba", "pathologisches Lachen/Weinen"], ["flach", "affektflach"], ["labil", "affektlabil"]] }
-      ]}
-    ]
-  };
-
-  /* ---------- Checkliste Diagnostik (Erstvorstellung) ---------- */
-  const checkErst = {
-    type: "checklist", id: "checkErst", title: "Diagnostik", short: "Diagnostik", visit: "erst",
-    intro: "Abhaken, was veranlasst oder erledigt ist; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
-    groups: [
-      { title: "Diagnostik", items: [
-        { id: "emg", l: "EMG/NLG inkl. Suche nach Leitungsblöcken", d: "Abgrenzung zur multifokalen motorischen Neuropathie", inp: "Befund" },
-        { id: "mrt", l: "MRT Neurokranium und Halswirbelsäule", d: "ggf. gesamte Neuroachse", inp: "Befund" },
-        { id: "labor", l: "Labor", d: "Blutbild, CRP, Elektrolyte inkl. Calcium, Nieren- und Leberwerte, CK, TSH, Vitamin B12, Folsäure, HbA1c, Immunfixation und freie Leichtketten" },
-        { id: "laborx", l: "Erweitertes Labor nach Klinik", d: "z. B. Borrelien, Lues, HIV, Anti-GM1-Antikörper, Kupfer, Hexosaminidase A" },
-        { id: "liquor", l: "Liquor bei atypischem Bild" },
-        { id: "goldcoast", l: "Gold-Coast-Kriterien geprüft", d: "ALS-Symptomcheck unten verlinkt", inp: "Ergebnis" },
-        { id: "lufu", l: "Lungenfunktion als Ausgangswert (FVC sitzend/liegend, SNIP)" },
-        { id: "ecas", l: "ECAS als Ausgangswert", inp: "Ergebnis" },
-        { id: "genetik", l: "Genetische Untersuchung besprochen bzw. veranlasst", d: "C9orf72, SOD1, TARDBP, FUS; nach genetischer Beratung und schriftlicher Einwilligung" }
+      ]},
+      { title: "Kognition und Verhalten", prefix: "Kognition/Verhalten", items: [
+        { id: "kog", l: "Kognition, Verhalten", norm: "unauffällig", abn: "{}", o: [["exek", "exekutive Defizite"], ["apathie", "Apathie"], ["enthemm", "Enthemmung"], ["verh", "Verhaltensänderung"], ["sprach", "Sprachstörung"]] }
       ]}
     ]
   };
@@ -349,8 +346,8 @@
   NMA.data.als = {
     id: "als", title: "ALS / Motoneuronerkrankung", calc,
     lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    visitInfo: { erst: "Diagnostik und Differenzialdiagnosen, ausführlicher Neurostatus, Ausgangswerte, Aufklärung", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
-    order: { erst: ["anam", "status", "checkErst", "alsfrs", "mess", "text", "tools"], verlauf: ["alsfrs", "status", "mess", "check", "text", "tools"] },
-    modules: [anam, alsfrs, status, mess, checkErst, check, snippets, links]
+    visitInfo: { erst: "Anamnese und vorliegende Befunde, Neurostatus, Ausgangswerte", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
+    order: { erst: ["anam", "status", "alsfrs", "mess", "text", "tools"], verlauf: ["alsfrs", "status", "mess", "check", "text", "tools"] },
+    modules: [anam, alsfrs, status, mess, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);

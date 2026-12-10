@@ -111,17 +111,26 @@ eq("Brief: Kraft", exam.briefGrid(G("mrcOE"), { schab_r: "5", schab_l: "5", faus
 eq("Brief: Reflexe zusammengefasst", exam.briefGrid(G("merOE"), { tsr_r: "2", tsr_l: "2", bsr_r: "2", bsr_l: "2", rpr_r: "2", rpr_l: "2" }), "TSR, BSR und RPR bds. mlh.");
 eq("Brief: Reflexe gemischt", exam.briefGrid(G("merUE"), { psr_r: "4", psr_l: "4", asr_r: "2", asr_l: "0" }), "PSR bds. gesteigert, ASR re. mlh., li. erloschen");
 const allN = {}; alsSt.groups.forEach(g => g.items.forEach(it => { if (!it.grid) allN[it.id] = { sel: ["n"] }; }));
-const gN = {}; alsSt.groups.forEach(g => g.items.forEach(it => { if (it.grid) { gN[it.id] = {}; it.rows.forEach(([id]) => { gN[it.id][id + "_r"] = it.grid === "mrc" ? "5" : "2"; gN[it.id][id + "_l"] = it.grid === "mrc" ? "5" : "2"; }); } }));
+const gN = {}; alsSt.groups.forEach(g => g.items.forEach(it => { if (it.grid) { gN[it.id] = {}; const n = it.grid === "mrc" ? "5" : "2"; it.rows.forEach(([id, , single]) => { if (single) gN[it.id][id] = n; else { gN[it.id][id + "_r"] = n; gN[it.id][id + "_l"] = n; } }); } }));
 const lines = exam.briefLines(alsSt.groups, { x: allN, g: gN });
 eq("Brief: Zeilen", lines, [
   "Patient ist wach, allseits orientiert. Kein Meningismus.",
   "HN: Pupillen rund, mittelweit, isokor, LR stgl. auslösbar. Keine Bulbusbewegungsstörung, keine Doppelbilder. V+VII: stgl. innerviert. Kaudale HN stgl. innerviert. Keine Fibrillationen/Atrophie der Zunge.",
   "Sprache: Keine Dysarthrie, keine Aphasie.",
-  "OE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Schulterabduktion: rechts KG5, links KG5. Ellbogenextension: rechts KG5, links KG5. Ellbogenflexion: rechts KG5, links KG5. Faustschluss: rechts KG5, links KG5. Fingerspreizen: rechts KG5, links KG5. TSR, BSR und RPR bds. mlh. Knips/Trömner Reflex bds. negativ. Sensibilität auf Berührung normal. Keine Faszikulationen. PMR -/-.",
+  "Nacken: Kopfhaltung regelrecht. Kraft: Nackenbeugung: KG5. Nackenstreckung: KG5.",
+  "OE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Schulterabduktion: rechts KG5, links KG5. Ellbogenextension: rechts KG5, links KG5. Ellbogenflexion: rechts KG5, links KG5. Handgelenksstreckung: rechts KG5, links KG5. Faustschluss: rechts KG5, links KG5. Fingerspreizen: rechts KG5, links KG5. TSR, BSR und RPR bds. mlh. Knips/Trömner Reflex bds. negativ. Sensibilität auf Berührung normal. Keine Faszikulationen. PMR -/-.",
   "UE: Keine eindeutigen Atrophien. Tonus: normal. Kraft: Hüftflexion: rechts KG5, links KG5. Kniestreckung: rechts KG5, links KG5. Fußdorsalflexion: rechts KG5, links KG5. Plantarflexion: rechts KG5, links KG5. PSR und ASR bds. mlh. Babinski unauffällig. Sensibilität auf Berührung normal. Keine Faszikulationen.",
+  "MRC-Summenscore: 60/60.",
+  "Koordination: FNV und KHV bds. zielsicher.",
   "Zehenspitzengang und Fersengang bds. möglich.",
-  "Affekt: unauffällig."
+  "Atmung: unauffällig, keine Atemhilfsmuskulatur.",
+  "Affekt: unauffällig.",
+  "Kognition/Verhalten: unauffällig."
 ]);
+const gLow = JSON.parse(JSON.stringify(gN)); gLow.mrcOE.handext_r = "4-"; gLow.mrcUE.df_l = "3";
+eq("MRC-Summenscore über OE und UE", exam.mrcSumOf(G("mrcsum"), alsSt.groups, gLow).sum, 57);
+eq("MRC-Summenscore unvollständig", exam.mrcSumOf(G("mrcsum"), alsSt.groups, { mrcOE: { schab_r: "5" } }).complete, false);
+eq("Summenscore fehlt im Text, solange unvollständig", exam.briefLines(alsSt.groups, { x: {}, g: { mrcOE: { schab_r: "5" } } }), ["OE: Kraft: Schulterabduktion: rechts KG5."]);
 eq("Brief: leere Gruppen fehlen", exam.briefLines(alsSt.groups, { x: { affekt: { sel: ["pba"] } }, g: {} }), ["Affekt: pathologisches Lachen/Weinen."]);
 
 /* ALS: Anamnese-Modul */
@@ -129,7 +138,7 @@ const anam = data.als.modules.find(m => m.id === "anam");
 eq("Anamnese nur Erstvorstellung", anam.visit, "erst");
 eq("Vegetativum-Vorschläge", anam.fields.find(f => f.id === "veg").chips.length, 5);
 eq("Vorliegende Befunde: 9 Auswahlpunkte", anam.fields.find(f => f.id === "bef").o.map(o => o[1]).join(","), "EMG,NLG,Labor,cMRT,MRT HWS,MRT LWS,Liquor,Genetik,Sonstiges");
-eq("Checkliste ohne Aufklärung/Versorgung", data.als.modules.find(m => m.id === "checkErst").groups.map(g => g.title), ["Diagnostik"]);
+eq("ALS ohne Erstvorstellungs-Checkliste", data.als.modules.some(m => m.id === "checkErst"), false);
 
 const ptosis = data.dm1.modules.find(m => m.id === "status").groups[0].items.find(i => i.id === "ptosis");
 eq("Befund mit Seite", exam.examItemText(ptosis, { x: { ptosis: { sel: ["ptosis"], side: "bds" } }, g: {} }), "Lider: Ptosis beidseits");
@@ -138,7 +147,7 @@ eq("Befund leer", exam.examItemText(ptosis, { x: {}, g: {} }), null);
 /* Konsultationsart */
 for (const k of ["als", "dm1", "dm2"]) {
   const d = data[k];
-  eq(k + " Erst-Checkliste nur Erst", d.modules.find(m => m.id === "checkErst").visit, "erst");
+  if (k !== "als") eq(k + " Erst-Checkliste nur Erst", d.modules.find(m => m.id === "checkErst").visit, "erst");
   eq(k + " Verlaufs-Checkliste nur Verlauf", d.modules.find(m => m.id === "check").visit, "verlauf");
   eq(k + " Neurostatus bei beiden", !!d.modules.find(m => m.id === "status") && !d.modules.find(m => m.id === "status").visit, true);
   for (const v of ["erst", "verlauf"]) {
