@@ -315,8 +315,8 @@ for (const k of ["als", "dm1", "dm2"]) {
   eq(k + " Procedere-Knöpfe zeilenweise", [pf.chipLines, pf.chips.length > 5], [true, true]);
 }
 const alsChips = data.als.modules.find(m => m.id === "proc").fields[0].chips, dmChips = data.dm1.modules.find(m => m.id === "proc").fields[0].chips;
-const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio", "Augen", "Laborkontrolle", "Notfallpass", "Genetische Beratung"];
-eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol-Beginn", "Riluzol"].concat(shared.filter(x => !["Kardio", "Augen", "Laborkontrolle", "Notfallpass"].includes(x)), ["PEG-Aufklärung", "NIV-Einleitung", "Vorausplanung"]));
+const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "Pulmo ng", "Pulmo h.o.", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio ng", "Kardio h.o.", "Augen ng", "Augen h.o.", "Laborkontrolle", "Notfallpass", "Genetische Beratung"];
+eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol-Beginn", "Riluzol"].concat(shared.filter(x => !["Kardio ng", "Kardio h.o.", "Augen ng", "Augen h.o.", "Laborkontrolle", "Notfallpass"].includes(x)), ["PEG-Aufklärung", "NIV-Einleitung", "Vorausplanung"]));
 eq("ALS-Procedere unpersönlich", alsChips.filter(c => /\b(wir|Wir|unser|uns)\b/.test(c[1])).map(c => c[0]), []);
 eq("ALS ohne Textbausteine-Modul", data.als.modules.some(m => m.type === "snippets"), false);
 eq("Riluzol: Laborkontrollen im ersten Quartal", alsChips.filter(c => c[0].startsWith("Riluzol")).every(c => c[1].includes("monatlich im ersten Quartal, dann alle drei Monate")), true);
@@ -324,6 +324,10 @@ eq("NIV-Einleitung", alsChips.find(c => c[0] === "NIV-Einleitung")[1], "Bei [Ort
 eq("DM Procedere-Knöpfe ohne ALS-Board", dmChips.map(c => c[0]), ["Kontrolle"].concat(shared.filter(x => x !== "ALS-Board"), ["Aufklärung Multisystem", "Narkosehinweis", "Mexiletin", "Familienplanung"]));
 eq("Kontrolle ALS drei, DM zwölf Monate", [alsChips[0][1].includes("in drei Monaten"), dmChips[0][1].includes("in zwölf Monaten")], [true, true]);
 eq("Knopf und Brieftext getrennt", alsChips.find(c => c[0] === "ALS-Board"), ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
+
+eq("Basis Lungenfunktion an der Pulmologie", alsChips.find(c => c[0] === "Basis Lungenfunktion")[1].includes("Universitätsklinik für Pulmologie, Leitstelle 6L"), true);
+eq("Pulmo ng/h.o. auch bei ALS", ["Pulmo ng", "Pulmo h.o."].every(k => alsChips.some(c => c[0] === k)), true);
+eq("Kardio/Augen nur bei DM", [alsChips.some(c => /^(Kardio|Augen)/.test(c[0])), dmChips.filter(c => /^(Kardio|Augen)/.test(c[0])).length], [false, 4]);
 
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
