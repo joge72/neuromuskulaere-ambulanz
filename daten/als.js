@@ -281,7 +281,10 @@
   };
 
   /* ---------- Zusammenfassung und Procedere (gemeinsame Bausteine) ---------- */
-  const zus = NMA.ns.zus(), proc = NMA.ns.proc();
+  const zus = NMA.ns.zus(), proc = NMA.ns.proc([
+    "Kontrolle in 3 Monaten", "Riluzol fortführen", "Laborkontrolle (Leberwerte, Blutbild) beim Hausarzt",
+    "Physiotherapie, Ergotherapie, Logopädie", "Lungenfunktion", "Nächtliche Kapnometrie/Polygraphie",
+    "PEG-Evaluation", "NIV-Evaluation", "Ernährungsberatung", "Hilfsmittelversorgung", "Sozialberatung", "Palliativteam"]);
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */

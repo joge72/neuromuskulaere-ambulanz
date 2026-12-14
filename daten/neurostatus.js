@@ -70,8 +70,9 @@
 
   ns.zus = () => ({ type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
     fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true }] });
-  ns.proc = () => ({ type: "form", id: "proc", title: "Procedere", short: "Procedere", kind: "Beurteilung",
-    fields: [{ id: "proc", type: "area", l: "Procedere", rows: 5, block: true, nolabelUi: true }] });
+  /* chips: häufige Punkte als Knöpfe, je Klick eine Zeile „- …“ */
+  ns.proc = chips => ({ type: "form", id: "proc", title: "Procedere", short: "Procedere", kind: "Beurteilung",
+    fields: [{ id: "proc", type: "area", l: "Procedere", rows: 5, block: true, nolabelUi: true, chips, chipLines: true }] });
 
   /* MRC-Sum aus den Kraftrastern des Neurostatus (sum.sumOf: Raster-IDs mit ● markierten Zeilen) */
   ns.mrcsum = sum => ({

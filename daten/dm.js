@@ -308,6 +308,9 @@
 
   /* ---------- Anamnese (gemeinsamer Baustein, DM-spezifische Normaltexte) ---------- */
   const SUM = { sumOf: ["mrcOE", "mrcUE"] };
+  const PROC_CHIPS = ["Kontrolle in 12 Monaten", "Jährliches EKG, kardiologische Kontrolle", "Augenärztliche Kontrolle (Katarakt)",
+    "Lungenfunktion, pulmologische Kontrolle", "Laborkontrolle (HbA1c, TSH, Leberwerte)", "Physiotherapie, Ergotherapie, Logopädie",
+    "Notfallpass für Muskelkranke (DGM)", "Genetische Beratung", "Sozialberatung"];
   const anam = type => NMA.ns.anamnese({
     famDef: `Keine weiteren bekannten Fälle einer myotonen Dystrophie oder anderer neuromuskulärer Erkrankungen in der Familie.`,
     befunde: [["genetik", "Genetik"], ["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["ekg", "EKG"], ["lzekg", "Langzeit-EKG"], ["echo", "Echokardiographie"], ["lufu", "Lungenfunktion"], ["auge", "Augenärztlicher Befund"], ["mrt", "MRT"], ["sonst", "Sonstiges"]]
@@ -317,12 +320,12 @@
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
     visits: false,
     order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
-    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus(), NMA.ns.proc(), snippets(1), linksFor(1)]
+    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus(), NMA.ns.proc(PROC_CHIPS), snippets(1), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
     visits: false,
     order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
-    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus(), NMA.ns.proc(), snippets(2), linksFor(2)]
+    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus(), NMA.ns.proc(PROC_CHIPS), snippets(2), linksFor(2)]
   };
 })(typeof window !== "undefined" ? window : globalThis);

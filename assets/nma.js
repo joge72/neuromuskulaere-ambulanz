@@ -854,6 +854,13 @@
           let cur = (s.f[id] || "").trim();
           if (f.def && cur === f.def) cur = "";   // auffälliger Befund ersetzt „unauffällig“
           const v = b.dataset.v;
+          if (f.chipLines) {
+            // je Knopf eine eigene Zeile „- …“ (z. B. Procedere); zweiter Klick nimmt sie wieder heraus
+            const lines = cur ? cur.split("\n") : [], line = "- " + v, i = lines.findIndex(x => x.trim() === line);
+            if (i >= 0) lines.splice(i, 1); else lines.push(line);
+            s.f[id] = lines.join("\n");
+            break;
+          }
           if (cur.includes(v)) s.f[id] = cur.replace(v, "").replace(/^[\s,]+|[\s,]+$/g, "").replace(/,\s*,/g, ",");
           else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v;
           break;

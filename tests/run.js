@@ -303,6 +303,13 @@ qf.onInput(qs2, "444444444444");
 eq("Schnelleingabe mit PEG füllt 5b", [qs2.i.i5b, qs2.i.i5a], [4, undefined]);
 eq("Schnelleingabe lehnt Werte über 4 ab", qf.onInput({ f: {}, i: {}, exp: {} }, "444444444445"), false);
 
+/* Procedere-Knöpfe */
+for (const k of ["als", "dm1", "dm2"]) {
+  const pf = data[k].modules.find(m => m.id === "proc").fields[0];
+  eq(k + " Procedere-Knöpfe zeilenweise", [pf.chipLines, pf.chips.length > 5], [true, true]);
+}
+eq("ALS Procedere beginnt mit Kontrolle", data.als.modules.find(m => m.id === "proc").fields[0].chips[0], "Kontrolle in 3 Monaten");
+
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
   const ids = data[k].modules.map(m => m.id);
