@@ -283,8 +283,12 @@
   /* ---------- Zusammenfassung und Procedere (gemeinsame Bausteine) ---------- */
   const zus = NMA.ns.zus(), proc = NMA.ns.proc([
     NMA.ns.kontrolle("drei"),
+    ["Riluzol-Beginn", "Nach Aufklärung über Wirkung und Nebenwirkungen Beginn einer Therapie mit Riluzol 50 mg 1-0-1. Regelmäßige Laborkontrollen beachten (monatlich in den ersten drei Monaten, dann alle drei Monate). Bei Anstieg der ALT auf mehr als das 5-Fache des Normalwertes bzw. Anstieg von Bilirubin/γGT/Transaminasen bei bereits erhöhten Basiswerten Abbruch der Therapie."],
     ["Riluzol", "Fortführen der Therapie mit Riluzol 50 mg 1-0-1. Regelmäßige Laborkontrollen beachten (monatlich in den ersten drei Monaten, dann alle drei Monate). Bei Anstieg der ALT auf mehr als das 5-Fache des Normalwertes bzw. Anstieg von Bilirubin/γGT/Transaminasen bei bereits erhöhten Basiswerten Abbruch der Therapie."]
-  ].concat(NMA.ns.PROC_SHARED.filter(c => !["Kardio", "Augen", "Laborkontrolle", "Notfallpass"].includes(c[0]))));   // diese vier nur bei DM
+  ].concat(NMA.ns.PROC_SHARED.filter(c => !["Kardio", "Augen", "Laborkontrolle", "Notfallpass"].includes(c[0])),   // diese vier nur bei DM
+    [["PEG-Aufklärung", "Ausführliche Aufklärung des Patienten/der Patientin und der Angehörigen über die Anlage einer perkutanen endoskopischen Gastrostomie (PEG). Aufgrund der zunehmenden Schluckstörung und des Gewichtsverlusts wird die Anlage empfohlen, solange die Atemfunktion dies risikoarm zulässt."],
+     ["NIV-Einleitung", "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] besteht die Indikation zur nicht-invasiven Beatmung (NIV). Die Einleitung wird über [Zentrum] veranlasst."],
+     ["Vorausplanung", "Die Möglichkeiten einer Patientenverfügung und Vorsorgevollmacht wurden besprochen, entsprechende Unterlagen wurden mitgegeben. Das Gespräch über die Haltung zu lebensverlängernden Maßnahmen inkl. invasiver Beatmung wird beim nächsten Termin fortgeführt."]]));
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */
@@ -428,11 +432,11 @@
     items: [
       { id: "dx", title: "Diagnose", text: "Amyotrophe Lateralsklerose (ALS) mit [spinalem/bulbärem] Beginn [Monat/Jahr], Gold-Coast-Kriterien erfüllt." },
       { id: "mitteilung", title: "Diagnosemitteilung", text: "Die Diagnose wurde dem Patienten/der Patientin [im Beisein von __] ausführlich mitgeteilt. Fragen zu Verlauf, Therapiemöglichkeiten und Unterstützungsangeboten wurden beantwortet. Wir bieten eine engmaschige Anbindung an unsere Ambulanz an." },
-      { id: "riluzolStart", title: "Riluzol-Beginn", text: "Nach Aufklärung über Wirkung und Nebenwirkungen Beginn einer Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
+      { id: "riluzolStart", title: "Riluzol-Beginn", text: "Nach Aufklärung über Wirkung und Nebenwirkungen Beginn einer Therapie mit Riluzol 50 mg 1-0-1. Regelmäßige Laborkontrollen beachten (monatlich in den ersten drei Monaten, dann alle drei Monate). Bei Anstieg der ALT auf mehr als das 5-Fache des Normalwertes bzw. Anstieg von Bilirubin/γGT/Transaminasen bei bereits erhöhten Basiswerten Abbruch der Therapie." },
       { id: "riluzol", title: "Riluzol-Fortführung", text: "Fortführung der Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
-      { id: "peg", title: "PEG-Aufklärung", text: "Wir haben mit dem Patienten/der Patientin und den Angehörigen ausführlich über die Anlage einer perkutanen Gastrostomie gesprochen. Angesichts der zunehmenden Schluckstörung und des Gewichtsverlusts wird die Anlage empfohlen, solange die Atemfunktion dies risikoarm zulässt." },
-      { id: "niv", title: "NIV-Einleitung", text: "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] besteht die Indikation zur nicht-invasiven Beatmung. Wir veranlassen die Einleitung über [Zentrum]." },
-      { id: "vorsorge", title: "Vorausplanung", text: "Wir haben die Möglichkeiten einer Patientenverfügung und Vorsorgevollmacht besprochen und entsprechende Unterlagen mitgegeben. Ein Gespräch über die Haltung zu lebensverlängernden Maßnahmen inkl. invasiver Beatmung wird beim nächsten Termin fortgeführt." }
+      { id: "peg", title: "PEG-Aufklärung", text: "Ausführliche Aufklärung des Patienten/der Patientin und der Angehörigen über die Anlage einer perkutanen endoskopischen Gastrostomie (PEG). Aufgrund der zunehmenden Schluckstörung und des Gewichtsverlusts wird die Anlage empfohlen, solange die Atemfunktion dies risikoarm zulässt." },
+      { id: "niv", title: "NIV-Einleitung", text: "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] besteht die Indikation zur nicht-invasiven Beatmung (NIV). Die Einleitung wird über [Zentrum] veranlasst." },
+      { id: "vorsorge", title: "Vorausplanung", text: "Die Möglichkeiten einer Patientenverfügung und Vorsorgevollmacht wurden besprochen, entsprechende Unterlagen wurden mitgegeben. Das Gespräch über die Haltung zu lebensverlängernden Maßnahmen inkl. invasiver Beatmung wird beim nächsten Termin fortgeführt." }
     ]
   };
 
