@@ -39,7 +39,8 @@ Die Seite läuft über GitHub Pages (Settings → Pages → Branch `main`, Ordne
 
 ## Bedienung
 
-- **Vorbrief einfügen** (oben auf den Krankheitsseiten): Den letzten Arztbrief einfügen; übernommen werden letzter ALSFRS-R- und MRC-Sum-Wert mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben.
+- **Vorbrief einfügen** (oben auf den Krankheitsseiten): Den letzten Arztbrief einfügen; übernommen werden alle früheren ALSFRS-R- und MRC-Sum-Werte mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben. Im neuen Brief stehen alle Werte untereinander, so wächst der Verlauf von Brief zu Brief mit.
+- **Neurostatus**: Kompaktansicht ist Standard; Ergänzungen per ✎.
 - **ALSFRS-R-Schnelleingabe**: die 12 Werte vom Bogen in ein Feld tippen (z. B. `443344444444`); beantwortete Fragen werden einzeilig angezeigt und lassen sich per Klick ändern.
 - Der Brieftext ist schreibgeschützt; nachbearbeitet wird im Arztbrief.
 - Vor dem Schließen oder Neuladen mit Eingaben fragt die Seite nach.

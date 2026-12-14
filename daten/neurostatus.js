@@ -76,30 +76,31 @@
   /* MRC-Sum aus den Kraftrastern des Neurostatus (sum.sumOf: Raster-IDs mit ● markierten Zeilen) */
   ns.mrcsum = sum => ({
     type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", textGroup: "Scores", deps: true, compactFields: true,
-    intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60). Vorwerte zum Vergleich eintragen.",
+    intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60).",
     fields: [
       { id: "date", label: "Datum", type: "date" },
-      { id: "v1", label: "Vorwert 1", type: "num", unit: "/60" },
-      { id: "v1d", label: "vom", type: "date" },
-      { id: "v2", label: "Vorwert 2", type: "num", unit: "/60" },
-      { id: "v2d", label: "vom", type: "date" }
+      { id: "prev", type: "rows", label: "Frühere Werte", addLabel: "+ früherer Wert", hint: "„Vorbrief einfügen“ füllt die Liste automatisch",
+        cols: [{ k: "v", type: "num", unit: "/60", label: "MRC-Sum", ph: "z. B. 58" }, { k: "date", type: "date", label: "Datum" }] }
     ],
     init: (s, u) => { s.f.date = u.today(); },
     evaluate(s, u, ctx) {
       const r = ctx ? NMA.exam.mrcSumOf(sum, ctx.groups("status"), ctx.state("status").g) : { complete: false, done: 0, rows: [] };
-      const prev = [["v1", "v1d"], ["v2", "v2d"]].map(([v, d]) => ({ v: u.num(s.f[v]), d: s.f[d] })).filter(x => x.v !== null)
-        .sort((a, b) => String(a.d || "").localeCompare(String(b.d || "")));
-      const pts = prev.map(x => `${u.fmt(x.v, 0)}${x.d ? ` (${u.fmtD(x.d)})` : ""}`);
+      // frühere Werte: gültig, nicht vom selben Tag wie die aktuelle Erhebung, ältester zuerst
+      const prev = ((s.list && s.list.prev) || []).map(x => ({ v: u.num(x.v), d: x.date || "" }))
+        .filter(x => x.v !== null && x.v >= 0 && x.v <= 60 && x.d !== s.f.date)
+        .sort((a, b) => a.d.localeCompare(b.d));
       if (!r.complete) {
         return { headline: "", rows: [{ l: "Ergebnis", v: `noch nicht berechenbar: ${r.done}/12 Werte im Neurostatus`, n: "Schulterabduktion, Ellbogenflexion, Handgelenksstreckung, Hüftflexion, Kniestreckung, Fußdorsalflexion, jeweils rechts und links" }], text: "" };
       }
       const datum = s.f.date ? u.fmtD(s.f.date) : "";
       const rows = [];
-      if (pts.length) {
-        const last = prev[prev.length - 1].v;
-        rows.push({ l: "Verlauf", v: `${pts.join(" → ")} → <b>${r.sum}</b>${datum ? ` (${datum})` : ""}`, n: `Veränderung zum letzten Vorwert: ${u.signed(r.sum - last)}` });
+      if (prev.length) {
+        const pts = prev.map(x => `${u.fmt(x.v, 0)}${x.d ? ` (${u.fmtD(x.d)})` : ""}`);
+        rows.push({ l: "Verlauf", v: `${pts.join(" → ")} → <b>${r.sum}</b>${datum ? ` (${datum})` : ""}`, n: `Veränderung zum letzten Wert: ${u.signed(r.sum - prev[prev.length - 1].v)}` });
       }
-      const t = `MRC-Sum${datum ? ` am ${datum}` : ""}: ${r.sum}/60` + (pts.length ? ` (Vorwerte: ${prev.map(x => `${u.fmt(x.v, 0)}/60${x.d ? ` am ${u.fmtD(x.d)}` : ""}`).join(", ")})` : "") + ".";
+      // im Brief alle Werte untereinander, ältester zuerst
+      const line = (d, v) => `MRC-Sum ${d ? "am " + u.fmtD(d) : "(Datum unbekannt)"}: ${u.fmt(v, 0)}/60.`;
+      const t = prev.map(x => line(x.d, x.v)).concat(line(s.f.date, r.sum)).join("\n");
       return { headline: `${r.sum} <small>/ 60${datum ? ` · ${datum}` : ""}</small>`, rows, text: t };
     }
   });

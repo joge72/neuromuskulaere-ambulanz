@@ -270,6 +270,18 @@ table.grid tbody th{font-weight:400}
 .ex-compact table.grid th,.ex-compact table.grid td{padding:2px 6px}
 .ex-compact .gb{padding:1px 5px}
 
+/* Listen früherer Werte */
+.f.span{grid-column:1/-1}
+.f .lab{font-size:.8rem;color:var(--muted);font-weight:700}
+.row-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row-cell{display:inline-flex;align-items:center;gap:5px;flex:1 1 220px;min-width:0}
+.row-cell.d{flex:0 0 auto}
+.row-cell span{font-size:.82rem;color:var(--muted);font-family:var(--f-mono)}
+.row-cell input{font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;width:100%}
+.row-cell.d input{width:auto}
+.row-cell.n{flex:0 0 auto}
+.row-cell.n input{width:84px}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose,.vb,.vb-note,.note-btn{display:none!important}
   .wrap{display:block}

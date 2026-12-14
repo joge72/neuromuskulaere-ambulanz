@@ -138,8 +138,8 @@
           s.exp = {}; s.f.quick = "";
           return true;
         } },
-      { id: "prevScore", label: "Letzter Score", type: "text", ph: "44 oder 3-2-3-4-4-4-4-4-4-4-4-4", hint: "Gesamtwert oder die 12 Einzelwerte" },
-      { id: "prevDate", label: "Datum", type: "date", hint: "des letzten Scores" }
+      { id: "prev", type: "rows", label: "Frühere Scores", addLabel: "+ früherer Score", hint: "Gesamtwert oder 12 Einzelwerte; „Vorbrief einfügen“ füllt die Liste automatisch",
+        cols: [{ k: "v", label: "Früherer Score", ph: "44 oder 3-2-3-4-4-4-4-4-4-4-4-4" }, { k: "date", type: "date", label: "Datum" }] }
     ],
     init: (s, u) => { s.f.date = u.today(); s.f.peg = "nein"; },
     groups: ALSFRS_GROUPS,
@@ -156,15 +156,18 @@
       const dfs = calc.deltaFS(r.total, mo);
       if (dfs !== null) rows.push({ l: "ΔFS (Progressionsrate)", v: `<b>${u.fmt(dfs, 2)}</b> Punkte/Monat (${calc.deltaFSClass(dfs)})`, n: `(48 − ${r.total}) / ${u.fmt(mo, 1)} Monate seit Symptombeginn. Orientierung: < 0,5 langsam, 0,5–1,0 intermediär, > 1,0 rasch.` });
       else if (s.f.onset) flags.push("Symptombeginn muss vor dem Erhebungsdatum liegen.");
-      const pp = calc.parsePrev(s.f.prevScore);
-      if (pp && pp.error) flags.push("Letzter Score: bitte Gesamtwert (0–48) oder 12 Einzelwerte von 0–4 eingeben.");
-      const prev = pp && !pp.error ? pp.total : null;
+      // frühere Scores: gültig, nicht vom selben Tag wie die aktuelle Erhebung, ältester zuerst
+      const prevAll = ((s.list && s.list.prev) || []).map(x => ({ p: calc.parsePrev(x.v), date: x.date || "" }));
+      if (prevAll.some(x => x.p && x.p.error)) flags.push("Früherer Score: bitte Gesamtwert (0–48) oder 12 Einzelwerte von 0–4 eingeben.");
+      const prevs = prevAll.filter(x => x.p && !x.p.error && x.date !== s.f.date).sort((a, b) => a.date.localeCompare(b.date));
+      const last = prevs.length ? prevs[prevs.length - 1] : null;
+      const prev = last ? last.p.total : null;
       let slope = null, prevMo = null;
       if (prev !== null) {
-        prevMo = u.months(s.f.prevDate, s.f.date);
+        prevMo = u.months(last.date, s.f.date);
         const diff = r.total - prev;
         if (prevMo && prevMo > 0) slope = diff / prevMo;
-        rows.push({ l: "Verlauf", v: `<b>${u.signed(diff)}</b> Punkte${slope !== null ? ` (${u.signed(slope, 2)} Punkte/Monat)` : ""}`, n: s.f.prevDate ? `seit ${u.fmtD(s.f.prevDate)} (${prev}/48)` : "Datum des Vorwerts eintragen, um die Rate pro Monat zu berechnen." });
+        rows.push({ l: "Verlauf", v: `<b>${u.signed(diff)}</b> Punkte${slope !== null ? ` (${u.signed(slope, 2)} Punkte/Monat)` : ""}`, n: last.date ? `seit ${u.fmtD(last.date)} (${prev}/48)` : "Datum des früheren Scores eintragen, um die Rate pro Monat zu berechnen." });
       }
       const k = calc.kings(s.i, peg), mi = calc.mitos(s.i, peg);
       rows.push({ l: "MiToS-Stadium", v: `<b>${mi.stage}</b>`, n: mi.lost.length ? "Verlust der Selbständigkeit: " + mi.lost.join(", ") : "kein Verlust der Selbständigkeit in den 4 Domänen" });
@@ -174,7 +177,7 @@
       // Untereinander, ältester Wert zuerst: „ALSFRSR vom 03.11.2025: 44 Punkte (3-2-3-4-…).“
       const line = (d, total, items) => `ALSFRSR ${d ? "vom " + u.fmtD(d) : "(Datum unbekannt)"}: ${total} Punkte${items ? ` (${items.join("-")})` : ""}.`;
       const lines = [];
-      if (prev !== null) lines.push(line(s.f.prevDate, prev, pp.items));
+      prevs.forEach(x => lines.push(line(x.date, x.p.total, x.p.items)));
       lines.push(line(s.f.date, r.total, calc.items(s.i, peg)) + (peg ? " Frage 5 als 5b (PEG)." : ""));
       // Im Brief die Score-Zeilen und MiToS; ΔFS und Verlauf stehen nur auf dem Bildschirm
       // MiToS (aus der ALSFRS-R) direkt unter den ALSFRSR-Zeilen

@@ -59,7 +59,7 @@ eq("BMI", Math.round(A.bmi(70, 175) * 10) / 10, 22.9);
 
 /* Brieftext ALSFRS-R komplett */
 const alsMod = data.als.modules.find(m => m.id === "alsfrs");
-const st = { f: { date: "2026-12-04", onset: "2025-12-04", peg: "nein", prevScore: "40", prevDate: "2026-09-04" }, i: ex };
+const st = { f: { date: "2026-12-04", onset: "2025-12-04", peg: "nein" }, i: ex, list: { prev: [{ v: "40", date: "2026-09-04" }] } };
 const out = alsMod.evaluate(st, u);
 eq("ALS Text enthält Summe", out.text.includes("ALSFRSR vom 04.12.2026: 36 Punkte (3-4-3-2-3-3-3-2-1-4-4-4)."), true);
 eq("ALS Brief ohne ΔFS", out.text.includes("ΔFS"), false);
@@ -141,9 +141,11 @@ const sumMod = data.als.modules.find(m => m.id === "mrcsum");
 const ctxOf = g => ({ state: () => ({ g }), groups: () => alsSt.groups });
 const r1 = sumMod.evaluate({ f: { date: "2026-12-10" } }, u, ctxOf(gLow));
 eq("Score-Text ohne Vorwerte", r1.text, "MRC-Sum am 10.12.2026: 57/60.");
-const r2 = sumMod.evaluate({ f: { date: "2026-12-10", v1: "60", v1d: "2026-06-01", v2: "59", v2d: "2026-09-01" } }, u, ctxOf(gLow));
-eq("Score-Text mit Vorwerten (zeitlich sortiert)", r2.text, "MRC-Sum am 10.12.2026: 57/60 (Vorwerte: 60/60 am 01.06.2026, 59/60 am 01.09.2026).");
-eq("Score-Verlauf", r2.rows[0].n, "Veränderung zum letzten Vorwert: −2");
+const r2 = sumMod.evaluate({ f: { date: "2026-12-10" }, list: { prev: [{ v: "59", date: "2026-09-01" }, { v: "60", date: "2026-06-01" }] } }, u, ctxOf(gLow));
+eq("MRC-Sum: alle Werte untereinander, ältester zuerst", r2.text, "MRC-Sum am 01.06.2026: 60/60.\nMRC-Sum am 01.09.2026: 59/60.\nMRC-Sum am 10.12.2026: 57/60.");
+const r2b = sumMod.evaluate({ f: { date: "2026-12-10" }, list: { prev: [{ v: "58", date: "2026-12-10" }, { v: "", date: "2026-01-01" }, { v: "70", date: "2026-02-01" }] } }, u, ctxOf(gLow));
+eq("MRC-Sum: gleicher Tag, leere und unplausible Werte ausgelassen", r2b.text, "MRC-Sum am 10.12.2026: 57/60.");
+eq("Score-Verlauf", r2.rows[0].n, "Veränderung zum letzten Wert: −2");
 eq("Score unvollständig ohne Text", sumMod.evaluate({ f: {} }, u, ctxOf({})).text, "");
 eq("Scores-Überschrift", sumMod.heading, "Scores");
 
@@ -210,11 +212,15 @@ for (const k of ["als", "dm1", "dm2"]) {
 /* ALS: Vorwert zählt in der Erstvorstellung nicht */
 /* ALSFRS-R: Format wie im Brief, letzter Score darüber */
 const ex2 = { i1: 2, i2: 2, i3: 3, i4: 4, i5a: 4, i6: 4, i7: 4, i8: 4, i9: 4, i10: 4, i11: 4, i12: 4 };
-const t2 = alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein", prevScore: "3-2-3-4-4-4-4-4-4-4-4-4", prevDate: "2025-11-03" }, i: ex2, visit: "erst" }, u).text.split("\n");
+const t2 = alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein" }, i: ex2, list: { prev: [{ v: "3-2-3-4-4-4-4-4-4-4-4-4", date: "2025-11-03" }] } }, u).text.split("\n");
 eq("ALSFRSR Zeile letzter Score", t2[0], "ALSFRSR vom 03.11.2025: 44 Punkte (3-2-3-4-4-4-4-4-4-4-4-4).");
 eq("ALSFRSR Zeile aktuell", t2[1], "ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-4-4-4-4-4-4-4-4-4).");
 eq("MiToS mit Domänen", alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein" }, i: { ...ex2, i3: 1, i8: 1 } }, u).text.split("\n").pop(), "MiToS-Stadium 2 (Verlust der Selbständigkeit: Gehen/Selbstversorgung, Schlucken).");
-eq("Letzter Score nur Gesamtwert", alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein", prevScore: "44", prevDate: "2025-11-03" }, i: ex2 }, u).text.split("\n")[0], "ALSFRSR vom 03.11.2025: 44 Punkte.");
+eq("Früherer Score nur Gesamtwert", alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein" }, i: ex2, list: { prev: [{ v: "44", date: "2025-11-03" }] } }, u).text.split("\n")[0], "ALSFRSR vom 03.11.2025: 44 Punkte.");
+const t3 = alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein" }, i: ex2, list: { prev: [{ v: "45", date: "2025-11-03" }, { v: "47", date: "2025-03-01" }, { v: "44", date: "2025-12-15" }] } }, u).text.split("\n");
+eq("ALSFRS-R: alle früheren Scores untereinander, chronologisch", t3.slice(0, 4), ["ALSFRSR vom 01.03.2025: 47 Punkte.", "ALSFRSR vom 03.11.2025: 45 Punkte.", "ALSFRSR vom 15.12.2025: 44 Punkte.", "ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-4-4-4-4-4-4-4-4-4)."]);
+const t4 = alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein" }, i: ex2, list: { prev: [{ v: "44", date: "2026-03-12" }] } }, u).text.split("\n");
+eq("ALSFRS-R: früherer Score vom selben Tag wird nicht doppelt aufgeführt", t4[0], "ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-4-4-4-4-4-4-4-4-4).");
 eq("Letzter Score ungültig", A.parsePrev("3-2-3"), { error: true });
 eq("Letzter Score > 48 ungültig", A.parsePrev("50"), { error: true });
 eq("Letzter Score mit Leerzeichen", A.parsePrev("3 2 3 4 4 4 4 4 4 4 4 4").total, 44);
@@ -263,25 +269,28 @@ eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32",
 /* Vorbrief: selbst erzeugten Brief zurücklesen */
 const VB = globalThis.NMA.vorbrief;
 const SIGS = globalThis.NMA.ns.SIGS;
-const alsTxt = alsMod.evaluate({ f: { date: "2026-09-10", peg: "nein", prevScore: "4-4-4-4-4-3-4-4-4-4-3-3", prevDate: "2026-06-15" }, i: { i1: 4, i2: 4, i3: 4, i4: 3, i5a: 4, i6: 3, i7: 4, i8: 4, i9: 4, i10: 4, i11: 3, i12: 3 } }, u).text;
-const sumTxt = data.als.modules.find(m => m.id === "mrcsum").evaluate({ f: { date: "2026-09-10", v1: "60", v1d: "2026-06-15" } }, u, { state: () => ({ g: gLow }), groups: () => alsSt.groups }).text;
+const alsTxt = alsMod.evaluate({ f: { date: "2026-09-10", peg: "nein" }, i: { i1: 4, i2: 4, i3: 4, i4: 3, i5a: 4, i6: 3, i7: 4, i8: 4, i9: 4, i10: 4, i11: 3, i12: 3 }, list: { prev: [{ v: "4-4-4-4-4-3-4-4-4-4-3-3", date: "2026-06-15" }, { v: "46", date: "2026-03-01" }] } }, u).text;
+const sumTxt = data.als.modules.find(m => m.id === "mrcsum").evaluate({ f: { date: "2026-09-10" }, list: { prev: [{ v: "60", date: "2026-06-15" }] } }, u, { state: () => ({ g: gLow }), groups: () => alsSt.groups }).text;
 const letter = ["Anamnese: Zunehmende Schwäche.\nKeine Schmerzen.", "Frühere Erkrankungen: Arterielle Hypertonie", "Medikamente:\nRiluzol 50 mg 1-0-1\nBaclofen 10 mg 1-1-1\nVitamin D 20.000 IE alle 14 Tage",
   "Familienanamnese: Leer.", "Sozialanamnese: Verheiratet, Lehrer", "Vegetativum: Obstipation", "Neurologischer Status:\nPatient ist wach.", "Scores:\n" + sumTxt + "\n" + alsTxt, "Procedere:\n- Kontrolle in 3 Monaten"].join("\n\n");
 const pv = VB.parse(letter, SIGS);
-eq("Vorbrief: neuester ALSFRS-R", { d: pv.alsfrs.date, t: pv.alsfrs.total, i: pv.alsfrs.items.join("-") }, { d: "2026-09-10", t: 44, i: "4-4-4-3-4-3-4-4-4-4-3-3" });
-eq("Vorbrief: MRC-Sum aktuell und Vorwert", pv.mrc, [{ v: 57, date: "2026-09-10" }, { v: 60, date: "2026-06-15" }]);
+eq("Vorbrief: alle ALSFRS-R-Werte, ältester zuerst", pv.alsfrs.map(x => `${x.date} ${x.total} ${x.items ? x.items.join("-") : "-"}`),
+  ["2026-03-01 46 -", "2026-06-15 45 4-4-4-4-4-3-4-4-4-4-3-3", "2026-09-10 44 4-4-4-3-4-3-4-4-4-4-3-3"]);
+eq("Vorbrief: alle MRC-Sum-Werte, ältester zuerst", pv.mrc, [{ v: 60, date: "2026-06-15" }, { v: 57, date: "2026-09-10" }]);
+eq("Vorbrief: älteres MRC-Format mit „Vorwerte“", VB.parse("MRC-Sum am 10.09.2026: 59/60 (Vorwerte: 60/60 am 15.06.2026, 58/60 am 01.01.2026).", SIGS).mrc.map(x => x.v), [58, 60, 59]);
 eq("Vorbrief: Medikamente mit Signatur", pv.meds, [{ name: "Riluzol 50 mg", sig: "1-0-1" }, { name: "Baclofen 10 mg", sig: "1-1-1" }, { name: "Vitamin D 20.000 IE alle 14 Tage", sig: "" }]);
 eq("Vorbrief: Abschnitte", [pv.vorerk, pv.fam, pv.sozial], ["Arterielle Hypertonie", "Leer.", "Verheiratet, Lehrer"]);
 const pv2 = VB.parse(letter.replace(/\n/g, "\r\n"), SIGS);
-eq("Vorbrief: Windows-Zeilenumbrüche", [pv2.alsfrs.total, pv2.meds.length, pv2.sozial], [44, 3, "Verheiratet, Lehrer"]);
+eq("Vorbrief: Windows-Zeilenumbrüche", [pv2.alsfrs.length, pv2.meds.length, pv2.sozial], [3, 3, "Verheiratet, Lehrer"]);
 const kis = "Frühere Erkrankungen: Diabetes mellitus Typ 2\nMedikamente: Riluzol 50 mg 1-0-1; Metformin 1000 mg 1-0-1\nFamilienanamnese: unauffällig";
 const pv3 = VB.parse(kis, SIGS);
 eq("Vorbrief: Abschnitte ohne Leerzeilen (KIS)", [pv3.vorerk, pv3.fam], ["Diabetes mellitus Typ 2", "unauffällig"]);
 eq("Vorbrief: Medikamente in einer Zeile mit Strichpunkt", pv3.meds.map(r => r.name + "|" + r.sig), ["Riluzol 50 mg|1-0-1", "Metformin 1000 mg|1-0-1"]);
-eq("Vorbrief: ALSFRS-R ohne Einzelwerte", VB.parse("ALSFRSR vom 03.11.2025: 44 Punkte.", SIGS).alsfrs, { date: "2025-11-03", total: 44, items: null });
-eq("Vorbrief: ALSFRS-R mit Bindestrich-Schreibweise", VB.parse("ALSFRS-R vom 3.11.2025: 40 Punkte", SIGS).alsfrs.date, "2025-11-03");
-eq("Vorbrief: unplausibler Wert ignoriert", VB.parse("ALSFRSR vom 03.11.2025: 52 Punkte", SIGS).alsfrs, null);
-eq("Vorbrief: leerer Text", VB.parse("", SIGS), { alsfrs: null, mrc: [], meds: [], vorerk: "", fam: "", sozial: "" });
+eq("Vorbrief: ALSFRS-R ohne Einzelwerte", VB.parse("ALSFRSR vom 03.11.2025: 44 Punkte.", SIGS).alsfrs, [{ date: "2025-11-03", total: 44, items: null }]);
+eq("Vorbrief: ALSFRS-R mit Bindestrich-Schreibweise", VB.parse("ALSFRS-R vom 3.11.2025: 40 Punkte", SIGS).alsfrs[0].date, "2025-11-03");
+eq("Vorbrief: unplausibler Wert ignoriert", VB.parse("ALSFRSR vom 03.11.2025: 52 Punkte", SIGS).alsfrs, []);
+eq("Vorbrief: gleicher Tag doppelt, Einzelwerte gewinnen", VB.parse("ALSFRSR vom 03.11.2025: 44 Punkte.\nALSFRSR vom 03.11.2025: 44 Punkte (4-4-4-4-4-4-4-4-4-4-2-2).", SIGS).alsfrs.map(x => x.items ? "mit" : "ohne"), ["mit"]);
+eq("Vorbrief: leerer Text", VB.parse("", SIGS), { alsfrs: [], mrc: [], meds: [], vorerk: "", fam: "", sozial: "" });
 eq("Vorbrief: DM-Befunde mit Datum stören nicht", VB.sections("Befunde (14.12.2026): EKG: PR 180 ms\n\nSozialanamnese: Pensionist")["Sozialanamnese"], "Pensionist");
 
 /* ALSFRS-R-Schnelleingabe */

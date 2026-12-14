@@ -215,24 +215,27 @@
 
   function parseVorbrief(text, sigs) {
     const t = String(text || "").replace(/\r\n?/g, "\n");
-    const out = { alsfrs: null, mrc: [], meds: [], vorerk: "", fam: "", sozial: "" };
+    const out = { alsfrs: [], mrc: [], meds: [], vorerk: "", fam: "", sozial: "" };
     let m;
-    // ALSFRS-R: die neueste Zeile („ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-…)“)
+    // ALSFRS-R: alle Zeilen („ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-…)“), je Datum eine, ältester zuerst
     const reA = /ALSFRS-?R\s*vom\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*:\s*(\d{1,2})\s*Punkte(?:\s*\(\s*([0-4](?:\s*-\s*[0-4]){11})\s*\))?/gi;
     while ((m = reA.exec(t))) {
       const date = isoOf(m[1], m[2], m[3]), total = +m[4];
       if (total > 48) continue;
       const items = m[5] ? m[5].split("-").map(x => +x.trim()) : null;
-      if (!out.alsfrs || date > out.alsfrs.date) out.alsfrs = { date, total, items };
+      const old = out.alsfrs.find(x => x.date === date);
+      if (!old) out.alsfrs.push({ date, total, items });
+      else if (!old.items && items) { old.items = items; old.total = total; }
     }
-    // MRC-Sum: aktueller Wert und Vorwerte, neueste zuerst
+    out.alsfrs.sort((a, b) => a.date.localeCompare(b.date));
+    // MRC-Sum: alle Werte (Zeilen „MRC-Sum am …: 57/60“ und ältere „Vorwerte: 60/60 am …“), ältester zuerst
     const seen = {};
     const add = (v, d, mo, y) => { const date = isoOf(d, mo, y); if (!seen[date] && +v <= 60) { seen[date] = true; out.mrc.push({ v: +v, date }); } };
     const reM = /MRC-Sum(?:menscore)?\s*(?:am|vom)\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*:\s*(\d{1,2})\s*\/\s*60/gi;
     while ((m = reM.exec(t))) add(m[4], m[1], m[2], m[3]);
     const reV = /(\d{1,2})\s*\/\s*60\s*(?:am|vom)\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/gi;
     while ((m = reV.exec(t))) add(m[1], m[2], m[3], m[4]);
-    out.mrc.sort((a, b) => b.date.localeCompare(a.date));
+    out.mrc.sort((a, b) => a.date.localeCompare(b.date));
     // Abschnitte
     const sec = vbSections(t);
     out.vorerk = sec["Frühere Erkrankungen"] || "";
@@ -257,7 +260,7 @@
   /* ---------- Zustand ---------- */
   let DEF = null, ST = {}, INC = {}, appendOpen = false, VISIT = null;
   const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {}, list: {}, exp: {}, note: {} });
-  let DIRTY = false, COMPACT = false;   // DIRTY: es gibt Eingaben (Nachfrage vor dem Verlassen der Seite)
+  let DIRTY = false, COMPACT = true;   // Kompaktansicht des Neurostatus ist Standard   // DIRTY: es gibt Eingaben (Nachfrage vor dem Verlassen der Seite)
   const mod = id => DEF.modules.find(m => m.id === id);
   const vis = x => !x.visit || !VISIT || x.visit === VISIT;
   /* sichtbare Module, ggf. je Konsultationsart in eigener Reihenfolge (def.order) */
@@ -275,6 +278,14 @@
   function fieldHTML(m, f) {
     const s = ST[m.id], val = s.f[f.id] ?? "";
     const key = `${m.id}|f|${f.id}`;
+    if (f.type === "rows") {
+      // Liste mit beliebig vielen Zeilen (z. B. frühere Scores: Wert und Datum)
+      const list = s.list[f.id] || [];
+      const rows = list.map((r, i) => `<div class="row-line">${f.cols.map(c => `<span class="row-cell${c.type === "date" ? " d" : c.type === "num" ? " n" : ""}"><input type="${c.type === "date" ? "date" : "text"}"${c.type === "num" ? ' inputmode="decimal"' : ""} data-m="${m.id}" data-row="${f.id}" data-idx="${i}" data-rf="${c.k}" data-key="${m.id}|row|${f.id}|${i}|${c.k}" value="${u.esc(r[c.k] || "")}" placeholder="${u.esc(c.ph || "")}" aria-label="${u.esc(c.label || f.label)} ${i + 1}">${c.unit ? `<span>${u.esc(c.unit)}</span>` : ""}</span>`).join("")}
+        <button type="button" class="btn small" data-act="rowdel" data-m="${m.id}" data-i="${f.id}" data-idx="${i}" aria-label="Zeile ${i + 1} entfernen">×</button></div>`).join("");
+      return `<div class="f span"><span class="lab">${u.esc(f.label)}</span>${rows}
+        <span><button type="button" class="btn small" data-act="rowadd" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|rowadd|${f.id}">${u.esc(f.addLabel || "+ Zeile")}</button>${f.hint ? ` <span class="hint">${u.esc(f.hint)}</span>` : ""}</span></div>`;
+    }
     let ctl;
     if (f.type === "flag") {
       ctl = `<span class="seg" role="group" aria-label="${u.esc(f.label)}"><button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="ja" data-key="${key}|ja" aria-pressed="${val === "ja"}">${val === "ja" ? "✓ " : "+ "}${u.esc(f.flagLabel || f.label)}</button></span>`;
@@ -661,7 +672,7 @@
         <div class="top-actions">${VISIT && VISIT !== "alle" ? visitSwitch() : ""}${VISIT && def.modules.some(m => m.id === "anam") ? `<button class="btn" type="button" data-act="vbopen" aria-expanded="false">Vorbrief einfügen</button>` : ""}${VISIT ? `<button class="btn" type="button" data-act="print">Drucken</button><button class="btn" type="button" data-act="reset">Alles leeren</button>` : ""}</div>
       </div></header>
       <div class="vb pad" id="vbPanel" hidden><div class="vb-in">
-        <label for="vbText"><b>Vorbrief einfügen</b> <span class="hint">Den letzten Arztbrief (oder Teile davon) hier einfügen. Übernommen werden: letzter ALSFRS-R- und MRC-Sum-Wert mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben. Der eingefügte Text wird nicht gespeichert.</span></label>
+        <label for="vbText"><b>Vorbrief einfügen</b> <span class="hint">Den letzten Arztbrief (oder Teile davon) hier einfügen. Übernommen werden: alle früheren ALSFRS-R- und MRC-Sum-Werte mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben. Der eingefügte Text wird nicht gespeichert.</span></label>
         <textarea id="vbText" rows="6" spellcheck="false"></textarea>
         <div class="vb-act"><button type="button" class="btn primary" data-act="vbapply">Übernehmen</button><button type="button" class="btn" data-act="vbclose">Abbrechen</button></div>
       </div></div>
@@ -700,22 +711,19 @@
   function applyVorbrief(text) {
     const p = parseVorbrief(text, (NMA.ns && NMA.ns.SIGS) || []);
     const done = [], skipped = [];
-    if (p.alsfrs && mod("alsfrs") && vis(mod("alsfrs"))) {
-      const s = ST.alsfrs;
-      if (!(s.f.prevScore || "").trim()) {
-        s.f.prevScore = p.alsfrs.items ? p.alsfrs.items.join("-") : String(p.alsfrs.total);
-        s.f.prevDate = p.alsfrs.date;
-        done.push(`letzter ALSFRS-R: ${p.alsfrs.total} Punkte vom ${u.fmtD(p.alsfrs.date)}`);
-      } else skipped.push("ALSFRS-R (letzter Score schon eingetragen)");
-    }
-    if (p.mrc.length && mod("mrcsum")) {
-      const s = ST.mrcsum;
-      if (!(s.f.v1 || "").trim()) {
-        s.f.v1 = String(p.mrc[0].v); s.f.v1d = p.mrc[0].date;
-        if (p.mrc[1]) { s.f.v2 = String(p.mrc[1].v); s.f.v2d = p.mrc[1].date; }
-        done.push("MRC-Sum-Vorwerte: " + p.mrc.slice(0, 2).map(x => `${x.v}/60 vom ${u.fmtD(x.date)}`).join(", "));
-      } else skipped.push("MRC-Sum (Vorwerte schon eingetragen)");
-    }
+    // Frühere Werte je Datum einmal in die Liste übernehmen (nichts wird überschrieben)
+    const merge = (mid, rows, name) => {
+      if (!rows.length || !mod(mid) || !vis(mod(mid))) return;
+      const list = ST[mid].list.prev || (ST[mid].list.prev = []);
+      const have = new Set(list.map(r => r.date));
+      const neu = rows.filter(r => !have.has(r.date));
+      neu.forEach(r => list.push(r));
+      list.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      if (neu.length) done.push(`${name}: ${neu.length} frühere${neu.length > 1 ? "" : "r"} Wert${neu.length > 1 ? "e" : ""} (${neu.map(r => u.fmtD(r.date)).join(", ")})`);
+      else skipped.push(`${name} (schon vorhanden)`);
+    };
+    merge("alsfrs", p.alsfrs.map(x => ({ v: x.items ? x.items.join("-") : String(x.total), date: x.date })), "ALSFRS-R");
+    merge("mrcsum", p.mrc.map(x => ({ v: String(x.v), date: x.date })), "MRC-Sum");
     if (mod("anam")) {
       const s = ST.anam;
       if (p.meds.length) {
@@ -835,6 +843,8 @@
           break;
         }
         case "medadd": (s.list[id] || (s.list[id] = [])).push({ name: "", sig: "", free: "" }); break;
+        case "rowadd": (s.list[id] || (s.list[id] = [])).push({}); break;
+        case "rowdel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
         case "mopen": OPENM[m.id] = !OPENM[m.id]; break;
@@ -853,6 +863,7 @@
       if (!["iexp", "mopen", "fopen", "excompact", "exnote"].includes(act)) DIRTY = true;
       renderModule(m.id); refreshDeps(m.id); renderOutput();
       if (act === "medadd") { const ins = document.querySelectorAll(`[data-med="${id}"][data-mf="name"]`); if (ins.length) ins[ins.length - 1].focus(); }
+      if (act === "rowadd") { const ins = document.querySelectorAll(`[data-m="${m.id}"][data-row="${id}"][data-rf]`); const n = (s.list[id] || []).length - 1; const first = [...ins].find(x => +x.dataset.idx === n); if (first) first.focus(); }
       if (act === "exnote") { const inp = document.querySelector(`[data-m="${m.id}"][data-xi="${id}"]`); if (inp) inp.focus(); }
     });
     document.addEventListener("input", e => {
@@ -871,6 +882,7 @@
       if (t.dataset.ci) s.v[t.dataset.ci] = t.value;
       if (t.dataset.si) s.txt[t.dataset.si] = t.value;
       if (t.dataset.xi && s.x[t.dataset.xi]) s.x[t.dataset.xi].note = t.value;
+      if (t.dataset.row) { s.list[t.dataset.row][+t.dataset.idx][t.dataset.rf] = t.value; refreshResult(m.id); refreshDeps(m.id); }
       if (t.dataset.med) {
         const r = s.list[t.dataset.med][+t.dataset.idx];
         r[t.dataset.mf] = t.value;
