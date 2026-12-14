@@ -273,28 +273,19 @@
     };
   }
 
-  /* ---------- Textbausteine ---------- */
-  function snippets(type) {
-    const dm1 = type === 1;
-    const items = [
-      dm1
-        ? { id: "dx", title: "Diagnose", text: "Myotone Dystrophie Typ 1 (Curschmann-Steinert), genetisch gesichert (DMPK-CTG-Repeat-Expansion, ca. [__] Repeats), [klassische/milde/juvenile] Verlaufsform." }
-        : { id: "dx", title: "Diagnose", text: "Myotone Dystrophie Typ 2 (proximale myotone Myopathie, PROMM), genetisch gesichert (CCTG-Repeat-Expansion im CNBP-Gen)." },
-      { id: "aufklaerung", title: "Aufklärung Multisystemerkrankung", text: `Wir haben die Diagnose ausführlich besprochen. Die myotone Dystrophie Typ ${type} ist eine Multisystemerkrankung, die neben der Muskulatur auch Herz, Atmung, Augen, Hormonsystem und Magen-Darm-Trakt betreffen kann. Daher sind jährliche Kontrollen in unserer Ambulanz sowie kardiologische, augenärztliche und pulmologische Kontrollen wichtig.` },
-      { id: "narkose", title: "Narkosehinweis", text: `Bei myotoner Dystrophie Typ ${type} besteht ein erhöhtes Narkoserisiko, insbesondere eine erhöhte Empfindlichkeit gegenüber Sedativa, Opioiden und Muskelrelaxantien sowie ein Risiko für verlängerte Hypoventilation und Aspiration. Vor elektiven Eingriffen anästhesiologische Vorstellung und postoperativ verlängerte Überwachung empfohlen.` },
-      { id: "notfallpass", title: "Notfallpass", text: "Es wird empfohlen, den „Notfallpass für Muskelkranke“ über die DGM zu bestellen und stets bei sich zu tragen." },
-      { id: "proc", title: "Procedere Jahreskontrollen", text: "Vorstellung an der Universitätsklinik für Kardiologie bzw. jährliche kardiologische Kontrollen empfohlen (Herzrhythmusstörung? Kardiomyopathie?), Zuweisung ausgehändigt.\nVorstellung an der Universitätsklinik für Augenheilkunde bzw. Kontrolle im niedergelassenen augenärztlichen Bereich (Katarakt?), Zuweisung ausgehändigt.\nJährliche Kontrollen beim niedergelassenen Facharzt für Pulmologie (OSAS? Respiratorische Insuffizienz? Lungenfunktionstest h.e.)." },
-      { id: "mexiletin", title: "Mexiletin", text: "Bei alltagsrelevanter Myotonie Beginn mit Mexiletin [Dosis] nach unauffälligem EKG und kardiologischer Rücksprache. EKG-Kontrolle nach Aufdosierung empfohlen." },
-      dm1
-        ? { id: "familie", title: "Familienplanung", text: "Wir haben über den autosomal-dominanten Erbgang mit Antizipation gesprochen. Bei Vererbung über die Mutter besteht ein Risiko für eine kongenitale Verlaufsform. Eine humangenetische Beratung vor geplanter Schwangerschaft wird empfohlen; eine Schwangerschaft sollte als Risikoschwangerschaft betreut werden." }
-        : { id: "statine", title: "Statine", text: "Unter myotoner Dystrophie Typ 2 kann eine Statintherapie Muskelbeschwerden verstärken. Bei Indikation ist eine Therapie möglich, sollte aber mit Kontrolle von Beschwerden und CK erfolgen." }
-    ];
-    return {
-      type: "snippets", id: "text", title: `Textbausteine DM${type}`, short: "Textbausteine",
-      intro: "Vorlagen zum Anpassen. Eckige Klammern sind Platzhalter. Eigene Formulierungen lassen sich in daten/dm.js ergänzen.",
-      items
-    };
-  }
+  /* ---------- Diagnose (Zusammenfassung) und DM-spezifisches Procedere, unpersönlich ---------- */
+  const DIAGNOSE = type => type === 1
+    ? ["Diagnose", "Myotone Dystrophie Typ 1 (Curschmann-Steinert), genetisch gesichert (DMPK-CTG-Repeat-Expansion, ca. [__] Repeats), [klassische/milde/juvenile] Verlaufsform."]
+    : ["Diagnose", "Myotone Dystrophie Typ 2 (proximale myotone Myopathie, PROMM), genetisch gesichert (CCTG-Repeat-Expansion im CNBP-Gen)."];
+  const PROC_DM = type => [
+    ["Aufklärung Multisystem", `Ausführliche Besprechung der Diagnose. Die myotone Dystrophie Typ ${type} ist eine Multisystemerkrankung, die neben der Muskulatur auch Herz, Atmung, Augen, Hormonsystem und Magen-Darm-Trakt betreffen kann. Daher sind jährliche Kontrollen in der neuromuskulären Ambulanz sowie kardiologische, augenärztliche und pulmologische Kontrollen wichtig.`],
+    ["Narkosehinweis", `Bei myotoner Dystrophie Typ ${type} besteht ein erhöhtes Narkoserisiko, insbesondere eine erhöhte Empfindlichkeit gegenüber Sedativa, Opioiden und Muskelrelaxantien sowie ein Risiko für verlängerte Hypoventilation und Aspiration. Vor elektiven Eingriffen anästhesiologische Vorstellung und postoperativ verlängerte Überwachung empfohlen.`],
+    ["Mexiletin", "Bei alltagsrelevanter Myotonie Beginn mit Mexiletin [Dosis] nach unauffälligem EKG und kardiologischer Rücksprache. EKG-Kontrolle nach Aufdosierung empfohlen."],
+    type === 1
+      ? ["Familienplanung", "Aufklärung über den autosomal-dominanten Erbgang mit Antizipation. Bei Vererbung über die Mutter besteht ein Risiko für eine kongenitale Verlaufsform. Eine humangenetische Beratung vor geplanter Schwangerschaft wird empfohlen; eine Schwangerschaft sollte als Risikoschwangerschaft betreut werden."]
+      : ["Statine", "Unter myotoner Dystrophie Typ 2 kann eine Statintherapie Muskelbeschwerden verstärken. Bei Indikation ist eine Therapie möglich, sollte aber mit Kontrolle von Beschwerden und CK erfolgen."]
+  ];
+
 
   const links = {
     type: "links", id: "tools", title: "Weitere Werkzeuge", short: "Werkzeuge",
@@ -317,13 +308,13 @@
   NMA.data.dm1 = {
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
     visits: false,
-    order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
-    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus(), NMA.ns.proc(PROC_CHIPS), snippets(1), linksFor(1)]
+    order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "tools"] },
+    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus([DIAGNOSE(1)]), NMA.ns.proc(PROC_CHIPS.concat(PROC_DM(1))), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
     visits: false,
-    order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
-    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus(), NMA.ns.proc(PROC_CHIPS), snippets(2), linksFor(2)]
+    order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "tools"] },
+    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus([DIAGNOSE(2)]), NMA.ns.proc(PROC_CHIPS.concat(PROC_DM(2))), linksFor(2)]
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -68,8 +68,9 @@
     ].filter(Boolean)
   });
 
-  ns.zus = () => ({ type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
-    fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true }] });
+  /* chips (optional): [Knopfname, Text], je Klick eine eigene Zeile ohne Spiegelstrich */
+  ns.zus = chips => ({ type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
+    fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true, chips, chipLines: !!chips, chipPrefix: "" }] });
   /* Procedere-Knöpfe für alle Krankheitsseiten: [Knopfname, Text im Arztbrief] */
   ns.PROC_SHARED = [
     ["Physiotherapie", "Regelmäßige Physiotherapie stark empfohlen."],

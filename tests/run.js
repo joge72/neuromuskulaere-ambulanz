@@ -78,7 +78,13 @@ eq("EKG PR 240", D.ecgFlags(240, null, null)[0].startsWith("PR ≥ 240"), true);
 eq("EKG QRS 120", D.ecgFlags(null, 120, null).length, 1);
 const mirs = data.dm1.modules.find(m => m.id === "mirs");
 eq("MIRS Text", mirs.evaluate({ i: { mirs: 3 } }).text, "MIRS 3/5 (distale Schwäche).");
-for (const k of ["dm1", "dm2"]) eq(k + " Notfallpass-Baustein", data[k].modules.find(m => m.id === "text").items.some(i => i.id === "notfallpass" && i.text.includes("Notfallpass für Muskelkranke")), true);
+for (const k of ["dm1", "dm2"]) {
+  eq(k + " Notfallpass im Procedere", data[k].modules.find(m => m.id === "proc").fields[0].chips.some(c => c[1].includes("Notfallpass für Muskelkranke")), true);
+  eq(k + " ohne Textbausteine-Modul", data[k].modules.some(m => m.type === "snippets"), false);
+  eq(k + " Diagnose in der Zusammenfassung", data[k].modules.find(m => m.id === "zus").fields[0].chips[0][0], "Diagnose");
+  eq(k + " Procedere unpersönlich", data[k].modules.find(m => m.id === "proc").fields[0].chips.filter(c => /\b(wir|Wir|unser|uns)\b/.test(c[1])).map(c => c[0]), []);
+}
+eq("DM1 Familienplanung, DM2 Statine", [data.dm1, data.dm2].map(d => d.modules.find(m => m.id === "proc").fields[0].chips.slice(-1)[0][0]), ["Familienplanung", "Statine"]);
 eq("DM2 ohne MIRS", data.dm2.modules.some(m => m.id === "mirs"), false);
 
 
@@ -315,7 +321,7 @@ eq("ALS-Procedere unpersönlich", alsChips.filter(c => /\b(wir|Wir|unser|uns)\b/
 eq("ALS ohne Textbausteine-Modul", data.als.modules.some(m => m.type === "snippets"), false);
 eq("Riluzol: Laborkontrollen im ersten Quartal", alsChips.filter(c => c[0].startsWith("Riluzol")).every(c => c[1].includes("monatlich im ersten Quartal, dann alle drei Monate")), true);
 eq("NIV-Einleitung", alsChips.find(c => c[0] === "NIV-Einleitung")[1], "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] soll die Möglichkeit einer nicht-invasiven Beatmung (NIV) evaluiert werden. Eine Vorstellung an der Universitätsklinik für Pulmologie, Leitstelle 6L, wird empfohlen.");
-eq("DM Procedere-Knöpfe ohne ALS-Board", dmChips.map(c => c[0]), ["Kontrolle"].concat(shared.filter(x => x !== "ALS-Board")));
+eq("DM Procedere-Knöpfe ohne ALS-Board", dmChips.map(c => c[0]), ["Kontrolle"].concat(shared.filter(x => x !== "ALS-Board"), ["Aufklärung Multisystem", "Narkosehinweis", "Mexiletin", "Familienplanung"]));
 eq("Kontrolle ALS drei, DM zwölf Monate", [alsChips[0][1].includes("in drei Monaten"), dmChips[0][1].includes("in zwölf Monaten")], [true, true]);
 eq("Knopf und Brieftext getrennt", alsChips.find(c => c[0] === "ALS-Board"), ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
 
