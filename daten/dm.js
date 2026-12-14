@@ -83,7 +83,7 @@
     [5, "Schwere proximale Schwäche (MRC ≤ 3/5)"]
   ];
   const mirs = {
-    type: "scale", id: "mirs", title: "Muscular Impairment Rating Scale (MIRS)", short: "MIRS", tools: false,
+    type: "scale", id: "mirs", title: "Muscular Impairment Rating Scale (MIRS)", short: "MIRS", tools: false, kind: "Score", textGroup: "Scores",
     source: "Mathieu et al., Neurology 2001. Stufen 1–5, für DM1 entwickelt.",
     intro: "Ordinale Einstufung der Muskelbeteiligung bei DM1 nach klinischer Kraftprüfung. Die höchste zutreffende Stufe wählen.",
     groups: [{ items: [{ id: "mirs", label: "MIRS-Stufe", options: MIRS }] }],
@@ -168,43 +168,67 @@
 
   /* ---------- Neurostatus ---------- */
   function status(type) {
-    const ns = NMA.ns, dm1 = type === 1;
-    const myotonie = { title: "Myotonie", items: [
-      { id: "griff", l: "Griffmyotonie", norm: "keine Griffmyotonie", nl: "keine", d: dm1 ? "" : "bei DM2 oft gering oder fehlend", o: [["ja", "vorhanden"], ["warm", "mit Warm-up-Phänomen"]] },
-      { id: "perk", l: "Perkussionsmyotonie", norm: "keine Perkussionsmyotonie", nl: "keine", o: [["thenar", "Thenar"], ["fext", "Fingerextensoren"], ["zunge", "Zunge"]] }
-    ]};
-    const kopf = dm1
-      ? { title: "Kopf und Hirnnerven", items: [
-          { id: "gesicht", l: "Gesicht", norm: "keine Facies myopathica", nl: "unauffällig", o: [["myop", "Facies myopathica"], ["temp", "Temporalisatrophie"], ["mass", "Masseteratrophie"], ["glatze", "frontale Glatze"]] },
-          { id: "ptosis", l: "Lider", norm: "keine Ptosis", o: [["ptosis", "Ptosis"]], side: true },
-          { id: "mimik", l: "Mimik", norm: "mimische Muskulatur kräftig", o: [["schw", "Schwäche"], ["lid", "inkompletter Lidschluss"]] },
-          ns.okulo([["doppel", "Doppelbilder"]]),
-          { id: "sprache", l: "Sprechen", norm: "keine Dysarthrie", o: [["nasal", "näselnd"], ["dys", "dysarthrisch"]] },
-          { id: "scm", l: "M. sternocleidomastoideus", norm: "keine Atrophie des M. sternocleidomastoideus", nl: "unauffällig", o: [["atr", "Atrophie"]], side: true }
-        ]}
-      : { title: "Kopf und Hirnnerven", items: [
-          { id: "mimik", l: "Mimik", norm: "mimische Muskulatur kräftig", o: [["schw", "faziale Schwäche"]] },
-          { id: "ptosis", l: "Lider", norm: "keine Ptosis", o: [["ptosis", "Ptosis"]], side: true },
-          ns.okulo([["doppel", "Doppelbilder"]])
-        ]};
-    const motorik = dm1
-      ? { title: "Motorik", items: [
-          { id: "atrophie", l: "Atrophien", norm: "keine Atrophien", nl: "keine", side: true, o: [["unterarm", "Unterarme distal"], ["hand", "Hände"], ["unter", "Unterschenkel"], ["ober", "Oberschenkel"]] },
-          ns.mrc(["nflex", "schab", "ellf", "elle", "handext", "fflex", "fspr", "hfl", "kext", "df", "pf"])
-        ]}
-      : { title: "Motorik", items: [
-          { id: "volumen", l: "Muskelvolumen", norm: "Muskelvolumen regelrecht", nl: "regelrecht", o: [["wade", "Wadenhypertrophie"], ["atr", "Atrophie"]] },
-          { id: "druck", l: "Muskeldruckschmerz", norm: "kein Muskeldruckschmerz", nl: "kein", o: [["prox", "proximal"], ["diffus", "diffus"]] },
-          { id: "tremor", l: "Tremor", norm: "kein Tremor", nl: "kein", o: [["halte", "Haltetremor"], ["aktion", "Aktionstremor"]] },
-          ns.mrc(["nflex", "schab", "ellf", "elle", "handext", "fflex", "hfl", "hext", "habd", "kext", "kfl", "df"])
-        ]};
+    const ns = NMA.ns, B = ns.brief, M = ns.MUSKELN, dm1 = type === 1;
+    const myo = [
+      { id: "griff", l: "Griffmyotonie", norm: "Keine Griffmyotonie", nl: "keine", abn: "Griffmyotonie {}", d: dm1 ? "" : "bei DM2 oft gering oder fehlend", o: [["ja", "vorhanden"], ["warm", "mit Warm-up-Phänomen"]] },
+      { id: "perk", l: "Perkussionsmyotonie", norm: "Keine Perkussionsmyotonie", nl: "keine", abn: "Perkussionsmyotonie: {}", o: [["thenar", "Thenar"], ["fext", "Fingerextensoren"], ["zunge", "Zunge"]] }
+    ];
     return {
-      type: "exam", id: "status", title: `Neurostatus DM${type}`, short: "Neurostatus",
-      intro: "Je Zeile „unauffällig“ oder die auffälligen Befunde anklicken, bei Bedarf Seite und Ergänzung. Mit „Nicht erhobene Punkte unauffällig“ wird der Rest ergänzt. Im Text erscheinen nur erhobene Punkte.",
-      groups: [kopf, myotonie, motorik,
-        { title: "Reflexe und Sensibilität", items: [ns.reflexe(), ns.sens()] },
-        { title: "Gang", items: [ns.gang, ns.gangproben(dm1 ? [] : [["treppe", "Treppensteigen erschwert"]])] }
-      ]
+      type: "exam", style: "brief", id: "status", title: `Neurostatus DM${type}`, short: "Neurostatus",
+      groups: [
+        { title: "Allgemein", prefix: "", items: [B.bew, B.men] },
+        { title: "Hirnnerven", prefix: "HN", items: [
+          B.pup,
+          { id: "okulo", l: "Okulomotorik", norm: "Keine Bulbusbewegungsstörung, keine Doppelbilder", abn: "{}", o: [["bbs", "Bulbusbewegungsstörung"], ["dop", "Doppelbilder"]] },
+          { id: "ptosis", l: "Lider", norm: "Keine Ptosis", abn: "{} {s}", side: true, o: [["ptosis", "Ptosis"]] },
+          { id: "v7", l: "V + VII", norm: "V+VII: stgl. innerviert", abn: "V+VII: {}", o: dm1
+            ? [["fs", "faziale Schwäche"], ["lid", "inkompletter Lidschluss"], ["temp", "Temporalisatrophie"], ["mass", "Masseteratrophie"]]
+            : [["fs", "faziale Schwäche"]] },
+          dm1 ? { id: "gesicht", l: "Gesicht", norm: "Keine Facies myopathica", nl: "unauffällig", abn: "{}", o: [["myop", "Facies myopathica"], ["glatze", "frontale Glatze"]] } : null,
+          B.kaudal
+        ].filter(Boolean) },
+        { title: "Sprache", prefix: "Sprache", items: [
+          { id: "sprache", l: "Sprache", norm: "Keine Dysarthrie", abn: "{}", o: [["nasal", "näselnd"], ["dys", "dysarthrisch"]] }
+        ]},
+        { title: "Nacken", prefix: "Nacken", items: [
+          dm1 ? { id: "scm", l: "M. sternocleidomastoideus", norm: "Keine Atrophie des M. sternocleidomastoideus", nl: "unauffällig", abn: "Atrophie des M. sternocleidomastoideus {s}", side: true, o: [["atr", "Atrophie"]] } : null,
+          { id: "mrcNacken", l: "Kraft Nacken", grid: "mrc", rows: [[M.nflex[0], "Nackenbeugung", true], [M.next[0], "Nackenstreckung", true]] }
+        ].filter(Boolean) },
+        { title: "Myotonie", prefix: "Myotonie", items: myo },
+        { title: "Obere Extremitäten", prefix: "OE", items: [
+          { id: "atrOE", l: "Trophik", norm: "Trophik unauffällig", nl: "unauffällig", abn: "Atrophie: {} {s}", side: true,
+            o: dm1 ? [["ua", "Unterarme distal"], ["hand", "Handmuskulatur"], ["schulter", "Schultergürtel"]] : [["schulter", "Schultergürtel"], ["oa", "Oberarme"]] },
+          B.ton("tonOE"),
+          { id: "mrcOE", l: "Kraft", grid: "mrc", rows: dm1
+            ? [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], [M.fflex[0], "Fingerbeugung (tief)"], [M.fspr[0], "Fingerspreizen"]]
+            : [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], [M.fflex[0], "Fingerbeugung (tief)"]] },
+          B.merOE,
+          B.sens("sensOE")
+        ]},
+        { title: "Untere Extremitäten", prefix: "UE", items: [
+          { id: "atrUE", l: "Trophik", norm: "Trophik unauffällig", nl: "unauffällig", abn: "{} {s}", side: true,
+            o: dm1 ? [["unter", "Atrophie Unterschenkel"], ["ober", "Atrophie Oberschenkel"]] : [["wade", "Wadenhypertrophie"], ["ober", "Atrophie Oberschenkel"]] },
+          B.ton("tonUE"),
+          { id: "mrcUE", l: "Kraft", grid: "mrc", rows: dm1
+            ? [[M.hfl[0], "Hüftflexion", false, true], [M.kext[0], "Kniestreckung", false, true], [M.df[0], "Fußdorsalflexion", false, true], [M.pf[0], "Plantarflexion"]]
+            : [[M.hfl[0], "Hüftflexion", false, true], [M.hext[0], "Hüftextension"], [M.habd[0], "Hüftabduktion"], [M.kext[0], "Kniestreckung", false, true], [M.kfl[0], "Kniebeugung"], [M.df[0], "Fußdorsalflexion", false, true]] },
+          B.merUE,
+          B.bab,
+          B.sens("sensUE")
+        ]},
+        dm1 ? null : { title: "Muskulatur", prefix: "Muskulatur", items: [
+          { id: "druck", l: "Muskeldruckschmerz", norm: "Kein Muskeldruckschmerz", nl: "kein", abn: "Muskeldruckschmerz {}", o: [["prox", "proximal"], ["diffus", "diffus"]] }
+        ]},
+        { title: "Koordination", prefix: "Koordination", items: [
+          B.koord,
+          dm1 ? null : { id: "tremor", l: "Tremor", norm: "Kein Tremor", nl: "kein", abn: "{}", o: [["halte", "Haltetremor"], ["aktion", "Aktionstremor"]] }
+        ].filter(Boolean) },
+        { title: "Gang", prefix: "", items: [
+          { id: "gang", l: "Gangproben", norm: dm1 ? "Zehenspitzengang und Fersengang bds. möglich" : "Zehenspitzengang, Fersengang und Aufstehen aus der Hocke möglich", nl: "möglich", abn: "{} {s}", side: true,
+            o: dm1 ? [["zehen", "Zehenspitzengang erschwert"], ["fersen", "Fersengang erschwert"], ["stepp", "Steppergang"], ["hilfe", "Gehen nur mit Hilfsmittel"]]
+                   : [["hocke", "Aufstehen aus der Hocke erschwert"], ["stuhl", "Aufstehen vom Stuhl nur mit Armeinsatz"], ["treppe", "Treppensteigen erschwert"], ["watschel", "Watschelgang"], ["hilfe", "Gehen nur mit Hilfsmittel"]] }
+        ]}
+      ].filter(Boolean)
     };
   }
 
@@ -282,18 +306,25 @@
   };
   const linksFor = type => ({ ...links, items: links.items.filter(l => l.href !== `dm${type}.html`) });
 
+  /* ---------- Anamnese (gemeinsamer Baustein, DM-spezifische Normaltexte) ---------- */
+  const SUM = { sumOf: ["mrcOE", "mrcUE"] };
+  const anam = type => NMA.ns.anamnese({
+    famDef: `Keine weiteren bekannten Fälle einer myotonen Dystrophie oder anderer neuromuskulärer Erkrankungen in der Familie.`,
+    befunde: [["genetik", "Genetik"], ["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["ekg", "EKG"], ["lzekg", "Langzeit-EKG"], ["echo", "Echokardiographie"], ["lufu", "Lungenfunktion"], ["auge", "Augenärztlicher Befund"], ["mrt", "MRT"], ["sonst", "Sonstiges"]]
+  });
+
   NMA.data.dm1 = {
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
-    lead: "Neurostatus, MIRS, Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
+    lead: "Anamnese, Neurostatus, Scores (MRC-Sum, MIRS), Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen, Zusammenfassung, Procedere und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visits: false,
-    order: { alle: ["status", "mirs", "mess", "checkErst", "check", "text", "tools"] },
-    modules: [status(1), mirs, messModule(1), checkErst(1), checklist(1), snippets(1), linksFor(1)]
+    order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
+    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus(), NMA.ns.proc(), snippets(1), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
-    lead: "Neurostatus, Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
+    lead: "Anamnese, Neurostatus, Scores (MRC-Sum), Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen, Zusammenfassung, Procedere und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visits: false,
-    order: { alle: ["status", "mess", "checkErst", "check", "text", "tools"] },
-    modules: [status(2), messModule(2), checkErst(2), checklist(2), snippets(2), linksFor(2)]
+    order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
+    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus(), NMA.ns.proc(), snippets(2), linksFor(2)]
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -172,9 +172,28 @@ eq("DD ohne Überschrift im Brief", anam.fields.find(f => f.id === "dd").nolabel
 eq("Vorliegende Befunde: 9 Auswahlpunkte", anam.fields.find(f => f.id === "bef").o.map(o => o[1]).join(","), "EMG,NLG,Labor,cMRT,MRT HWS,MRT LWS,Liquor,Genetik,Sonstiges");
 eq("ALS ohne Erstvorstellungs-Checkliste", data.als.modules.some(m => m.id === "checkErst"), false);
 
-const ptosis = data.dm1.modules.find(m => m.id === "status").groups[0].items.find(i => i.id === "ptosis");
-eq("Befund mit Seite", exam.examItemText(ptosis, { x: { ptosis: { sel: ["ptosis"], side: "bds" } }, g: {} }), "Lider: Ptosis beidseits");
-eq("Befund leer", exam.examItemText(ptosis, { x: {}, g: {} }), null);
+/* DM1/DM2: Neurostatus im Briefstil */
+const dmSt = k => data[k].modules.find(m => m.id === "status");
+const dmItem = (k, id) => dmSt(k).groups.find(g => g.items.some(i => i.id === id)).items.find(i => i.id === id);
+eq("DM Status im Briefstil", [dmSt("dm1").style, dmSt("dm2").style], ["brief", "brief"]);
+eq("DM1 Ptosis mit Seite", exam.briefItem(dmItem("dm1", "ptosis"), { sel: ["ptosis"], side: "bds" }), "Ptosis bds.");
+eq("DM1 Griffmyotonie", exam.briefItem(dmItem("dm1", "griff"), { sel: ["ja", "warm"] }), "Griffmyotonie vorhanden, mit Warm-up-Phänomen");
+eq("DM2 Wadenhypertrophie", exam.briefItem(dmItem("dm2", "atrUE"), { sel: ["wade"], side: "bds" }), "Wadenhypertrophie bds.");
+const allNormal = k => { const x = {}, g = {}; dmSt(k).groups.forEach(gr => gr.items.forEach(it => { if (it.grid) { g[it.id] = {}; const n = it.grid === "mrc" ? "5" : "2"; it.rows.forEach(([id, , single]) => { if (single) g[it.id][id] = n; else { g[it.id][id + "_r"] = n; g[it.id][id + "_l"] = n; } }); } else x[it.id] = { sel: ["n"] }; })); return { x, g }; };
+const dm1Lines = exam.briefLines(dmSt("dm1").groups, allNormal("dm1"));
+eq("DM1 Zeilenanfänge", dm1Lines.map(l => l.split(/[:.]/)[0]), ["Patient ist wach, allseits orientiert", "HN", "Sprache", "Nacken", "Myotonie", "OE", "UE", "Koordination", "Zehenspitzengang und Fersengang bds"]);
+eq("DM1 Myotonie-Zeile", dm1Lines[4], "Myotonie: Keine Griffmyotonie. Keine Perkussionsmyotonie.");
+const dm2Lines = exam.briefLines(dmSt("dm2").groups, allNormal("dm2"));
+eq("DM2 mit Muskulatur-Zeile", dm2Lines.some(l => l === "Muskulatur: Kein Muskeldruckschmerz."), true);
+eq("DM2 Koordination mit Tremor", dm2Lines.find(l => l.startsWith("Koordination")), "Koordination: FNV und KHV bds. zielsicher. Kein Tremor.");
+eq("DM MRC-Sum berechenbar", exam.mrcSumOf({ sumOf: ["mrcOE", "mrcUE"] }, dmSt("dm2").groups, allNormal("dm2").g), { rows: exam.mrcSumOf({ sumOf: ["mrcOE", "mrcUE"] }, dmSt("dm2").groups, allNormal("dm2").g).rows, complete: true, done: 12, sum: 60 });
+for (const k of ["dm1", "dm2"]) {
+  eq(k + " Reihenfolge", data[k].order.alle.filter(id => ["anam", "status", "mrcsum", "zus", "proc"].includes(id)), ["anam", "status", "mrcsum", "zus", "proc"]);
+  const an = data[k].modules.find(m => m.id === "anam");
+  eq(k + " Anamnese ohne DD-Feld", an.fields.some(f => f.id === "dd"), false);
+  eq(k + " Familienanamnese DM-spezifisch", an.fields.find(f => f.id === "fam").def.includes("myotonen Dystrophie"), true);
+}
+eq("MIRS unter Scores", mirs.textGroup, "Scores");
 
 /* Konsultationsart */
 for (const k of ["als", "dm1", "dm2"]) {

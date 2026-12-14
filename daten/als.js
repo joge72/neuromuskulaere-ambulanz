@@ -268,34 +268,16 @@
     }
   };
 
-  /* ---------- Zusammenfassung und Procedere ---------- */
-  const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
-    fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true }] };
-  const proc = { type: "form", id: "proc", title: "Procedere", short: "Procedere", kind: "Beurteilung",
-    fields: [{ id: "proc", type: "area", l: "Procedere", rows: 5, block: true, nolabelUi: true }] };
+  /* ---------- Zusammenfassung und Procedere (gemeinsame Bausteine) ---------- */
+  const zus = NMA.ns.zus(), proc = NMA.ns.proc();
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */
-  const anam = {
-    type: "form", id: "anam", title: "Anamnese und vorliegende Befunde", short: "Anamnese",
-    intro: "Freitext. Nur ausgefüllte Felder erscheinen im Brief. Weitere Abschnitte per Klick öffnen, bei Verlaufskontrollen einfach überspringen.",
-    fields: [
-      { id: "anam", type: "area", l: "Anamnese", rows: 6 },
-      { id: "dd", type: "toggle", l: "Hinweise auf Differenzialdiagnosen", rows: 2, nolabel: true,
-        def: "Keine Schmerzen, keine Sensibilitätsstörung, kein H.a. Umwelttoxine, keine rel. Medikamentenanamnese." },
-      { id: "vorerk", type: "area", l: "Frühere Erkrankungen", rows: 3, collapsible: true },
-      { id: "med", type: "meds", l: "Medikamente",
-        sigs: ["1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1", "1-1-1-1", "½-0-0", "0-0-½", "½-0-½", "bei Bedarf", "1× wöchentlich", "Sonstiges"] },
-      { id: "fam", type: "area", l: "Familienanamnese", rows: 2, collapsible: true,
-        def: "Keine bekannten Fälle einer ALS, FTD oder anderweitiger Motoneuronerkrankungen. Kein H.a. andere neurologische Erkrankungen." },
-      { id: "sozial", type: "area", l: "Sozialanamnese", rows: 2, collapsible: true },
-      { id: "veg", type: "area", l: "Vegetativum", rows: 2, collapsible: true,
-        def: "Appetit, Verdauung, Miktion und Schlaf regelrecht",
-        chips: ["Orthostatische Dysregulation", "Obstipation", "Diarrhoe", "Stuhlinkontinenz", "Harninkontinenz", "Einschlafstörung", "Durchschlafstörung", "Appetitminderung"] },
-      { id: "bef", type: "picks", l: "Vorliegende Befunde", collapsible: true,
-        o: [["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["cmrt", "cMRT"], ["mrthws", "MRT HWS"], ["mrtlws", "MRT LWS"], ["liquor", "Liquor"], ["genetik", "Genetik"], ["sonst", "Sonstiges"]] }
-    ]
-  };
+  const anam = NMA.ns.anamnese({
+    dd: "Keine Schmerzen, keine Sensibilitätsstörung, kein H.a. Umwelttoxine, keine rel. Medikamentenanamnese.",
+    famDef: "Keine bekannten Fälle einer ALS, FTD oder anderweitiger Motoneuronerkrankungen. Kein H.a. andere neurologische Erkrankungen.",
+    befunde: [["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["cmrt", "cMRT"], ["mrthws", "MRT HWS"], ["mrtlws", "MRT LWS"], ["liquor", "Liquor"], ["genetik", "Genetik"], ["sonst", "Sonstiges"]]
+  });
 
   /* ---------- Neurostatus im Briefstil ---------- */
   const ns = NMA.ns;
@@ -360,35 +342,7 @@
 
   /* ---------- Scores: MRC-Summenscore aus dem Neurostatus ---------- */
   const SUM = { sumOf: ["mrcOE", "mrcUE"] };
-  const mrcsum = {
-    type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", textGroup: "Scores", deps: true, compactFields: true,
-    intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60). Vorwerte zum Vergleich eintragen.",
-    fields: [
-      { id: "date", label: "Datum", type: "date" },
-      { id: "v1", label: "Vorwert 1", type: "num", unit: "/60" },
-      { id: "v1d", label: "vom", type: "date" },
-      { id: "v2", label: "Vorwert 2", type: "num", unit: "/60" },
-      { id: "v2d", label: "vom", type: "date" }
-    ],
-    init: (s, u) => { s.f.date = u.today(); },
-    evaluate(s, u, ctx) {
-      const r = ctx ? NMA.exam.mrcSumOf(SUM, ctx.groups("status"), ctx.state("status").g) : { complete: false, done: 0, rows: [] };
-      const prev = [["v1", "v1d"], ["v2", "v2d"]].map(([v, d]) => ({ v: u.num(s.f[v]), d: s.f[d] })).filter(x => x.v !== null)
-        .sort((a, b) => String(a.d || "").localeCompare(String(b.d || "")));
-      const pts = prev.map(x => `${u.fmt(x.v, 0)}${x.d ? ` (${u.fmtD(x.d)})` : ""}`);
-      if (!r.complete) {
-        return { headline: "", rows: [{ l: "Ergebnis", v: `noch nicht berechenbar: ${r.done}/12 Werte im Neurostatus`, n: "Schulterabduktion, Ellbogenflexion, Handgelenksstreckung, Hüftflexion, Kniestreckung, Fußdorsalflexion, jeweils rechts und links" }], text: "" };
-      }
-      const datum = s.f.date ? u.fmtD(s.f.date) : "";
-      const rows = [];
-      if (pts.length) {
-        const last = prev[prev.length - 1].v;
-        rows.push({ l: "Verlauf", v: `${pts.join(" → ")} → <b>${r.sum}</b>${datum ? ` (${datum})` : ""}`, n: `Veränderung zum letzten Vorwert: ${u.signed(r.sum - last)}` });
-      }
-      const t = `MRC-Sum${datum ? ` am ${datum}` : ""}: ${r.sum}/60` + (pts.length ? ` (Vorwerte: ${prev.map(x => `${u.fmt(x.v, 0)}/60${x.d ? ` am ${u.fmtD(x.d)}` : ""}`).join(", ")})` : "") + ".";
-      return { headline: `${r.sum} <small>/ 60${datum ? ` · ${datum}` : ""}</small>`, rows, text: t };
-    }
-  };
+  const mrcsum = NMA.ns.mrcsum(SUM);
 
   const check = {
     type: "checklist", id: "check", title: "Checkliste Verlaufskontrolle", short: "Checkliste", optional: true,

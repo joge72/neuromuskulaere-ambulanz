@@ -46,5 +46,76 @@
     okulo: (extra = []) => ({ id: "okulo", l: "Okulomotorik", norm: "Okulomotorik frei", nl: "frei", o: [["einschr", "eingeschränkt"]].concat(extra) })
   };
   ns.MUSKELN = MUSKELN;
+
+  /* ---------- Gemeinsame Module für alle Krankheitsseiten ---------- */
+  ns.SIGS = ["1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1", "1-1-1-1", "½-0-0", "0-0-½", "½-0-½", "bei Bedarf", "1× wöchentlich", "Sonstiges"];
+
+  /* Anamnese: o.dd (Normaltext Differenzialdiagnosen, optional), o.famDef (Familienanamnese unauffällig), o.befunde (Auswahl) */
+  ns.anamnese = o => ({
+    type: "form", id: "anam", title: "Anamnese und vorliegende Befunde", short: "Anamnese",
+    intro: "Freitext. Nur ausgefüllte Felder erscheinen im Brief. Weitere Abschnitte per Klick öffnen, bei Verlaufskontrollen einfach überspringen.",
+    fields: [
+      { id: "anam", type: "area", l: "Anamnese", rows: 6 },
+      o.dd ? { id: "dd", type: "toggle", l: "Hinweise auf Differenzialdiagnosen", rows: 2, nolabel: true, def: o.dd } : null,
+      { id: "vorerk", type: "area", l: "Frühere Erkrankungen", rows: 3, collapsible: true },
+      { id: "med", type: "meds", l: "Medikamente", sigs: ns.SIGS },
+      { id: "fam", type: "area", l: "Familienanamnese", rows: 2, collapsible: true, def: o.famDef },
+      { id: "sozial", type: "area", l: "Sozialanamnese", rows: 2, collapsible: true },
+      { id: "veg", type: "area", l: "Vegetativum", rows: 2, collapsible: true,
+        def: "Appetit, Verdauung, Miktion und Schlaf regelrecht",
+        chips: o.vegChips || ["Orthostatische Dysregulation", "Obstipation", "Diarrhoe", "Stuhlinkontinenz", "Harninkontinenz", "Einschlafstörung", "Durchschlafstörung", "Appetitminderung"] },
+      { id: "bef", type: "picks", l: "Vorliegende Befunde", collapsible: true, o: o.befunde }
+    ].filter(Boolean)
+  });
+
+  ns.zus = () => ({ type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
+    fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true }] });
+  ns.proc = () => ({ type: "form", id: "proc", title: "Procedere", short: "Procedere", kind: "Beurteilung",
+    fields: [{ id: "proc", type: "area", l: "Procedere", rows: 5, block: true, nolabelUi: true }] });
+
+  /* MRC-Sum aus den Kraftrastern des Neurostatus (sum.sumOf: Raster-IDs mit ● markierten Zeilen) */
+  ns.mrcsum = sum => ({
+    type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", textGroup: "Scores", deps: true, compactFields: true,
+    intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60). Vorwerte zum Vergleich eintragen.",
+    fields: [
+      { id: "date", label: "Datum", type: "date" },
+      { id: "v1", label: "Vorwert 1", type: "num", unit: "/60" },
+      { id: "v1d", label: "vom", type: "date" },
+      { id: "v2", label: "Vorwert 2", type: "num", unit: "/60" },
+      { id: "v2d", label: "vom", type: "date" }
+    ],
+    init: (s, u) => { s.f.date = u.today(); },
+    evaluate(s, u, ctx) {
+      const r = ctx ? NMA.exam.mrcSumOf(sum, ctx.groups("status"), ctx.state("status").g) : { complete: false, done: 0, rows: [] };
+      const prev = [["v1", "v1d"], ["v2", "v2d"]].map(([v, d]) => ({ v: u.num(s.f[v]), d: s.f[d] })).filter(x => x.v !== null)
+        .sort((a, b) => String(a.d || "").localeCompare(String(b.d || "")));
+      const pts = prev.map(x => `${u.fmt(x.v, 0)}${x.d ? ` (${u.fmtD(x.d)})` : ""}`);
+      if (!r.complete) {
+        return { headline: "", rows: [{ l: "Ergebnis", v: `noch nicht berechenbar: ${r.done}/12 Werte im Neurostatus`, n: "Schulterabduktion, Ellbogenflexion, Handgelenksstreckung, Hüftflexion, Kniestreckung, Fußdorsalflexion, jeweils rechts und links" }], text: "" };
+      }
+      const datum = s.f.date ? u.fmtD(s.f.date) : "";
+      const rows = [];
+      if (pts.length) {
+        const last = prev[prev.length - 1].v;
+        rows.push({ l: "Verlauf", v: `${pts.join(" → ")} → <b>${r.sum}</b>${datum ? ` (${datum})` : ""}`, n: `Veränderung zum letzten Vorwert: ${u.signed(r.sum - last)}` });
+      }
+      const t = `MRC-Sum${datum ? ` am ${datum}` : ""}: ${r.sum}/60` + (pts.length ? ` (Vorwerte: ${prev.map(x => `${u.fmt(x.v, 0)}/60${x.d ? ` am ${u.fmtD(x.d)}` : ""}`).join(", ")})` : "") + ".";
+      return { headline: `${r.sum} <small>/ 60${datum ? ` · ${datum}` : ""}</small>`, rows, text: t };
+    }
+  });
+
+  /* Gemeinsame Zeilen des Neurostatus im Briefstil */
+  ns.brief = {
+    bew: { id: "bew", l: "Bewusstsein, Orientierung", norm: "Patient ist wach, allseits orientiert", abn: "Patient ist {}", o: [["somn", "somnolent"], ["desor", "nicht allseits orientiert"]] },
+    men: { id: "men", l: "Meningismus", norm: "Kein Meningismus", nl: "kein", abn: "{}", o: [["ja", "Meningismus"]] },
+    pup: { id: "pup", l: "Pupillen", norm: "Pupillen rund, mittelweit, isokor, LR stgl. auslösbar", abn: "Pupillen: {}", side: true, o: [["aniso", "anisokor"], ["lr", "LR vermindert"], ["entr", "entrundet"]] },
+    kaudal: { id: "kaudal", l: "Kaudale Hirnnerven", norm: "Kaudale HN stgl. innerviert", abn: "Kaudale HN: {}", o: [["gaumen", "Gaumensegelparese"], ["wuerg", "Würgreflex abgeschwächt"], ["scm", "Schwäche M. sternocleidomastoideus/trapezius"]] },
+    ton: id => ({ id, l: "Tonus", norm: "Tonus: normal", nl: "normal", abn: "Tonus: {} {s}", side: true, o: [["spast", "spastisch erhöht"], ["schlaff", "schlaff"]] }),
+    sens: id => ({ id, l: "Sensibilität", norm: "Sensibilität auf Berührung normal", nl: "normal", abn: "Sensibilität: {} {s}", side: true, o: [["hyp", "Hypästhesie"], ["pall", "Pallhypästhesie"]] }),
+    bab: { id: "bab", l: "Babinski", norm: "Babinski unauffällig", abn: "{} {s}", side: true, o: [["pos", "Babinski positiv"], ["klon", "Fußkloni"], ["add", "gekreuzter Adduktorenreflex"]] },
+    koord: { id: "koord", l: "Koordination", norm: "FNV und KHV bds. zielsicher", nl: "zielsicher", abn: "{} {s}", side: true, o: [["parese", "paresebedingt verlangsamt"], ["atax", "ataktisch"], ["dysdiad", "Dysdiadochokinese"]] },
+    merOE: { id: "merOE", l: "Reflexe", grid: "reflex", rows: [["tsr", "TSR"], ["bsr", "BSR"], ["rpr", "RPR"]] },
+    merUE: { id: "merUE", l: "Reflexe", grid: "reflex", rows: [["psr", "PSR"], ["asr", "ASR"]] }
+  };
   NMA.ns = ns;
 })(typeof window !== "undefined" ? window : globalThis);
