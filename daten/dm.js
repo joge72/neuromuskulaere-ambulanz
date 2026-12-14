@@ -308,18 +308,7 @@
 
   /* ---------- Anamnese (gemeinsamer Baustein, DM-spezifische Normaltexte) ---------- */
   const SUM = { sumOf: ["mrcOE", "mrcUE"] };
-  const PROC_CHIPS = [
-    ["Kontrolle", "Kontrolle in der neuromuskulären Ambulanz in drei Monaten, bei Fragen jederzeit früher nach telefonischer Terminvereinbarung unter 01 40400 31240."],
-    ["Kardio", "Regelmäßige (mindestens einmal jährliche) kardiologische Kontrollen inkl. EKG und TTE empfohlen."],
-    ["Augen", "Jährliche augenärztliche Kontrollen im niedergelassenen Bereich empfohlen (Katarakt?)."],
-    ["Basis Lunge", "Basis Lungenfunktion: Vorstellung an der Universitätsklinik für Neurologie, Leitstelle 6L (Bodyplethysmographie und Atemmuskelkraft h.e.)."],
-    ["Laborkontrolle", "Jährliche Laborkontrollen inkl. HbA1c, TSH und Leberwerten über den Hausarzt empfohlen."],
-    ["Physiotherapie", "Regelmäßige Physiotherapie stark empfohlen."],
-    ["Ergotherapie", "Regelmäßige Ergotherapie stark empfohlen."],
-    ["Logopädie", "Regelmäßige Logopädie stark empfohlen."],
-    ["Notfallpass", "Es wird empfohlen, den „Notfallpass für Muskelkranke“ über die DGM zu bestellen und stets bei sich zu tragen."],
-    ["Genetische Beratung", "Genetische Beratung im Hanusch-Krankenhaus bzw. am Institut für Medizinische Genetik der MUW."]
-  ];
+  const PROC_CHIPS = [NMA.ns.kontrolle("zwölf")].concat(NMA.ns.PROC_SHARED);
   const anam = type => NMA.ns.anamnese({
     famDef: `Keine weiteren bekannten Fälle einer myotonen Dystrophie oder anderer neuromuskulärer Erkrankungen in der Familie.`,
     befunde: [["genetik", "Genetik"], ["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["ekg", "EKG"], ["lzekg", "Langzeit-EKG"], ["echo", "Echokardiographie"], ["lufu", "Lungenfunktion"], ["auge", "Augenärztlicher Befund"], ["mrt", "MRT"], ["sonst", "Sonstiges"]]

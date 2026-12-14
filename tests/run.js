@@ -309,9 +309,11 @@ for (const k of ["als", "dm1", "dm2"]) {
   eq(k + " Procedere-Knöpfe zeilenweise", [pf.chipLines, pf.chips.length > 5], [true, true]);
 }
 const alsChips = data.als.modules.find(m => m.id === "proc").fields[0].chips, dmChips = data.dm1.modules.find(m => m.id === "proc").fields[0].chips;
-eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol", "Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "ALS-Board", "Ernährung", "Hilfsmittel"]);
-eq("DM Procedere-Knöpfe", dmChips.map(c => c[0]), ["Kontrolle", "Kardio", "Augen", "Basis Lunge", "Laborkontrolle", "Physiotherapie", "Ergotherapie", "Logopädie", "Notfallpass", "Genetische Beratung"]);
-eq("Knopf und Brieftext getrennt", alsChips[7], ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
+const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio", "Augen", "Laborkontrolle", "Notfallpass", "Genetische Beratung"];
+eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol"].concat(shared));
+eq("DM Procedere-Knöpfe", dmChips.map(c => c[0]), ["Kontrolle"].concat(shared));
+eq("Kontrolle ALS drei, DM zwölf Monate", [alsChips[0][1].includes("in drei Monaten"), dmChips[0][1].includes("in zwölf Monaten")], [true, true]);
+eq("Knopf und Brieftext getrennt", alsChips.find(c => c[0] === "ALS-Board"), ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
 
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {

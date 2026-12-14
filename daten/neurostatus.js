@@ -70,6 +70,24 @@
 
   ns.zus = () => ({ type: "form", id: "zus", title: "Zusammenfassung", short: "Zusammenfassung", kind: "Beurteilung",
     fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 5, block: true, nolabelUi: true }] });
+  /* Procedere-Knöpfe für alle Krankheitsseiten: [Knopfname, Text im Arztbrief] */
+  ns.PROC_SHARED = [
+    ["Physiotherapie", "Regelmäßige Physiotherapie stark empfohlen."],
+    ["Ergotherapie", "Regelmäßige Ergotherapie stark empfohlen."],
+    ["Logopädie", "Regelmäßige Logopädie stark empfohlen."],
+    ["Basis Lungenfunktion", "Basis Lungenfunktion: Vorstellung an der Universitätsklinik für Neurologie, Leitstelle 6L (Bodyplethysmographie und Atemmuskelkraft h.e.)."],
+    ["Kapnometrie/Polygraphie", "Vorstellung im niedergelassenen pulmologischen Bereich: Kapnometrie/Polygraphie h.e."],
+    ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."],
+    ["Ernährung", "Auf ausreichende Kalorienzufuhr achten, Gewichtsverlust vermeiden."],
+    ["Hilfsmittel", "Vorstellung an der Universitätsklinik für Physikalische Medizin, Leitstelle 5L (Hilfsmittelversorgung)."],
+    ["Kardio", "Regelmäßige (mindestens einmal jährliche) kardiologische Kontrollen inkl. EKG und TTE empfohlen."],
+    ["Augen", "Jährliche augenärztliche Kontrollen im niedergelassenen Bereich empfohlen (Katarakt?)."],
+    ["Laborkontrolle", "Jährliche Laborkontrollen inkl. HbA1c, TSH und Leberwerten über den Hausarzt empfohlen."],
+    ["Notfallpass", "Es wird empfohlen, den „Notfallpass für Muskelkranke“ über die DGM zu bestellen und stets bei sich zu tragen."],
+    ["Genetische Beratung", "Genetische Beratung im Hanusch-Krankenhaus bzw. am Institut für Medizinische Genetik der MUW."]
+  ];
+  ns.kontrolle = monate => ["Kontrolle", `Kontrolle in der neuromuskulären Ambulanz in ${monate} Monaten, bei Fragen jederzeit früher nach telefonischer Terminvereinbarung unter 01 40400 31240.`];
+
   /* chips: häufige Punkte als Knöpfe, je Klick eine Zeile „- …“ */
   ns.proc = chips => ({ type: "form", id: "proc", title: "Procedere", short: "Procedere", kind: "Beurteilung",
     fields: [{ id: "proc", type: "area", l: "Procedere", rows: 5, block: true, nolabelUi: true, chips, chipLines: true }] });
