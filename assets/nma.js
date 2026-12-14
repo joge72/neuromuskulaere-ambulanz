@@ -380,7 +380,7 @@
   function formBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    h += m.fields.filter(vis).map(f => {
+    const one = (f, noLab) => {
       const val = s.f[f.id] || "";
       if (f.type === "toggle") {
         const on = !!s.on[f.id];
@@ -401,13 +401,20 @@
       }
       if (f.type === "picks") {
         const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
-        return `<div class="ff"><label class="ff-l">${u.esc(f.l)}</label>
+        return `<div class="ff">${noLab ? "" : `<label class="ff-l">${u.esc(f.l)}</label>`}
           <div class="ff-chips">${f.o.map(([k, l]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}">${u.esc(l)}</button>`).join("")}</div>
           ${sel.map(([k, l]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
       }
       const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">unauffällig</button>` : "";
       const chips = f.chips || f.def ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(c)}" data-key="${m.id}|c|${f.id}|${u.esc(c)}" aria-pressed="${val.includes(c)}">${u.esc(c)}</button>`).join("")}</div>` : "";
-      return `<div class="ff">${f.nolabelUi ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
+      return `<div class="ff">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
+    };
+    // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)
+    h += m.fields.filter(vis).map(f => {
+      if (!f.collapsible) return one(f, false);
+      const open = !!s.on["open:" + f.id];
+      return `<div class="ff ff-coll"><button type="button" class="btn small${open ? " primary" : ""}" data-act="fopen" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|o|${f.id}" aria-pressed="${open}" aria-expanded="${open}">${open ? "✓ " : "+ "}${u.esc(f.l)}</button>
+        ${open ? `<div class="ff-in">${one(f, true)}</div>` : ""}</div>`;
     }).join("");
     return h;
   }
@@ -415,6 +422,7 @@
   function formText(m) {
     const s = ST[m.id], out = [];
     m.fields.filter(vis).forEach(f => {
+      if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
         const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim()).map(([k, l]) => `${l}: ${s.f[f.id + ":" + k].trim()}`);
         if (sub.length) out.push(`${f.tl || f.l}:\n${sub.join("\n")}`);
@@ -440,7 +448,7 @@
 
   function formCount(m) {
     const s = ST[m.id];
-    return m.fields.filter(vis).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
+    return m.fields.filter(vis).filter(f => !(f.collapsible && !s.on["open:" + f.id])).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
       ? f.o.some(([k]) => (s.f[f.id + ":" + k] || "").trim())
       : (f.type !== "toggle" || s.on[f.id]) && (s.f[f.id] || "").trim()).length;
   }
@@ -673,6 +681,7 @@
         case "medadd": (s.list[id] || (s.list[id] = [])).push({ name: "", sig: "", free: "" }); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "fopen": s.on["open:" + id] ? delete s.on["open:" + id] : (s.on["open:" + id] = true); break;
         case "fchip": {
           const f = m.fields.find(x => x.id === id);
           let cur = (s.f[id] || "").trim();

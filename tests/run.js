@@ -156,7 +156,10 @@ eq("Brief: leere Gruppen fehlen", exam.briefLines(alsSt.groups, { x: { affekt: {
 
 /* ALS: Anamnese-Modul */
 const anam = data.als.modules.find(m => m.id === "anam");
-eq("Anamnese nur Erstvorstellung", anam.visit, "erst");
+eq("Anamnese bei beiden Konsultationsarten", anam.visit, undefined);
+eq("Anamnese in der Verlaufskontrolle zuerst", data.als.order.verlauf[0], "anam");
+eq("Aufklappbare Abschnitte", anam.fields.filter(f => f.collapsible).map(f => f.id), ["vorerk", "fam", "sozial", "veg", "bef"]);
+eq("Immer sichtbar: Anamnese, DD, Medikamente", anam.fields.filter(f => !f.collapsible).map(f => f.id), ["anam", "dd", "med"]);
 eq("Vegetativum-Vorschläge", anam.fields.find(f => f.id === "veg").chips.join(","), "Orthostatische Dysregulation,Obstipation,Diarrhoe,Stuhlinkontinenz,Harninkontinenz,Einschlafstörung,Durchschlafstörung,Appetitminderung");
 eq("Vegetativum unauffällig", anam.fields.find(f => f.id === "veg").def, "Appetit, Verdauung, Miktion und Schlaf regelrecht");
 eq("Familienanamnese unauffällig", anam.fields.find(f => f.id === "fam").def, "Keine bekannten Fälle einer ALS, FTD oder anderweitiger Motoneuronerkrankungen. Kein H.a. andere neurologische Erkrankungen.");

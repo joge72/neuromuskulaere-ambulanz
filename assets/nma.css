@@ -233,6 +233,9 @@ table.grid tbody th{font-weight:400}
 .f-row .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .f-row .unit span{font-size:.75rem}
 
+.ff-coll{margin-bottom:10px}
+.ff-coll .ff-in .ff{margin-bottom:0}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose{display:none!important}
   .wrap{display:block}

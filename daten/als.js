@@ -277,22 +277,22 @@
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */
   const anam = {
-    type: "form", id: "anam", title: "Anamnese und vorliegende Befunde", short: "Anamnese", visit: "erst",
-    intro: "Freitext. Nur ausgefüllte Felder erscheinen im Brief.",
+    type: "form", id: "anam", title: "Anamnese und vorliegende Befunde", short: "Anamnese",
+    intro: "Freitext. Nur ausgefüllte Felder erscheinen im Brief. Weitere Abschnitte per Klick öffnen, bei Verlaufskontrollen einfach überspringen.",
     fields: [
       { id: "anam", type: "area", l: "Anamnese", rows: 6 },
       { id: "dd", type: "toggle", l: "Hinweise auf Differenzialdiagnosen", rows: 2, nolabel: true,
         def: "Keine Schmerzen, keine Sensibilitätsstörung, kein H.a. Umwelttoxine, keine rel. Medikamentenanamnese." },
-      { id: "vorerk", type: "area", l: "Frühere Erkrankungen", rows: 3 },
+      { id: "vorerk", type: "area", l: "Frühere Erkrankungen", rows: 3, collapsible: true },
       { id: "med", type: "meds", l: "Medikamente",
         sigs: ["1-0-0", "0-1-0", "0-0-1", "1-0-1", "1-1-1", "1-1-1-1", "½-0-0", "0-0-½", "½-0-½", "bei Bedarf", "1× wöchentlich", "Sonstiges"] },
-      { id: "fam", type: "area", l: "Familienanamnese", rows: 2,
+      { id: "fam", type: "area", l: "Familienanamnese", rows: 2, collapsible: true,
         def: "Keine bekannten Fälle einer ALS, FTD oder anderweitiger Motoneuronerkrankungen. Kein H.a. andere neurologische Erkrankungen." },
-      { id: "sozial", type: "area", l: "Sozialanamnese", rows: 2 },
-      { id: "veg", type: "area", l: "Vegetativum", rows: 2,
+      { id: "sozial", type: "area", l: "Sozialanamnese", rows: 2, collapsible: true },
+      { id: "veg", type: "area", l: "Vegetativum", rows: 2, collapsible: true,
         def: "Appetit, Verdauung, Miktion und Schlaf regelrecht",
         chips: ["Orthostatische Dysregulation", "Obstipation", "Diarrhoe", "Stuhlinkontinenz", "Harninkontinenz", "Einschlafstörung", "Durchschlafstörung", "Appetitminderung"] },
-      { id: "bef", type: "picks", l: "Vorliegende Befunde",
+      { id: "bef", type: "picks", l: "Vorliegende Befunde", collapsible: true,
         o: [["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["cmrt", "cMRT"], ["mrthws", "MRT HWS"], ["mrtlws", "MRT LWS"], ["liquor", "Liquor"], ["genetik", "Genetik"], ["sonst", "Sonstiges"]] }
     ]
   };
@@ -476,7 +476,7 @@
     id: "als", title: "ALS / Motoneuronerkrankung", calc, mrcSumItem: SUM,
     lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visitInfo: { erst: "Anamnese und vorliegende Befunde, Neurostatus, Ausgangswerte", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
-    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "zus", "proc", "text", "tools"], verlauf: ["status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"] },
+    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "zus", "proc", "text", "tools"], verlauf: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"] },
     modules: [anam, alsfrs, status, mrcsum, kings, mess, zus, proc, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);
