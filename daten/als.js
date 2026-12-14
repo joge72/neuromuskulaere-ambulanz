@@ -35,6 +35,7 @@
 
   /* Reine Rechenfunktionen, getrennt testbar (tests/run.js) */
   const calc = {
+    QUICK_IDS: peg => ["i1", "i2", "i3", "i4", peg ? "i5b" : "i5a", "i6", "i7", "i8", "i9", "i10", "i11", "i12"],
     /* Einzelwerte in der Reihenfolge 1–12 (5a oder 5b an Stelle 5) */
     items(i, peg) { return ["i1", "i2", "i3", "i4", peg ? "i5b" : "i5a", "i6", "i7", "i8", "i9", "i10", "i11", "i12"].map(k => i[k]); },
     /* „Letzter Score“: Gesamtwert (z. B. 44) oder 12 Einzelwerte (z. B. 3-2-3-4-4-4-4-4-4-4-4-4) */
@@ -129,6 +130,14 @@
       { id: "date", label: "Datum der Erhebung", type: "date" },
       { id: "onset", label: "Symptombeginn", type: "date", hint: "Tag unbekannt: 15. des Monats wählen" },
       { id: "peg", label: "PEG-Sonde", type: "choice", o: ["nein", "ja"], hint: "Bei „ja“ wird Frage 5b statt 5 erhoben" },
+      { id: "quick", label: "Schnelleingabe vom Bogen", type: "text", ph: "z. B. 443344444444", hint: "12 Werte der Reihe nach; füllt alle Fragen aus",
+        onInput(s, v) {
+          const d = String(v).replace(/[^0-9]/g, "");
+          if (d.length !== 12 || /[5-9]/.test(d)) return false;
+          calc.QUICK_IDS(s.f.peg === "ja").forEach((k, n) => { s.i[k] = +d[n]; });
+          s.exp = {}; s.f.quick = "";
+          return true;
+        } },
       { id: "prevScore", label: "Letzter Score", type: "text", ph: "44 oder 3-2-3-4-4-4-4-4-4-4-4-4", hint: "Gesamtwert oder die 12 Einzelwerte" },
       { id: "prevDate", label: "Datum", type: "date", hint: "des letzten Scores" }
     ],
@@ -428,7 +437,6 @@
 
   NMA.data.als = {
     id: "als", title: "ALS / Motoneuronerkrankung", calc, mrcSumItem: SUM,
-    lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visits: false,
     order: { alle: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"] },
     modules: [anam, alsfrs, status, mrcsum, kings, mess, zus, proc, check, snippets, links]

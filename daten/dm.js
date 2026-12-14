@@ -315,14 +315,12 @@
 
   NMA.data.dm1 = {
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
-    lead: "Anamnese, Neurostatus, Scores (MRC-Sum, MIRS), Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen, Zusammenfassung, Procedere und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visits: false,
     order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
     modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus(), NMA.ns.proc(), snippets(1), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
-    lead: "Anamnese, Neurostatus, Scores (MRC-Sum), Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen, Zusammenfassung, Procedere und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visits: false,
     order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "text", "tools"] },
     modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus(), NMA.ns.proc(), snippets(2), linksFor(2)]

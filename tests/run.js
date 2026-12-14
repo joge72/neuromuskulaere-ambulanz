@@ -260,6 +260,40 @@ eq("Kein ALSFRS-Vergleich bei leerer Skala", k4.rows.some(r => r.l === "Zum Verg
 eq("ALSFRS-R zeigt King's nicht mehr", alsMod.evaluate(st, u).rows.some(r => r.l.startsWith("King")), false);
 eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32", handL: "28" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg, links 28 kg.");
 
+/* Vorbrief: selbst erzeugten Brief zurücklesen */
+const VB = globalThis.NMA.vorbrief;
+const SIGS = globalThis.NMA.ns.SIGS;
+const alsTxt = alsMod.evaluate({ f: { date: "2026-09-10", peg: "nein", prevScore: "4-4-4-4-4-3-4-4-4-4-3-3", prevDate: "2026-06-15" }, i: { i1: 4, i2: 4, i3: 4, i4: 3, i5a: 4, i6: 3, i7: 4, i8: 4, i9: 4, i10: 4, i11: 3, i12: 3 } }, u).text;
+const sumTxt = data.als.modules.find(m => m.id === "mrcsum").evaluate({ f: { date: "2026-09-10", v1: "60", v1d: "2026-06-15" } }, u, { state: () => ({ g: gLow }), groups: () => alsSt.groups }).text;
+const letter = ["Anamnese: Zunehmende Schwäche.\nKeine Schmerzen.", "Frühere Erkrankungen: Arterielle Hypertonie", "Medikamente:\nRiluzol 50 mg 1-0-1\nBaclofen 10 mg 1-1-1\nVitamin D 20.000 IE alle 14 Tage",
+  "Familienanamnese: Leer.", "Sozialanamnese: Verheiratet, Lehrer", "Vegetativum: Obstipation", "Neurologischer Status:\nPatient ist wach.", "Scores:\n" + sumTxt + "\n" + alsTxt, "Procedere:\n- Kontrolle in 3 Monaten"].join("\n\n");
+const pv = VB.parse(letter, SIGS);
+eq("Vorbrief: neuester ALSFRS-R", { d: pv.alsfrs.date, t: pv.alsfrs.total, i: pv.alsfrs.items.join("-") }, { d: "2026-09-10", t: 44, i: "4-4-4-3-4-3-4-4-4-4-3-3" });
+eq("Vorbrief: MRC-Sum aktuell und Vorwert", pv.mrc, [{ v: 57, date: "2026-09-10" }, { v: 60, date: "2026-06-15" }]);
+eq("Vorbrief: Medikamente mit Signatur", pv.meds, [{ name: "Riluzol 50 mg", sig: "1-0-1" }, { name: "Baclofen 10 mg", sig: "1-1-1" }, { name: "Vitamin D 20.000 IE alle 14 Tage", sig: "" }]);
+eq("Vorbrief: Abschnitte", [pv.vorerk, pv.fam, pv.sozial], ["Arterielle Hypertonie", "Leer.", "Verheiratet, Lehrer"]);
+const pv2 = VB.parse(letter.replace(/\n/g, "\r\n"), SIGS);
+eq("Vorbrief: Windows-Zeilenumbrüche", [pv2.alsfrs.total, pv2.meds.length, pv2.sozial], [44, 3, "Verheiratet, Lehrer"]);
+const kis = "Frühere Erkrankungen: Diabetes mellitus Typ 2\nMedikamente: Riluzol 50 mg 1-0-1; Metformin 1000 mg 1-0-1\nFamilienanamnese: unauffällig";
+const pv3 = VB.parse(kis, SIGS);
+eq("Vorbrief: Abschnitte ohne Leerzeilen (KIS)", [pv3.vorerk, pv3.fam], ["Diabetes mellitus Typ 2", "unauffällig"]);
+eq("Vorbrief: Medikamente in einer Zeile mit Strichpunkt", pv3.meds.map(r => r.name + "|" + r.sig), ["Riluzol 50 mg|1-0-1", "Metformin 1000 mg|1-0-1"]);
+eq("Vorbrief: ALSFRS-R ohne Einzelwerte", VB.parse("ALSFRSR vom 03.11.2025: 44 Punkte.", SIGS).alsfrs, { date: "2025-11-03", total: 44, items: null });
+eq("Vorbrief: ALSFRS-R mit Bindestrich-Schreibweise", VB.parse("ALSFRS-R vom 3.11.2025: 40 Punkte", SIGS).alsfrs.date, "2025-11-03");
+eq("Vorbrief: unplausibler Wert ignoriert", VB.parse("ALSFRSR vom 03.11.2025: 52 Punkte", SIGS).alsfrs, null);
+eq("Vorbrief: leerer Text", VB.parse("", SIGS), { alsfrs: null, mrc: [], meds: [], vorerk: "", fam: "", sozial: "" });
+eq("Vorbrief: DM-Befunde mit Datum stören nicht", VB.sections("Befunde (14.12.2026): EKG: PR 180 ms\n\nSozialanamnese: Pensionist")["Sozialanamnese"], "Pensionist");
+
+/* ALSFRS-R-Schnelleingabe */
+const qf = alsMod.fields.find(f => f.id === "quick");
+const qs = { f: { peg: "nein", quick: "" }, i: {}, exp: { i3: true } };
+eq("Schnelleingabe unvollständig", qf.onInput(qs, "4433"), false);
+eq("Schnelleingabe übernimmt 12 Werte", [qf.onInput(qs, "4-4-3-3-4-4-4-4-4-4-4-2"), A.alsfrs(qs.i, false).total, qs.i.i12, qs.f.quick], [true, 44, 2, ""]);
+const qs2 = { f: { peg: "ja" }, i: {}, exp: {} };
+qf.onInput(qs2, "444444444444");
+eq("Schnelleingabe mit PEG füllt 5b", [qs2.i.i5b, qs2.i.i5a], [4, undefined]);
+eq("Schnelleingabe lehnt Werte über 4 ab", qf.onInput({ f: {}, i: {}, exp: {} }, "444444444445"), false);
+
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
   const ids = data[k].modules.map(m => m.id);

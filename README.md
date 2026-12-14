@@ -37,6 +37,13 @@ Neue Skalen, Checklistenpunkte oder Textbausteine werden in der passenden Datei 
 
 Die Seite läuft über GitHub Pages (Settings → Pages → Branch `main`, Ordner `/`).
 
+## Bedienung
+
+- **Vorbrief einfügen** (oben auf den Krankheitsseiten): Den letzten Arztbrief einfügen; übernommen werden letzter ALSFRS-R- und MRC-Sum-Wert mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben.
+- **ALSFRS-R-Schnelleingabe**: die 12 Werte vom Bogen in ein Feld tippen (z. B. `443344444444`); beantwortete Fragen werden einzeilig angezeigt und lassen sich per Klick ändern.
+- Der Brieftext ist schreibgeschützt; nachbearbeitet wird im Arztbrief.
+- Vor dem Schließen oder Neuladen mit Eingaben fragt die Seite nach.
+
 ## Datenschutz
 
 Eingaben werden weder gespeichert noch an einen Server geschickt. Beide Tools starten bei jedem Aufruf leer, auch beim Zurückspringen im Browser.

@@ -187,11 +187,77 @@
 
   NMA.exam = { mrcSum, mrcSumOf, gridText, examItemText, briefGrid, briefItem, briefLines, REFLEX, MRC };
 
+  /* ---------- Vorbrief: einen früheren Brief dieser Seiten zurücklesen ----------
+   * Liest das feste Ausgabeformat der Seiten: „ALSFRSR vom …“, „MRC-Sum am …“, Medikamentenliste,
+   * frühere Erkrankungen, Familien- und Sozialanamnese. Es wird nichts gespeichert. */
+  const VB_LABELS = ["Anamnese", "Frühere Erkrankungen", "Medikamente", "Familienanamnese", "Sozialanamnese", "Vegetativum", "Vorliegende Befunde",
+    "Neurologischer Status", "Scores", "Messwerte", "Befunde", "Zusammenfassung", "Procedere"];
+  const isoOf = (d, m, y) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+  function vbSections(t) {
+    const hits = [];
+    VB_LABELS.forEach(l => {
+      const re = new RegExp("(^|\\n)[ \\t]*" + l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:[ \\t]*\\([^)\\n]*\\))?[ \\t]*:", "g");
+      let m;
+      while ((m = re.exec(t))) hits.push({ l, start: m.index + m[1].length, end: m.index + m[0].length });
+    });
+    hits.sort((a, b) => a.start - b.start);
+    const out = {};
+    hits.forEach((h, i) => {
+      const next = i + 1 < hits.length ? hits[i + 1].start : t.length;
+      let body = t.slice(h.end, next);
+      const blank = body.search(/\n[ \t]*\n/);          // Abschnitt endet an der nächsten Leerzeile
+      if (blank >= 0) body = body.slice(0, blank);
+      if (!(h.l in out)) out[h.l] = body.trim();
+    });
+    return out;
+  }
+
+  function parseVorbrief(text, sigs) {
+    const t = String(text || "").replace(/\r\n?/g, "\n");
+    const out = { alsfrs: null, mrc: [], meds: [], vorerk: "", fam: "", sozial: "" };
+    let m;
+    // ALSFRS-R: die neueste Zeile („ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-…)“)
+    const reA = /ALSFRS-?R\s*vom\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*:\s*(\d{1,2})\s*Punkte(?:\s*\(\s*([0-4](?:\s*-\s*[0-4]){11})\s*\))?/gi;
+    while ((m = reA.exec(t))) {
+      const date = isoOf(m[1], m[2], m[3]), total = +m[4];
+      if (total > 48) continue;
+      const items = m[5] ? m[5].split("-").map(x => +x.trim()) : null;
+      if (!out.alsfrs || date > out.alsfrs.date) out.alsfrs = { date, total, items };
+    }
+    // MRC-Sum: aktueller Wert und Vorwerte, neueste zuerst
+    const seen = {};
+    const add = (v, d, mo, y) => { const date = isoOf(d, mo, y); if (!seen[date] && +v <= 60) { seen[date] = true; out.mrc.push({ v: +v, date }); } };
+    const reM = /MRC-Sum(?:menscore)?\s*(?:am|vom)\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*:\s*(\d{1,2})\s*\/\s*60/gi;
+    while ((m = reM.exec(t))) add(m[4], m[1], m[2], m[3]);
+    const reV = /(\d{1,2})\s*\/\s*60\s*(?:am|vom)\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/gi;
+    while ((m = reV.exec(t))) add(m[1], m[2], m[3], m[4]);
+    out.mrc.sort((a, b) => b.date.localeCompare(a.date));
+    // Abschnitte
+    const sec = vbSections(t);
+    out.vorerk = sec["Frühere Erkrankungen"] || "";
+    out.fam = sec["Familienanamnese"] || "";
+    out.sozial = sec["Sozialanamnese"] || "";
+    // Medikamente: je Zeile „Name Dosis Signatur“
+    if (sec["Medikamente"]) {
+      let lines = sec["Medikamente"].split("\n").map(x => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+      if (lines.length === 1 && lines[0].includes(";")) lines = lines[0].split(";").map(x => x.trim()).filter(Boolean);
+      const known = (sigs || []).filter(x => x !== "Sonstiges").slice().sort((a, b) => b.length - a.length);
+      out.meds = lines.map(line => {
+        const sig = known.find(k => line === k || line.endsWith(" " + k));
+        return sig ? { name: line.slice(0, line.length - sig.length).trim(), sig } : { name: line, sig: "" };
+      }).filter(r => r.name);
+    }
+    return out;
+  }
+  NMA.vorbrief = { parse: parseVorbrief, sections: vbSections };
+
   if (typeof document === "undefined") return; // Node (Tests): nur Hilfsfunktionen
 
   /* ---------- Zustand ---------- */
   let DEF = null, ST = {}, INC = {}, appendOpen = false, VISIT = null;
-  const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {}, list: {} });
+  const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {}, list: {}, exp: {}, note: {} });
+  let DIRTY = false, COMPACT = false;   // DIRTY: es gibt Eingaben (Nachfrage vor dem Verlassen der Seite)
   const mod = id => DEF.modules.find(m => m.id === id);
   const vis = x => !x.visit || !VISIT || x.visit === VISIT;
   /* sichtbare Module, ggf. je Konsultationsart in eigener Reihenfolge (def.order) */
@@ -227,6 +293,12 @@
   function itemHTML(m, it) {
     const s = ST[m.id], v = s.i[it.id];
     const has = v !== undefined;
+    if (has && !s.exp[it.id]) {
+      // beantwortet: eine Zeile mit der gewählten Antwort, Klick klappt die Auswahl wieder auf
+      const lab = (it.options.find(o => o[0] === v) || [, ""])[1];
+      return `<div class="item done folded"><button type="button" class="item-head item-fold" data-act="iexp" data-m="${m.id}" data-i="${it.id}" data-key="${m.id}|exp|${it.id}" aria-expanded="false" title="Antwort ändern">
+        <span>${u.esc(it.label)}</span><span class="fold-txt">${u.esc(lab)}</span><span class="val">${v}</span></button></div>`;
+    }
     return `<div class="item${has ? " done" : ""}">
       <div class="item-head"><span>${u.esc(it.label)}</span><span class="val">${has ? v : "–"}</span></div>
       <div class="opts" role="group" aria-label="${u.esc(it.label)}">${it.options.map(([val, lab]) =>
@@ -336,16 +408,18 @@
       <span class="ex-o">
         <button type="button" class="chip nrm" data-act="ex" data-m="${m.id}" data-i="${it.id}" data-v="n" data-key="${key}|n" aria-pressed="${sel.includes("n")}">${u.esc(it.nl || "unauffällig")}</button>
         ${it.o.map(([v, lab]) => `<button type="button" class="chip" data-act="ex" data-m="${m.id}" data-i="${it.id}" data-v="${u.esc(v)}" data-key="${key}|${u.esc(v)}" aria-pressed="${sel.includes(v)}">${u.esc(lab)}</button>`).join("")}
+        ${COMPACT && sel.length && !x.note && !s.note[it.id] ? `<button type="button" class="note-btn" data-act="exnote" data-m="${m.id}" data-i="${it.id}" data-key="${key}|nb" title="Ergänzung hinzufügen" aria-label="${u.esc(it.l)}: Ergänzung hinzufügen">✎</button>` : ""}
         ${it.side && abn.length ? `<span class="seg sm" role="group" aria-label="Seite">${SIDES.map(sd => `<button type="button" data-act="exside" data-m="${m.id}" data-i="${it.id}" data-v="${sd}" data-key="${key}|s|${sd}" aria-pressed="${x.side === sd}">${sd}</button>`).join("")}</span>` : ""}
       </span>
-      ${abn.length || (m.style === "brief" && sel.length) ? `<input type="text" class="ex-note" data-m="${m.id}" data-xi="${it.id}" data-key="${key}|note" value="${u.esc(x.note || "")}" placeholder="Ergänzung (optional)" aria-label="${u.esc(it.l)}: Ergänzung">` : ""}
+      ${(abn.length || (m.style === "brief" && sel.length)) && (!COMPACT || x.note || s.note[it.id]) ? `<input type="text" class="ex-note" data-m="${m.id}" data-xi="${it.id}" data-key="${key}|note" value="${u.esc(x.note || "")}" placeholder="Ergänzung (optional)" aria-label="${u.esc(it.l)}: Ergänzung">` : ""}
     </div>`;
   }
 
   function examBody(m) {
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    h += `<div class="m-tools"><button type="button" class="btn small" data-act="exnorm" data-m="${m.id}">Nicht erhobene Punkte unauffällig</button><button type="button" class="btn small" data-act="exclear" data-m="${m.id}">Status leeren</button></div>`;
-    h += examGroups(m).map(g => `<div class="ex-group"><h3>${u.esc(g.title)}</h3>${g.items.map(it => examItemHTML(m, it)).join("")}</div>`).join("");
+    h += `<div class="m-tools"><button type="button" class="btn small" data-act="exnorm" data-m="${m.id}">Nicht erhobene Punkte unauffällig</button><button type="button" class="btn small" data-act="exclear" data-m="${m.id}">Status leeren</button>
+      <button type="button" class="btn small" data-act="excompact" data-m="${m.id}" aria-pressed="${COMPACT}">${COMPACT ? "✓ " : ""}Kompaktansicht</button></div>`;
+    h += `<div class="${COMPACT ? "ex-compact" : ""}">` + examGroups(m).map(g => `<div class="ex-group"><h3>${u.esc(g.title)}</h3>${g.items.map(it => examItemHTML(m, it)).join("")}</div>`).join("") + `</div>`;
     return h;
   }
 
@@ -473,7 +547,10 @@
     el.innerHTML = moduleHTML(mod(id));
     if (active) {
       const t = el.querySelector(`[data-key="${CSS.escape(active)}"]`);
-      if (t) t.focus({ preventScroll: true });
+      if (t) {
+        t.focus({ preventScroll: true });
+        try { if (typeof t.value === "string" && t.setSelectionRange) t.setSelectionRange(t.value.length, t.value.length); } catch (e) { }
+      }
     }
   }
 
@@ -581,8 +658,14 @@
     const header = `
       <header class="top"><div class="top-in pad">
         <div><div class="crumbs">${crumbs}</div><h1>${u.esc(def.title)}</h1>${def.lead ? `<p>${def.lead}</p>` : ""}</div>
-        <div class="top-actions">${VISIT && VISIT !== "alle" ? visitSwitch() : ""}${VISIT ? `<button class="btn" type="button" data-act="print">Drucken</button><button class="btn" type="button" data-act="reset">Alles leeren</button>` : ""}</div>
-      </div></header>`;
+        <div class="top-actions">${VISIT && VISIT !== "alle" ? visitSwitch() : ""}${VISIT && def.modules.some(m => m.id === "anam") ? `<button class="btn" type="button" data-act="vbopen" aria-expanded="false">Vorbrief einfügen</button>` : ""}${VISIT ? `<button class="btn" type="button" data-act="print">Drucken</button><button class="btn" type="button" data-act="reset">Alles leeren</button>` : ""}</div>
+      </div></header>
+      <div class="vb pad" id="vbPanel" hidden><div class="vb-in">
+        <label for="vbText"><b>Vorbrief einfügen</b> <span class="hint">Den letzten Arztbrief (oder Teile davon) hier einfügen. Übernommen werden: letzter ALSFRS-R- und MRC-Sum-Wert mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben. Der eingefügte Text wird nicht gespeichert.</span></label>
+        <textarea id="vbText" rows="6" spellcheck="false"></textarea>
+        <div class="vb-act"><button type="button" class="btn primary" data-act="vbapply">Übernehmen</button><button type="button" class="btn" data-act="vbclose">Abbrechen</button></div>
+      </div></div>
+      <div class="vb-note pad" id="vbNote" hidden></div>`;
     if (!VISIT) {
       const sum = k => { const prev = VISIT; VISIT = k; const t = MODS().filter(m => m.type !== "links").map(m => m.short || m.title).join(" · "); VISIT = prev; return t; };
       document.body.innerHTML = header + `
@@ -603,15 +686,53 @@
             <div class="out-head"><b>Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>
             <div class="out-inc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}"${INC[m.id] === false ? "" : " checked"}>${u.esc(m.short || m.title)}</label>`).join("")}
               ${mods.some(m => m.type === "checklist") ? `<label><input type="checkbox" id="appendOpen"${appendOpen ? " checked" : ""}>offene Punkte anhängen</label>` : ""}</div>
-            <textarea id="outText" aria-label="Text für den Arztbrief" spellcheck="false"></textarea>
-            <div class="out-foot">Wird bei jeder Eingabe neu erstellt. Erst kopieren, dann im Brief nachbearbeiten.</div>
+            <textarea id="outText" aria-label="Text für den Arztbrief" spellcheck="false" readonly></textarea>
+            <div class="out-foot">Wird bei jeder Eingabe neu erstellt und ist hier schreibgeschützt. Nachbearbeiten bitte erst im Arztbrief.</div>
           </div>
           <div class="open-box" id="openBox" hidden></div>
         </aside>
-        <footer class="note">${def.footer || ""} Dokumentationshilfe, kein Medizinprodukt und kein Diagnoseinstrument. Eingaben werden weder gespeichert noch übertragen: Beim Neuladen oder Schließen der Seite ist alles leer.</footer>
+        <footer class="note">${def.footer || ""} Dokumentationshilfe, kein Medizinprodukt und kein Diagnoseinstrument. Eingaben werden weder gespeichert noch übertragen: Beim Neuladen oder Schließen der Seite ist alles leer; die Seite fragt vorher nach.</footer>
       </div>`;
     mods.forEach(m => renderModule(m.id));
     renderOutput();
+  }
+
+  function applyVorbrief(text) {
+    const p = parseVorbrief(text, (NMA.ns && NMA.ns.SIGS) || []);
+    const done = [], skipped = [];
+    if (p.alsfrs && mod("alsfrs") && vis(mod("alsfrs"))) {
+      const s = ST.alsfrs;
+      if (!(s.f.prevScore || "").trim()) {
+        s.f.prevScore = p.alsfrs.items ? p.alsfrs.items.join("-") : String(p.alsfrs.total);
+        s.f.prevDate = p.alsfrs.date;
+        done.push(`letzter ALSFRS-R: ${p.alsfrs.total} Punkte vom ${u.fmtD(p.alsfrs.date)}`);
+      } else skipped.push("ALSFRS-R (letzter Score schon eingetragen)");
+    }
+    if (p.mrc.length && mod("mrcsum")) {
+      const s = ST.mrcsum;
+      if (!(s.f.v1 || "").trim()) {
+        s.f.v1 = String(p.mrc[0].v); s.f.v1d = p.mrc[0].date;
+        if (p.mrc[1]) { s.f.v2 = String(p.mrc[1].v); s.f.v2d = p.mrc[1].date; }
+        done.push("MRC-Sum-Vorwerte: " + p.mrc.slice(0, 2).map(x => `${x.v}/60 vom ${u.fmtD(x.date)}`).join(", "));
+      } else skipped.push("MRC-Sum (Vorwerte schon eingetragen)");
+    }
+    if (mod("anam")) {
+      const s = ST.anam;
+      if (p.meds.length) {
+        const list = s.list.med || (s.list.med = []);
+        const have = new Set(list.map(r => r.name.trim().toLowerCase()));
+        const neu = p.meds.filter(r => !have.has(r.name.toLowerCase()));
+        neu.forEach(r => list.push({ name: r.name, sig: r.sig, free: "" }));
+        if (neu.length) done.push(`${neu.length} Medikament${neu.length > 1 ? "e" : ""}`);
+        else skipped.push("Medikamente (schon vorhanden)");
+      }
+      [["vorerk", "Frühere Erkrankungen"], ["fam", "Familienanamnese"], ["sozial", "Sozialanamnese"]].forEach(([k, l]) => {
+        if (!p[k]) return;
+        if (!(s.f[k] || "").trim()) { s.f[k] = p[k]; s.on["open:" + k] = true; done.push(l); }
+        else skipped.push(`${l} (schon ausgefüllt)`);
+      });
+    }
+    return { done, skipped };
   }
 
   function toggleIn(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); return arr; }
@@ -633,7 +754,29 @@
       if (act === "visit") { VISIT = b.dataset.v; renderShell(); window.scrollTo(0, 0); return; }
       if (act === "copy") { copyOut(b); return; }
       if (act === "print") { window.print(); return; }
-      if (act === "reset") { if (confirm("Alle Eingaben auf dieser Seite löschen?")) location.reload(); return; }
+      if (act === "reset") { if (confirm("Alle Eingaben auf dieser Seite löschen?")) { DIRTY = false; location.reload(); } return; }
+      if (act === "vbopen" || act === "vbclose") {
+        const panel = document.getElementById("vbPanel"), open = act === "vbopen" && panel.hidden;
+        panel.hidden = !open;
+        document.querySelectorAll('[data-act="vbopen"]').forEach(x => x.setAttribute("aria-expanded", String(open)));
+        if (open) { document.getElementById("vbNote").hidden = true; document.getElementById("vbText").focus(); }
+        return;
+      }
+      if (act === "vbapply") {
+        const ta = document.getElementById("vbText"), r = applyVorbrief(ta.value);
+        ta.value = "";
+        document.getElementById("vbPanel").hidden = true;
+        document.querySelectorAll('[data-act="vbopen"]').forEach(x => x.setAttribute("aria-expanded", "false"));
+        const note = document.getElementById("vbNote");
+        const head = r.done.length ? "<b>Übernommen:</b> " + u.esc(r.done.join(" · "))
+          : r.skipped.length ? "<b>Nichts Neues übernommen.</b>" : "<b>Nichts gefunden.</b> Erkannt werden Briefe im Format dieser Seite.";
+        note.innerHTML = `<div class="vb-note-in${r.done.length ? "" : " warn"}"><span>${head}${r.skipped.length ? `<br><span class="hint">Nicht überschrieben: ${u.esc(r.skipped.join(", "))}</span>` : ""}</span><button type="button" class="btn small" data-act="vbnote">OK</button></div>`;
+        note.hidden = false;
+        if (r.done.length) DIRTY = true;
+        MODS().forEach(x => renderModule(x.id)); renderOutput();
+        return;
+      }
+      if (act === "vbnote") { document.getElementById("vbNote").hidden = true; return; }
       const m = b.dataset.m ? mod(b.dataset.m) : null, s = m ? ST[m.id] : null;
       if (!m) return;
       const id = b.dataset.i;
@@ -641,11 +784,14 @@
         case "opt": {
           const v = +b.dataset.v;
           if (s.i[id] === v) delete s.i[id]; else s.i[id] = v;
+          delete s.exp[id];   // nach der Antwort wieder einzeilig
           break;
         }
+        case "iexp": s.exp[id] = !s.exp[id]; break;
         case "seg": s.f[b.dataset.f] = s.f[b.dataset.f] === b.dataset.v ? "" : b.dataset.v; break;
         case "max":
           m.groups.filter(vis).forEach(g => g.items.forEach(it => { if (vis(it) && (!it.show || it.show(s)) && s.i[it.id] === undefined) s.i[it.id] = Math.max(...it.options.map(o => o[0])); }));
+          s.exp = {};
           break;
         case "clear": s.i = {}; break;
         case "chk": s.c[id] ? delete s.c[id] : (s.c[id] = true, delete s.na[id]); break;
@@ -672,7 +818,9 @@
             else if (!it.sumOf && !s.x[it.id]) s.x[it.id] = { sel: ["n"], side: "", note: "" };
           }));
           break;
-        case "exclear": s.x = {}; s.g = {}; break;
+        case "exclear": s.x = {}; s.g = {}; s.note = {}; break;
+        case "excompact": COMPACT = !COMPACT; break;
+        case "exnote": s.note[id] = true; break;
         case "ftog": {
           const f = m.fields.find(x => x.id === id);
           if (s.on[id]) delete s.on[id];
@@ -702,8 +850,10 @@
         }
         default: return;
       }
+      if (!["iexp", "mopen", "fopen", "excompact", "exnote"].includes(act)) DIRTY = true;
       renderModule(m.id); refreshDeps(m.id); renderOutput();
       if (act === "medadd") { const ins = document.querySelectorAll(`[data-med="${id}"][data-mf="name"]`); if (ins.length) ins[ins.length - 1].focus(); }
+      if (act === "exnote") { const inp = document.querySelector(`[data-m="${m.id}"][data-xi="${id}"]`); if (inp) inp.focus(); }
     });
     document.addEventListener("input", e => {
       const t = e.target, m = t.dataset.m ? mod(t.dataset.m) : null;
@@ -711,7 +861,13 @@
       if (t.id === "appendOpen") { appendOpen = t.checked; renderOutput(); return; }
       if (!m) return;
       const s = ST[m.id];
-      if (t.dataset.f) { s.f[t.dataset.f] = t.value; refreshResult(m.id); refreshDeps(m.id); }
+      DIRTY = true;
+      if (t.dataset.f) {
+        s.f[t.dataset.f] = t.value;
+        const f = m.fields && m.fields.find(x => x.id === t.dataset.f);
+        if (f && f.onInput && f.onInput(s, t.value, u)) renderModule(m.id); else refreshResult(m.id);
+        refreshDeps(m.id);
+      }
       if (t.dataset.ci) s.v[t.dataset.ci] = t.value;
       if (t.dataset.si) s.txt[t.dataset.si] = t.value;
       if (t.dataset.xi && s.x[t.dataset.xi]) s.x[t.dataset.xi].note = t.value;
@@ -724,8 +880,10 @@
     });
     // Beim Zurückspringen aus dem Browser-Cache nicht den alten Stand zeigen
     window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+    // Vor dem Schließen oder Neuladen nachfragen, wenn es Eingaben gibt (es wird nichts gespeichert)
+    window.addEventListener("beforeunload", e => { if (DIRTY) { e.preventDefault(); e.returnValue = ""; } });
   }
 
   /* für Tests im Browser */
-  NMA._debug = { state: () => ST, visit: () => VISIT };
+  NMA._debug = { state: () => ST, visit: () => VISIT, dirty: () => DIRTY };
 })(typeof window !== "undefined" ? window : globalThis);
