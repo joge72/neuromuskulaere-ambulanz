@@ -179,10 +179,11 @@ eq("Befund leer", exam.examItemText(ptosis, { x: {}, g: {} }), null);
 /* Konsultationsart */
 for (const k of ["als", "dm1", "dm2"]) {
   const d = data[k];
-  if (k !== "als") eq(k + " Erst-Checkliste nur Erst", d.modules.find(m => m.id === "checkErst").visit, "erst");
-  if (k !== "als") eq(k + " Verlaufs-Checkliste nur Verlauf", d.modules.find(m => m.id === "check").visit, "verlauf");
+  if (k !== "als") eq(k + " Erst-Checkliste optional", d.modules.find(m => m.id === "checkErst").optional, true);
+  eq(k + " Verlaufs-Checkliste optional", d.modules.find(m => m.id === "check").optional, true);
+  eq(k + " ohne Konsultationsart", d.visits, false);
   eq(k + " Neurostatus bei beiden", !!d.modules.find(m => m.id === "status") && !d.modules.find(m => m.id === "status").visit, true);
-  for (const v of k === "als" ? ["alle"] : ["erst", "verlauf"]) {
+  for (const v of ["alle"]) {
     const ids = d.modules.map(m => m.id);
     eq(k + " Reihenfolge " + v + " kennt alle Module", d.order[v].every(id => ids.includes(id)), true);
   }

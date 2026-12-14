@@ -13,8 +13,8 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
 | `dm-ndm-register.html` | Registeraufnahme DM/NDM mit MRC-Kraftgraden, Procedere, Arztbrief-Text und Registerliste |
 | `als.html` | ALS: ein Werkzeug für jede Konsultation, Abschnitte nach Bedarf; Neurostatus; ALSFRS-R mit ΔFS, Verlauf, King's- und MiToS-Stadium; Gewicht und Atemfunktion; Checklisten; Textbausteine |
-| `dm1.html` | DM1: Erstvorstellung oder Jahreskontrolle; Neurostatus; MIRS, Epworth, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
-| `dm2.html` | DM2: Erstvorstellung oder Jahreskontrolle; Neurostatus; Epworth, Schmerz, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
+| `dm1.html` | DM1: ein Werkzeug für jede Konsultation, Checklisten nach Bedarf; Neurostatus; MIRS, Epworth, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
+| `dm2.html` | DM2: ein Werkzeug für jede Konsultation, Checklisten nach Bedarf; Neurostatus; Epworth, Schmerz, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
 
 ## Aufbau
 
@@ -29,7 +29,7 @@ daten/dm.js         Inhalte DM1 und DM2
 tests/run.js        Prüfung der Rechenregeln: node tests/run.js
 ```
 
-Jede Krankheitsseite fragt zuerst nach der Konsultationsart (Erstvorstellung oder Verlaufskontrolle). Inhalte, die nur zu einer Art gehören, tragen `visit: "erst"` bzw. `visit: "verlauf"`; ohne Angabe erscheinen sie bei beiden.
+Jede Krankheitsseite ist ein einziges Werkzeug für alle Konsultationen. Abschnitte, die nicht immer gebraucht werden, öffnet man per Klick (Module mit `optional: true`, Anamnese-Felder mit `collapsible: true`). Das Gerüst kann weiterhin nach Konsultationsart trennen (`visit: "erst"`/`"verlauf"`), genutzt wird das derzeit nicht.
 
 Neue Skalen, Checklistenpunkte oder Textbausteine werden in der passenden Datei unter `daten/` ergänzt. Eine neue Krankheitsseite braucht eine Datei unter `daten/` und eine kurze HTML-Datei wie `als.html`.
 

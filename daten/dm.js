@@ -25,7 +25,7 @@
   function messModule(type) {
     const fields = [
       { id: "date", label: "Datum", type: "date" },
-      type === 1 ? { id: "ctg", label: "CTG-Repeats (DMPK)", type: "num", hint: "laut Befund, falls bekannt", visit: "erst" } : null,
+      type === 1 ? { id: "ctg", label: "CTG-Repeats (DMPK)", type: "num", hint: "laut Befund, falls bekannt" } : null,
       { id: "ess", label: "Epworth Sleepiness Scale", type: "num", unit: "/24", hint: "Summenwert aus dem Fragebogen" },
       type === 2 ? { id: "nrs", label: "Muskelschmerz (NRS)", type: "num", unit: "/10" } : null,
       { id: "pr", label: "EKG: PR-Intervall", type: "num", unit: "ms" },
@@ -45,7 +45,7 @@
         const rows = [], parts = [];
         let flags = [];
         const ctg = v("ctg"), ess = v("ess"), nrs = v("nrs"), pr = v("pr"), qrs = v("qrs"), qtc = v("qtc"), fvc = v("fvc"), fvcL = v("fvcL"), ck = v("ck");
-        if (ctg !== null && s.visit !== "verlauf") parts.push(`DMPK-CTG-Expansion ca. ${u.fmt(ctg, 0)} Repeats`);
+        if (ctg !== null) parts.push(`DMPK-CTG-Expansion ca. ${u.fmt(ctg, 0)} Repeats`);
         if (ess !== null) {
           const c = calc.essClass(ess);
           if (c) { rows.push({ l: "Epworth", v: `<b>${u.fmt(ess, 0)}</b>/24`, n: c + " (0–10 normal, 11–12 leicht, 13–15 mäßig, 16–24 ausgeprägt)" }); parts.push(`Epworth Sleepiness Scale ${u.fmt(ess, 0)}/24 (${c})`); }
@@ -159,7 +159,7 @@
     ];
     G.forEach(g => { g.items = g.items.filter(Boolean); });
     return {
-      type: "checklist", id: "check", title: "Jahreskontrolle", short: "Checkliste", visit: "verlauf",
+      type: "checklist", id: "check", title: "Checkliste Jahreskontrolle", short: "Jahreskontrolle", optional: true,
       source: dm1 ? "In Anlehnung an die Consensus-based Care Recommendations für DM1 (Ashizawa et al., Neurol Clin Pract 2018)." : "In Anlehnung an die Consensus-based Care Recommendations für DM2 (Schoser et al., Neurol Clin Pract 2019).",
       intro: "Abhaken, was besprochen oder veranlasst wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
       groups: G
@@ -243,7 +243,7 @@
     ];
     G.forEach(g => { g.items = g.items.filter(Boolean); });
     return {
-      type: "checklist", id: "checkErst", title: "Erstvorstellung", short: "Checkliste", visit: "erst",
+      type: "checklist", id: "checkErst", title: "Checkliste Erstvorstellung", short: "Erstvorstellung", optional: true,
       intro: "Abhaken, was erhoben, veranlasst oder besprochen wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
       groups: G
     };
@@ -254,9 +254,9 @@
     const dm1 = type === 1;
     const items = [
       dm1
-        ? { id: "dx", title: "Diagnose", visit: "erst", text: "Myotone Dystrophie Typ 1 (Curschmann-Steinert), genetisch gesichert (DMPK-CTG-Repeat-Expansion, ca. [__] Repeats), [klassische/milde/juvenile] Verlaufsform." }
-        : { id: "dx", title: "Diagnose", visit: "erst", text: "Myotone Dystrophie Typ 2 (proximale myotone Myopathie, PROMM), genetisch gesichert (CCTG-Repeat-Expansion im CNBP-Gen)." },
-      { id: "aufklaerung", title: "Aufklärung Multisystemerkrankung", visit: "erst", text: `Wir haben die Diagnose ausführlich besprochen. Die myotone Dystrophie Typ ${type} ist eine Multisystemerkrankung, die neben der Muskulatur auch Herz, Atmung, Augen, Hormonsystem und Magen-Darm-Trakt betreffen kann. Daher sind jährliche Kontrollen in unserer Ambulanz sowie kardiologische, augenärztliche und pulmologische Kontrollen wichtig.` },
+        ? { id: "dx", title: "Diagnose", text: "Myotone Dystrophie Typ 1 (Curschmann-Steinert), genetisch gesichert (DMPK-CTG-Repeat-Expansion, ca. [__] Repeats), [klassische/milde/juvenile] Verlaufsform." }
+        : { id: "dx", title: "Diagnose", text: "Myotone Dystrophie Typ 2 (proximale myotone Myopathie, PROMM), genetisch gesichert (CCTG-Repeat-Expansion im CNBP-Gen)." },
+      { id: "aufklaerung", title: "Aufklärung Multisystemerkrankung", text: `Wir haben die Diagnose ausführlich besprochen. Die myotone Dystrophie Typ ${type} ist eine Multisystemerkrankung, die neben der Muskulatur auch Herz, Atmung, Augen, Hormonsystem und Magen-Darm-Trakt betreffen kann. Daher sind jährliche Kontrollen in unserer Ambulanz sowie kardiologische, augenärztliche und pulmologische Kontrollen wichtig.` },
       { id: "narkose", title: "Narkosehinweis", text: `Bei myotoner Dystrophie Typ ${type} besteht ein erhöhtes Narkoserisiko, insbesondere eine erhöhte Empfindlichkeit gegenüber Sedativa, Opioiden und Muskelrelaxantien sowie ein Risiko für verlängerte Hypoventilation und Aspiration. Vor elektiven Eingriffen anästhesiologische Vorstellung und postoperativ verlängerte Überwachung empfohlen.` },
       { id: "notfallpass", title: "Notfallpass", text: "Es wird empfohlen, den „Notfallpass für Muskelkranke“ über die DGM zu bestellen und stets bei sich zu tragen." },
       { id: "proc", title: "Procedere Jahreskontrollen", text: "Vorstellung an der Universitätsklinik für Kardiologie bzw. jährliche kardiologische Kontrollen empfohlen (Herzrhythmusstörung? Kardiomyopathie?), Zuweisung ausgehändigt.\nVorstellung an der Universitätsklinik für Augenheilkunde bzw. Kontrolle im niedergelassenen augenärztlichen Bereich (Katarakt?), Zuweisung ausgehändigt.\nJährliche Kontrollen beim niedergelassenen Facharzt für Pulmologie (OSAS? Respiratorische Insuffizienz? Lungenfunktionstest h.e.)." },
@@ -276,25 +276,24 @@
     type: "links", id: "tools", title: "Weitere Werkzeuge", short: "Werkzeuge",
     items: [
       { href: "dm-ndm-register.html", title: "DM/NDM-Registeraufnahme", desc: "Ausführliches Aufnahmeformular mit MRC-Kraftgraden und Registerliste" },
-      { href: "dm1.html", title: "Myotone Dystrophie Typ 1", desc: "Erstvorstellung und Jahreskontrolle DM1" },
-      { href: "dm2.html", title: "Myotone Dystrophie Typ 2", desc: "Erstvorstellung und Jahreskontrolle DM2" }
+      { href: "dm1.html", title: "Myotone Dystrophie Typ 1", desc: "Neurostatus, MIRS, Messwerte, Checklisten DM1" },
+      { href: "dm2.html", title: "Myotone Dystrophie Typ 2", desc: "Neurostatus, Messwerte, Checklisten DM2" }
     ]
   };
   const linksFor = type => ({ ...links, items: links.items.filter(l => l.href !== `dm${type}.html`) });
 
-  const VISIT_INFO = { erst: "Genetik und Familienanamnese, ausführlicher Neurostatus, Basisdiagnostik der Organbeteiligung, Aufklärung", verlauf: "Jahreskontrolle: Neurostatus, Messwerte, Kontrollpunkte nach Organsystemen" };
   NMA.data.dm1 = {
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
     lead: "Neurostatus, MIRS, Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    visitInfo: VISIT_INFO,
-    order: { erst: ["checkErst", "status", "mirs", "mess", "text", "tools"], verlauf: ["status", "mirs", "mess", "check", "text", "tools"] },
+    visits: false,
+    order: { alle: ["status", "mirs", "mess", "checkErst", "check", "text", "tools"] },
     modules: [status(1), mirs, messModule(1), checkErst(1), checklist(1), snippets(1), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
     lead: "Neurostatus, Messwerte mit EKG-Hinweisen, Checklisten nach den Konsensus-Empfehlungen und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    visitInfo: VISIT_INFO,
-    order: { erst: ["checkErst", "status", "mess", "text", "tools"], verlauf: ["status", "mess", "check", "text", "tools"] },
+    visits: false,
+    order: { alle: ["status", "mess", "checkErst", "check", "text", "tools"] },
     modules: [status(2), messModule(2), checkErst(2), checklist(2), snippets(2), linksFor(2)]
   };
 })(typeof window !== "undefined" ? window : globalThis);
