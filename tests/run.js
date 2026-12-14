@@ -64,8 +64,9 @@ const out = alsMod.evaluate(st, u);
 eq("ALS Text enthält Summe", out.text.includes("ALSFRSR vom 04.12.2026: 36 Punkte (3-4-3-2-3-3-3-2-1-4-4-4)."), true);
 eq("ALS Brief ohne ΔFS", out.text.includes("ΔFS"), false);
 eq("ΔFS weiter auf dem Bildschirm", out.rows.some(r => r.l.startsWith("ΔFS")), true);
-eq("ALS Brief ohne Stadien", /King|MiToS|Veränderung/.test(out.text), false);
-eq("ALS Brief: zwei Zeilen mit letztem Score", out.text.split("\n").length, 2);
+eq("ALS Brief ohne King's-Schätzung und Veränderung", /King|Veränderung/.test(out.text), false);
+eq("ALS Brief: zwei ALSFRSR-Zeilen und MiToS", out.text.split("\n").length, 3);
+eq("MiToS im Brief", out.text.split("\n")[2], "MiToS-Stadium 0.");
 
 /* DM */
 const D = data.dm1.calc;
@@ -186,6 +187,7 @@ const ex2 = { i1: 2, i2: 2, i3: 3, i4: 4, i5a: 4, i6: 4, i7: 4, i8: 4, i9: 4, i1
 const t2 = alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein", prevScore: "3-2-3-4-4-4-4-4-4-4-4-4", prevDate: "2025-11-03" }, i: ex2, visit: "erst" }, u).text.split("\n");
 eq("ALSFRSR Zeile letzter Score", t2[0], "ALSFRSR vom 03.11.2025: 44 Punkte (3-2-3-4-4-4-4-4-4-4-4-4).");
 eq("ALSFRSR Zeile aktuell", t2[1], "ALSFRSR vom 12.03.2026: 43 Punkte (2-2-3-4-4-4-4-4-4-4-4-4).");
+eq("MiToS mit Domänen", alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein" }, i: { ...ex2, i3: 1, i8: 1 } }, u).text.split("\n").pop(), "MiToS-Stadium 2 (Verlust der Selbständigkeit: Gehen/Selbstversorgung, Schlucken).");
 eq("Letzter Score nur Gesamtwert", alsMod.evaluate({ f: { date: "2026-03-12", peg: "nein", prevScore: "44", prevDate: "2025-11-03" }, i: ex2 }, u).text.split("\n")[0], "ALSFRSR vom 03.11.2025: 44 Punkte.");
 eq("Letzter Score ungültig", A.parsePrev("3-2-3"), { error: true });
 eq("Letzter Score > 48 ungültig", A.parsePrev("50"), { error: true });

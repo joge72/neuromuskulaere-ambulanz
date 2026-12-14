@@ -167,7 +167,9 @@
       const lines = [];
       if (prev !== null) lines.push(line(s.f.prevDate, prev, pp.items));
       lines.push(line(s.f.date, r.total, calc.items(s.i, peg)) + (peg ? " Frage 5 als 5b (PEG)." : ""));
-      // Im Brief nur die Score-Zeilen; ΔFS, Verlauf und Stadien stehen nur auf dem Bildschirm
+      // Im Brief die Score-Zeilen und MiToS; ΔFS und Verlauf stehen nur auf dem Bildschirm
+      // MiToS (aus der ALSFRS-R) direkt unter den ALSFRSR-Zeilen
+      lines.push(`MiToS-Stadium ${mi.stage}${mi.lost.length ? ` (Verlust der Selbständigkeit: ${mi.lost.join(", ")})` : ""}.`);
       const t = lines.join("\n");
       return { headline: `${r.total} <small>/ 48 Punkte</small>`, rows, flags, text: t };
     }
