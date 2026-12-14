@@ -284,7 +284,7 @@
   const zus = NMA.ns.zus(), proc = NMA.ns.proc([
     NMA.ns.kontrolle("drei"),
     ["Riluzol", "Fortführen der Therapie mit Riluzol 50 mg 1-0-1. Regelmäßige Laborkontrollen beachten (monatlich in den ersten drei Monaten, dann alle drei Monate). Bei Anstieg der ALT auf mehr als das 5-Fache des Normalwertes bzw. Anstieg von Bilirubin/γGT/Transaminasen bei bereits erhöhten Basiswerten Abbruch der Therapie."]
-  ].concat(NMA.ns.PROC_SHARED));
+  ].concat(NMA.ns.PROC_SHARED.filter(c => !["Kardio", "Augen", "Laborkontrolle", "Notfallpass"].includes(c[0]))));   // diese vier nur bei DM
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */

@@ -310,7 +310,7 @@ for (const k of ["als", "dm1", "dm2"]) {
 }
 const alsChips = data.als.modules.find(m => m.id === "proc").fields[0].chips, dmChips = data.dm1.modules.find(m => m.id === "proc").fields[0].chips;
 const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio", "Augen", "Laborkontrolle", "Notfallpass", "Genetische Beratung"];
-eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol"].concat(shared));
+eq("ALS Procedere-Knöpfe ohne Kardio, Augen, Laborkontrolle, Notfallpass", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol"].concat(shared.filter(x => !["Kardio", "Augen", "Laborkontrolle", "Notfallpass"].includes(x))));
 eq("DM Procedere-Knöpfe ohne ALS-Board", dmChips.map(c => c[0]), ["Kontrolle"].concat(shared.filter(x => x !== "ALS-Board")));
 eq("Kontrolle ALS drei, DM zwölf Monate", [alsChips[0][1].includes("in drei Monaten"), dmChips[0][1].includes("in zwölf Monaten")], [true, true]);
 eq("Knopf und Brieftext getrennt", alsChips.find(c => c[0] === "ALS-Board"), ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
