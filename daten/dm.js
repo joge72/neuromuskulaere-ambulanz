@@ -308,7 +308,7 @@
 
   /* ---------- Anamnese (gemeinsamer Baustein, DM-spezifische Normaltexte) ---------- */
   const SUM = { sumOf: ["mrcOE", "mrcUE"] };
-  const PROC_CHIPS = [NMA.ns.kontrolle("zwölf")].concat(NMA.ns.PROC_SHARED);
+  const PROC_CHIPS = [NMA.ns.kontrolle("zwölf")].concat(NMA.ns.PROC_SHARED.filter(c => c[0] !== "ALS-Board"));   // ALS-Board nur bei ALS
   const anam = type => NMA.ns.anamnese({
     famDef: `Keine weiteren bekannten Fälle einer myotonen Dystrophie oder anderer neuromuskulärer Erkrankungen in der Familie.`,
     befunde: [["genetik", "Genetik"], ["emg", "EMG"], ["nlg", "NLG"], ["labor", "Labor"], ["ekg", "EKG"], ["lzekg", "Langzeit-EKG"], ["echo", "Echokardiographie"], ["lufu", "Lungenfunktion"], ["auge", "Augenärztlicher Befund"], ["mrt", "MRT"], ["sonst", "Sonstiges"]]
