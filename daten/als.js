@@ -94,6 +94,29 @@
       return { stage: lost.length, lost };
     },
     /* Gewichtsverlust in % gegenüber prämorbidem Gewicht */
+    /* Vorschlag betroffener Regionen aus Neurostatus (st: {x, g}) und ALSFRS-R (i) */
+    kingsRegions(st, i) {
+      const x = (st && st.x) || {}, g = (st && st.g) || {};
+      const abn = id => x[id] && x[id].sel.some(v => v !== "n");
+      const weak = id => Object.values(g[id] || {}).some(v => v !== "5");
+      const merUp = id => Object.values(g[id] || {}).some(v => v === "4");
+      const low = k => i && i[k] !== undefined && i[k] < 4;
+      const R = (checks) => { const why = checks.filter(c => c[0]).map(c => c[1]); return { on: why.length > 0, why }; };
+      return {
+        b: R([[abn("v7"), "V+VII"], [abn("kaudal"), "kaudale HN"], [abn("zunge"), "Zunge"], [x.sprache && x.sprache.sel.some(v => v !== "n" && v !== "aph"), "Dysarthrie"],
+          [low("i1"), "ALSFRS-R Frage 1"], [low("i2"), "ALSFRS-R Frage 2"], [low("i3"), "ALSFRS-R Frage 3"]]),
+        oe: R([[abn("atrOE"), "Trophik"], [abn("tonOE"), "Tonus"], [weak("mrcOE"), "Kraft"], [merUp("merOE"), "MER gesteigert"], [abn("knips"), "Knips/Trömner"], [abn("faszOE"), "Faszikulationen"],
+          [low("i4"), "ALSFRS-R Frage 4"], [low("i5a"), "ALSFRS-R Frage 5"]]),
+        ue: R([[abn("atrUE"), "Trophik"], [abn("tonUE"), "Tonus"], [weak("mrcUE"), "Kraft"], [merUp("merUE"), "MER gesteigert"], [abn("bab"), "Babinski/Kloni"], [abn("faszUE"), "Faszikulationen"], [abn("gang"), "Gangproben"],
+          [low("i8"), "ALSFRS-R Frage 8"]])
+      };
+    },
+    /* King's-Stadium klinisch: Regionen (bulbär, OE, UE), 4A = Gastrostomie indiziert, 4B = NIV indiziert */
+    kingsClinical(reg, peg, niv) {
+      const names = [reg.b && "bulbär", reg.oe && "obere Extremität", reg.ue && "untere Extremität"].filter(Boolean);
+      if (peg || niv) return { stage: 4, label: "4" + (peg && niv ? "A + 4B" : peg ? "A" : "B"), names };
+      return names.length ? { stage: names.length, label: String(names.length), names } : { stage: null, label: "–", names };
+    },
     weightLoss(pre, now) { return pre && now ? (pre - now) / pre * 100 : null; },
     bmi(kg, cm) { return kg && cm ? kg / Math.pow(cm / 100, 2) : null; }
   };
@@ -135,7 +158,6 @@
         rows.push({ l: "Verlauf", v: `<b>${u.signed(diff)}</b> Punkte${slope !== null ? ` (${u.signed(slope, 2)} Punkte/Monat)` : ""}`, n: s.f.prevDate ? `seit ${u.fmtD(s.f.prevDate)} (${prev}/48)` : "Datum des Vorwerts eintragen, um die Rate pro Monat zu berechnen." });
       }
       const k = calc.kings(s.i, peg), mi = calc.mitos(s.i, peg);
-      rows.push({ l: "King's-Stadium (geschätzt)", v: `<b>${k.label}</b>`, n: k.why });
       rows.push({ l: "MiToS-Stadium", v: `<b>${mi.stage}</b>`, n: mi.lost.length ? "Verlust der Selbständigkeit: " + mi.lost.join(", ") : "kein Verlust der Selbständigkeit in den 4 Domänen" });
       if (s.i.i3 !== undefined && s.i.i3 <= 2 && !peg) flags.push("Schluckstörung mit Konsistenzanpassung: PEG/RIG-Anlage besprechen, solange die Vitalkapazität dies erlaubt.");
       if ((s.i.i10 !== undefined && s.i.i10 <= 2) || (s.i.i11 !== undefined && s.i.i11 <= 3)) flags.push("Dyspnoe oder Orthopnoe: Atemfunktion (FVC, SNIP, nächtliche Kapnometrie/Oxymetrie) und NIV-Indikation prüfen.");
@@ -206,6 +228,41 @@
       if (pco2 !== null && pco2 > 45) flags.push("pCO₂ > 45 mmHg: Hyperkapnie, NIV-Indikation prüfen.");
       if (pcf !== null && pcf < 270) flags.push("Hustenstoß < 270 l/min: Hustenassistenz (Air-Stacking, mechanischer In-/Exsufflator) erwägen.");
       return { headline: "", rows: rows.length ? rows : [{ l: "Ergebnis", v: "Noch keine Werte eingetragen." }], flags, text: parts.length ? "Messwerte: " + parts.join("; ") + "." : "" };
+    }
+  };
+
+  /* ---------- King's-Stadium (klinisch) ---------- */
+  const REG = [["b", "bulbär"], ["oe", "obere Extremität"], ["ue", "untere Extremität"]];
+  const kings = {
+    type: "scale", id: "kings", title: "King's-Stadium", short: "King's", kind: "Score", textGroup: "Scores", deps: true,
+    intro: "Betroffene Regionen werden aus Neurostatus und ALSFRS-R vorgeschlagen. Per Klick bestätigen oder korrigieren; 4A/4B nach Indikation.",
+    evaluate(s, u, ctx) {
+      const st = ctx ? ctx.state("status") : {}, af = ctx ? ctx.state("alsfrs") : { i: {}, f: {} }, ms = ctx ? ctx.state("mess") : { f: {} };
+      const sug = calc.kingsRegions(st, af.i);
+      const eff = k => s.f[k] === "ja" ? true : s.f[k] === "nein" ? false : null;
+      const reg = {}; REG.forEach(([k]) => { const e = eff("reg_" + k); reg[k] = e === null ? sug[k].on : e; });
+      const pegSug = af.f && af.f.peg === "ja", nivSug = af.i && af.i.i12 !== undefined && af.i.i12 < 4;
+      const peg = eff("peg") === null ? pegSug : eff("peg"), niv = eff("niv") === null ? nivSug : eff("niv");
+      const k = calc.kingsClinical(reg, peg, niv);
+      const btn = (key, on, label, auto, why) => `<button type="button" class="chip pick" data-act="seg" data-m="kings" data-f="${key}" data-v="${on ? "nein" : "ja"}" data-key="kings|f|${key}" aria-pressed="${on}">${on ? "✓ " : ""}${u.esc(label)}</button>${auto ? `<span class="hint"> Vorschlag${why ? ": " + u.esc(why) : ""}</span>` : ""}`;
+      const rows = REG.map(([key, lab]) => ({ l: lab, v: btn("reg_" + key, reg[key], reg[key] ? "betroffen" : "nicht betroffen", eff("reg_" + key) === null && sug[key].on, sug[key].why.join(", ")) }));
+      // Hilfen für 4A/4B aus den Messwerten
+      const n = x => ms && ms.f ? u.num(ms.f[x]) : null;
+      const spiro = ms && ms.f && ms.f.spiro === "ja";
+      const loss = calc.weightLoss(n("kgPre"), n("kg"));
+      const pegHelp = u.join([pegSug && "PEG liegt", loss !== null && `Gewichtsverlust ${u.fmt(loss, 1)} %`, af.i && af.i.i3 !== undefined && `ALSFRS-R Schlucken ${af.i.i3}`]);
+      const nivHelp = u.join([nivSug && "NIV läuft (Frage 12)", spiro && n("fvc") !== null && `FVC ${u.fmt(n("fvc"), 0)} %`, spiro && n("snip") !== null && `SNIP ${u.fmt(n("snip"), 0)} cmH₂O`, spiro && n("pco2") !== null && `pCO₂ ${u.fmt(n("pco2"), 0)} mmHg`,
+        af.i && af.i.i11 !== undefined && af.i.i11 < 4 && "Orthopnoe"]);
+      rows.push({ l: "4A", v: btn("peg", peg, "Gastrostomie indiziert", eff("peg") === null && pegSug, ""), n: pegHelp });
+      rows.push({ l: "4B", v: btn("niv", niv, "NIV indiziert", eff("niv") === null && nivSug, ""), n: nivHelp });
+      const est = calc.kings(af.i || {}, pegSug);
+      if (calc.alsfrs(af.i || {}, pegSug).complete) rows.push({ l: "Zum Vergleich", v: `aus der ALSFRS-R geschätzt: ${est.label}`, n: "Balendra et al. 2014; unterschätzt frühe Stadien, 4A/4B erst bei liegender PEG bzw. laufender NIV" });
+      // „bulbär, obere und untere Extremität“ bzw. „bulbär und obere Extremität“
+      const ext = reg.oe && reg.ue ? "obere und untere Extremität" : reg.oe ? "obere Extremität" : reg.ue ? "untere Extremität" : null;
+      const regTxt = reg.b && ext ? (reg.oe && reg.ue ? "bulbär, " + ext : "bulbär und " + ext) : reg.b ? "bulbär" : ext;
+      const detail = u.join([regTxt ? regTxt + " betroffen" : null, peg && "Gastrostomie indiziert", niv && "NIV indiziert"], "; ");
+      const text = k.stage === null ? "" : `King's-Stadium ${k.label}${detail ? ` (${detail})` : ""}.`;
+      return { headline: k.stage === null ? `– <small>noch keine Region betroffen</small>` : `${k.label}`, rows, text };
     }
   };
 
@@ -417,7 +474,7 @@
     id: "als", title: "ALS / Motoneuronerkrankung", calc, mrcSumItem: SUM,
     lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
     visitInfo: { erst: "Anamnese und vorliegende Befunde, Neurostatus, Ausgangswerte", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
-    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "mess", "zus", "proc", "text", "tools"], verlauf: ["status", "mrcsum", "alsfrs", "mess", "check", "zus", "proc", "text", "tools"] },
-    modules: [anam, alsfrs, status, mrcsum, mess, zus, proc, check, snippets, links]
+    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "zus", "proc", "text", "tools"], verlauf: ["status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"] },
+    modules: [anam, alsfrs, status, mrcsum, kings, mess, zus, proc, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);

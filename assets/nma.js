@@ -693,7 +693,7 @@
       if (t.id === "appendOpen") { appendOpen = t.checked; renderOutput(); return; }
       if (!m) return;
       const s = ST[m.id];
-      if (t.dataset.f) { s.f[t.dataset.f] = t.value; refreshResult(m.id); }
+      if (t.dataset.f) { s.f[t.dataset.f] = t.value; refreshResult(m.id); refreshDeps(m.id); }
       if (t.dataset.ci) s.v[t.dataset.ci] = t.value;
       if (t.dataset.si) s.txt[t.dataset.si] = t.value;
       if (t.dataset.xi && s.x[t.dataset.xi]) s.x[t.dataset.xi].note = t.value;

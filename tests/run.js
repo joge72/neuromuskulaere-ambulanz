@@ -201,7 +201,35 @@ eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u
 eq("Handdynamometrie ohne Klick nicht im Text", messM.evaluate({ f: { handR: "30" } }, u).text, "");
 eq("Messwerte-Reihenfolge im Brief", messM.evaluate({ f: { hand: "ja", handR: "32", kg: "70", spiro: "ja", fvc: "80" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg; Gewicht 70,0 kg; FVC sitzend 80 % Soll.");
 eq("Messwerte je Thema eine Zeile", messM.fieldRows.map(r => r[0]), ["hand", "kg", "spiro"]);
-eq("Zusammenfassung und Procedere nach Messwerten", data.als.order.erst.slice(4, 7), ["mess", "zus", "proc"]);
+eq("Zusammenfassung und Procedere nach Messwerten", data.als.order.erst.slice(5, 8), ["mess", "zus", "proc"]);
+eq("King's nach ALSFRS-R", data.als.order.erst.slice(3, 5), ["alsfrs", "kings"]);
+
+/* King's-Stadium klinisch */
+const sel = v => ({ sel: [v] });
+const sugg = A.kingsRegions({ x: { zunge: sel("fib"), faszOE: sel("bds"), atrUE: sel("n") }, g: { mrcUE: { df_r: "5" } } }, { i8: 4 });
+eq("Region bulbär aus Zunge", sugg.b, { on: true, why: ["Zunge"] });
+eq("Region OE aus Faszikulationen", sugg.oe.on, true);
+eq("Region UE nicht betroffen", sugg.ue.on, false);
+eq("Region UE aus ALSFRS-R Frage 8", A.kingsRegions({}, { i8: 3 }).ue.why, ["ALSFRS-R Frage 8"]);
+eq("Region UE aus Kraft", A.kingsRegions({ g: { mrcUE: { df_l: "4" } } }, {}).ue.on, true);
+eq("Aphasie zählt nicht bulbär", A.kingsRegions({ x: { sprache: sel("aph") } }, {}).b.on, false);
+eq("King's 2 Regionen", A.kingsClinical({ b: true, oe: true, ue: false }, false, false).label, "2");
+eq("King's 4A", A.kingsClinical({ b: true }, true, false).label, "4A");
+eq("King's 4A + 4B", A.kingsClinical({}, true, true).label, "4A + 4B");
+eq("King's ohne Region", A.kingsClinical({}, false, false).stage, null);
+const kMod = data.als.modules.find(m => m.id === "kings");
+const kctx = (st, af, ms) => ({ state: id => ({ status: st, alsfrs: af, mess: ms })[id], groups: () => [] });
+const k1 = kMod.evaluate({ f: {} }, u, kctx({ x: { zunge: sel("fib"), faszOE: sel("bds") }, g: {} }, { i: {}, f: { peg: "nein" } }, { f: {} }));
+eq("King's-Text aus Vorschlag", k1.text, "King's-Stadium 2 (bulbär und obere Extremität betroffen).");
+const k2 = kMod.evaluate({ f: { reg_oe: "nein", niv: "ja" } }, u, kctx({ x: { zunge: sel("fib"), faszOE: sel("bds") }, g: {} }, { i: {}, f: {} }, { f: {} }));
+eq("King's korrigiert und NIV", k2.text, "King's-Stadium 4B (bulbär betroffen; NIV indiziert).");
+const k3 = kMod.evaluate({ f: {} }, u, kctx({ x: {}, g: {} }, { i: { i12: 3 }, f: { peg: "ja" } }, { f: {} }));
+eq("King's: liegende PEG und NIV schlagen 4A + 4B vor", k3.text, "King's-Stadium 4A + 4B (Gastrostomie indiziert; NIV indiziert).");
+eq("King's in Scores", kMod.textGroup, "Scores");
+const k4 = kMod.evaluate({ f: { reg_b: "ja", reg_oe: "ja", reg_ue: "ja" } }, u, kctx({ x: {}, g: {} }, { i: {}, f: {} }, { f: {} }));
+eq("King's 3 Regionen sprachlich", k4.text, "King's-Stadium 3 (bulbär, obere und untere Extremität betroffen).");
+eq("Kein ALSFRS-Vergleich bei leerer Skala", k4.rows.some(r => r.l === "Zum Vergleich"), false);
+eq("ALSFRS-R zeigt King's nicht mehr", alsMod.evaluate(st, u).rows.some(r => r.l.startsWith("King")), false);
 eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32", handL: "28" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg, links 28 kg.");
 
 /* Eindeutige IDs je Seite */
