@@ -157,7 +157,10 @@ eq("Brief: leere Gruppen fehlen", exam.briefLines(alsSt.groups, { x: { affekt: {
 /* ALS: Anamnese-Modul */
 const anam = data.als.modules.find(m => m.id === "anam");
 eq("Anamnese bei beiden Konsultationsarten", anam.visit, undefined);
-eq("Anamnese in der Verlaufskontrolle zuerst", data.als.order.verlauf[0], "anam");
+eq("ALS ohne Konsultationsart", data.als.visits, false);
+eq("ALS-Reihenfolge", data.als.order.alle, ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"]);
+eq("ALS ohne visit-Markierungen", JSON.stringify(data.als.modules.map(m => [m.visit, (m.items || m.fields || []).map(x => x.visit)])).includes('"erst"') || JSON.stringify(data.als.modules.map(m => [m.visit, (m.items || m.fields || []).map(x => x.visit)])).includes('"verlauf"'), false);
+eq("Checkliste optional", data.als.modules.find(m => m.id === "check").optional, true);
 eq("Aufklappbare Abschnitte", anam.fields.filter(f => f.collapsible).map(f => f.id), ["vorerk", "fam", "sozial", "veg", "bef"]);
 eq("Immer sichtbar: Anamnese, DD, Medikamente", anam.fields.filter(f => !f.collapsible).map(f => f.id), ["anam", "dd", "med"]);
 eq("Vegetativum-Vorschläge", anam.fields.find(f => f.id === "veg").chips.join(","), "Orthostatische Dysregulation,Obstipation,Diarrhoe,Stuhlinkontinenz,Harninkontinenz,Einschlafstörung,Durchschlafstörung,Appetitminderung");
@@ -177,9 +180,9 @@ eq("Befund leer", exam.examItemText(ptosis, { x: {}, g: {} }), null);
 for (const k of ["als", "dm1", "dm2"]) {
   const d = data[k];
   if (k !== "als") eq(k + " Erst-Checkliste nur Erst", d.modules.find(m => m.id === "checkErst").visit, "erst");
-  eq(k + " Verlaufs-Checkliste nur Verlauf", d.modules.find(m => m.id === "check").visit, "verlauf");
+  if (k !== "als") eq(k + " Verlaufs-Checkliste nur Verlauf", d.modules.find(m => m.id === "check").visit, "verlauf");
   eq(k + " Neurostatus bei beiden", !!d.modules.find(m => m.id === "status") && !d.modules.find(m => m.id === "status").visit, true);
-  for (const v of ["erst", "verlauf"]) {
+  for (const v of k === "als" ? ["alle"] : ["erst", "verlauf"]) {
     const ids = d.modules.map(m => m.id);
     eq(k + " Reihenfolge " + v + " kennt alle Module", d.order[v].every(id => ids.includes(id)), true);
   }
@@ -206,8 +209,8 @@ eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u
 eq("Handdynamometrie ohne Klick nicht im Text", messM.evaluate({ f: { handR: "30" } }, u).text, "");
 eq("Messwerte-Reihenfolge im Brief", messM.evaluate({ f: { hand: "ja", handR: "32", kg: "70", spiro: "ja", fvc: "80" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg; Gewicht 70,0 kg; FVC sitzend 80 % Soll.");
 eq("Messwerte je Thema eine Zeile", messM.fieldRows.map(r => r[0]), ["hand", "kg", "spiro"]);
-eq("Zusammenfassung und Procedere nach Messwerten", data.als.order.erst.slice(5, 8), ["mess", "zus", "proc"]);
-eq("King's nach ALSFRS-R", data.als.order.erst.slice(3, 5), ["alsfrs", "kings"]);
+
+
 
 /* King's-Stadium klinisch */
 const sel = v => ({ sel: [v] });

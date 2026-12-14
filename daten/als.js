@@ -391,7 +391,7 @@
   };
 
   const check = {
-    type: "checklist", id: "check", title: "Verlaufskontrolle", short: "Checkliste", visit: "verlauf",
+    type: "checklist", id: "check", title: "Checkliste Verlaufskontrolle", short: "Checkliste", optional: true,
     intro: "Abhaken, was besprochen oder veranlasst wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
     groups: [
       { title: "Krankheitsverlauf", items: [
@@ -457,10 +457,10 @@
     type: "snippets", id: "text", title: "Textbausteine ALS", short: "Textbausteine",
     intro: "Vorlagen zum Anpassen. Eckige Klammern sind Platzhalter. Eigene Formulierungen lassen sich in daten/als.js ergänzen.",
     items: [
-      { id: "dx", title: "Diagnose", visit: "erst", text: "Amyotrophe Lateralsklerose (ALS) mit [spinalem/bulbärem] Beginn [Monat/Jahr], Gold-Coast-Kriterien erfüllt." },
-      { id: "mitteilung", title: "Diagnosemitteilung", visit: "erst", text: "Die Diagnose wurde dem Patienten/der Patientin [im Beisein von __] ausführlich mitgeteilt. Fragen zu Verlauf, Therapiemöglichkeiten und Unterstützungsangeboten wurden beantwortet. Wir bieten eine engmaschige Anbindung an unsere Ambulanz an." },
-      { id: "riluzolStart", title: "Riluzol-Beginn", visit: "erst", text: "Nach Aufklärung über Wirkung und Nebenwirkungen Beginn einer Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
-      { id: "riluzol", title: "Riluzol-Fortführung", visit: "verlauf", text: "Fortführung der Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
+      { id: "dx", title: "Diagnose", text: "Amyotrophe Lateralsklerose (ALS) mit [spinalem/bulbärem] Beginn [Monat/Jahr], Gold-Coast-Kriterien erfüllt." },
+      { id: "mitteilung", title: "Diagnosemitteilung", text: "Die Diagnose wurde dem Patienten/der Patientin [im Beisein von __] ausführlich mitgeteilt. Fragen zu Verlauf, Therapiemöglichkeiten und Unterstützungsangeboten wurden beantwortet. Wir bieten eine engmaschige Anbindung an unsere Ambulanz an." },
+      { id: "riluzolStart", title: "Riluzol-Beginn", text: "Nach Aufklärung über Wirkung und Nebenwirkungen Beginn einer Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
+      { id: "riluzol", title: "Riluzol-Fortführung", text: "Fortführung der Therapie mit Riluzol 50 mg 1-0-1. Kontrolle von Transaminasen und Blutbild im ersten Quartal monatlich, danach alle drei Monate." },
       { id: "peg", title: "PEG-Aufklärung", text: "Wir haben mit dem Patienten/der Patientin und den Angehörigen ausführlich über die Anlage einer perkutanen Gastrostomie gesprochen. Angesichts der zunehmenden Schluckstörung und des Gewichtsverlusts wird die Anlage empfohlen, solange die Atemfunktion dies risikoarm zulässt." },
       { id: "niv", title: "NIV-Einleitung", text: "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] besteht die Indikation zur nicht-invasiven Beatmung. Wir veranlassen die Einleitung über [Zentrum]." },
       { id: "vorsorge", title: "Vorausplanung", text: "Wir haben die Möglichkeiten einer Patientenverfügung und Vorsorgevollmacht besprochen und entsprechende Unterlagen mitgegeben. Ein Gespräch über die Haltung zu lebensverlängernden Maßnahmen inkl. invasiver Beatmung wird beim nächsten Termin fortgeführt." }
@@ -475,8 +475,8 @@
   NMA.data.als = {
     id: "als", title: "ALS / Motoneuronerkrankung", calc, mrcSumItem: SUM,
     lead: "Neurostatus, ALSFRS-R mit Progressionsrate und Stadien, Messwerte, Checklisten und Textbausteine. Der Text für den Arztbrief entsteht laufend mit (rechts, auf dem Handy unten).",
-    visitInfo: { erst: "Anamnese und vorliegende Befunde, Neurostatus, Ausgangswerte", verlauf: "ALSFRS-R mit Verlauf zum Vorwert, Neurostatus, Messwerte, Kontrollpunkte" },
-    order: { erst: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "zus", "proc", "text", "tools"], verlauf: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"] },
+    visits: false,
+    order: { alle: ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"] },
     modules: [anam, alsfrs, status, mrcsum, kings, mess, zus, proc, check, snippets, links]
   };
 })(typeof window !== "undefined" ? window : globalThis);

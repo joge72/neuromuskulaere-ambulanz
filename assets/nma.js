@@ -196,7 +196,7 @@
   const vis = x => !x.visit || !VISIT || x.visit === VISIT;
   /* sichtbare Module, ggf. je Konsultationsart in eigener Reihenfolge (def.order) */
   const MODS = () => {
-    const a = DEF.modules.filter(vis), o = DEF.order && DEF.order[VISIT];
+    const a = DEF.modules.filter(vis), o = DEF.order && (DEF.order[VISIT] || DEF.order.alle);
     if (!o) return a;
     const ix = m => { const i = o.indexOf(m.id); return i < 0 ? 999 : i; };
     return a.slice().sort((x, y) => ix(x) - ix(y));
@@ -453,9 +453,17 @@
       : (f.type !== "toggle" || s.on[f.id]) && (s.f[f.id] || "").trim()).length;
   }
 
+  /* optional: Modul ist zunächst zu und zählt erst nach dem Öffnen (Brief, offene Punkte) */
+  const OPENM = {};
+  const active = m => !m.optional || OPENM[m.id];
+
   function moduleHTML(m) {
+    if (!active(m)) {
+      return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>
+        <button type="button" class="btn small" data-act="mopen" data-m="${m.id}" data-key="${m.id}|mopen" aria-expanded="false">+ öffnen</button></div>`;
+    }
     const body = { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody, exam: examBody, form: formBody }[m.type](m);
-    return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>${m.source ? `<span class="src">${m.source}</span>` : ""}</div><div class="m-body">${body}</div>`;
+    return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>${m.source ? `<span class="src">${m.source}</span>` : ""}${m.optional ? `<button type="button" class="btn small" data-act="mopen" data-m="${m.id}" data-key="${m.id}|mopen" aria-expanded="true">schließen</button>` : ""}</div><div class="m-body">${body}</div>`;
   }
 
   function renderModule(id) {
@@ -493,7 +501,7 @@
 
   function openItems() {
     const out = [];
-    MODS().filter(m => m.type === "checklist").forEach(m => {
+    MODS().filter(m => m.type === "checklist" && active(m)).forEach(m => {
       const s = ST[m.id];
       clGroups(m).forEach(g => g.items.forEach(it => {
         if (!s.c[it.id] && !s.na[it.id]) out.push({ m, g, it });
@@ -508,7 +516,7 @@
     // Module mit gleicher textGroup (z. B. „Scores“) stehen im Brief unter einer gemeinsamen Überschrift
     const blocks = [];
     let lastGroup = null;
-    MODS().filter(m => m.type !== "links" && INC[m.id] !== false).forEach(m => {
+    MODS().filter(m => m.type !== "links" && INC[m.id] !== false && active(m)).forEach(m => {
       const t = moduleText(m);
       if (!t) return;
       if (m.textGroup && m.textGroup === lastGroup) blocks[blocks.length - 1] += "\n" + t;
@@ -520,7 +528,7 @@
     ta.value = blocks.length ? blocks.join("\n\n") : "Noch keine Angaben.";
 
     const box = document.getElementById("openBox");
-    if (!MODS().some(m => m.type === "checklist")) { box.hidden = true; } else {
+    if (!MODS().some(m => m.type === "checklist" && active(m))) { box.hidden = true; } else {
       box.hidden = false;
       box.innerHTML = open.length
         ? `<b>Noch offen: ${open.length} Punkt${open.length > 1 ? "e" : ""}</b><ul>${open.slice(0, 12).map(o => `<li><a href="#ci-${o.m.id}-${o.it.id}">${u.esc(o.it.l)}</a></li>`).join("")}${open.length > 12 ? `<li>… und ${open.length - 12} weitere</li>` : ""}</ul>`
@@ -681,6 +689,7 @@
         case "medadd": (s.list[id] || (s.list[id] = [])).push({ name: "", sig: "", free: "" }); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "mopen": OPENM[m.id] = !OPENM[m.id]; break;
         case "fopen": s.on["open:" + id] ? delete s.on["open:" + id] : (s.on["open:" + id] = true); break;
         case "fchip": {
           const f = m.fields.find(x => x.id === id);
