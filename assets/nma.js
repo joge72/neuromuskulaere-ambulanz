@@ -491,7 +491,8 @@
           ${sel.map(([k, l]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
       }
       const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">unauffällig</button>` : "";
-      const chips = f.chips || f.def ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(c)}" data-key="${m.id}|c|${f.id}|${u.esc(c)}" aria-pressed="${val.includes(c)}">${u.esc(c)}</button>`).join("")}</div>` : "";
+      const chips = f.chips || f.def ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief]
+        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${val.includes(v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}</div>` : "";
       return `<div class="ff">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
     };
     // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)

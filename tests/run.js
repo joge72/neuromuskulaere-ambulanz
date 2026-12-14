@@ -308,7 +308,10 @@ for (const k of ["als", "dm1", "dm2"]) {
   const pf = data[k].modules.find(m => m.id === "proc").fields[0];
   eq(k + " Procedere-Knöpfe zeilenweise", [pf.chipLines, pf.chips.length > 5], [true, true]);
 }
-eq("ALS Procedere beginnt mit Kontrolle", data.als.modules.find(m => m.id === "proc").fields[0].chips[0], "Kontrolle in 3 Monaten");
+const alsChips = data.als.modules.find(m => m.id === "proc").fields[0].chips, dmChips = data.dm1.modules.find(m => m.id === "proc").fields[0].chips;
+eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol", "Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "ALS-Board", "Ernährung", "Hilfsmittel"]);
+eq("DM Procedere-Knöpfe", dmChips.map(c => c[0]), ["Kontrolle", "Kardio", "Augen", "Basis Lunge", "Laborkontrolle", "Physiotherapie", "Ergotherapie", "Logopädie", "Notfallpass", "Genetische Beratung"]);
+eq("Knopf und Brieftext getrennt", alsChips[7], ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
 
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {

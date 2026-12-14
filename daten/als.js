@@ -282,9 +282,17 @@
 
   /* ---------- Zusammenfassung und Procedere (gemeinsame Bausteine) ---------- */
   const zus = NMA.ns.zus(), proc = NMA.ns.proc([
-    "Kontrolle in 3 Monaten", "Riluzol fortführen", "Laborkontrolle (Leberwerte, Blutbild) beim Hausarzt",
-    "Physiotherapie, Ergotherapie, Logopädie", "Lungenfunktion", "Nächtliche Kapnometrie/Polygraphie",
-    "PEG-Evaluation", "NIV-Evaluation", "Ernährungsberatung", "Hilfsmittelversorgung", "Sozialberatung", "Palliativteam"]);
+    ["Kontrolle", "Kontrolle in der neuromuskulären Ambulanz in drei Monaten, bei Fragen jederzeit früher nach telefonischer Terminvereinbarung unter 01 40400 31240."],
+    ["Riluzol", "Fortführen der Therapie mit Riluzol 50 mg 1-0-1. Regelmäßige Laborkontrollen beachten (monatlich in den ersten drei Monaten, dann alle drei Monate). Bei Anstieg der ALT auf mehr als das 5-Fache des Normalwertes bzw. Anstieg von Bilirubin/γGT/Transaminasen bei bereits erhöhten Basiswerten Abbruch der Therapie."],
+    ["Physiotherapie", "Regelmäßige Physiotherapie stark empfohlen."],
+    ["Ergotherapie", "Regelmäßige Ergotherapie stark empfohlen."],
+    ["Logopädie", "Regelmäßige Logopädie stark empfohlen."],
+    ["Basis Lungenfunktion", "Basis Lungenfunktion: Vorstellung an der Universitätsklinik für Neurologie, Leitstelle 6L (Bodyplethysmographie und Atemmuskelkraft h.e.)."],
+    ["Kapnometrie/Polygraphie", "Vorstellung im niedergelassenen pulmologischen Bereich: Kapnometrie/Polygraphie h.e."],
+    ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."],
+    ["Ernährung", "Auf ausreichende Kalorienzufuhr achten, Gewichtsverlust vermeiden."],
+    ["Hilfsmittel", "Vorstellung an der Universitätsklinik für Physikalische Medizin, Leitstelle 5L (Hilfsmittelversorgung)."]
+  ]);
 
   /* ---------- Checkliste Verlaufskontrolle ---------- */
   /* ---------- Anamnese und vorliegende Befunde (Erstvorstellung) ---------- */
