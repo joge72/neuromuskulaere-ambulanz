@@ -160,7 +160,7 @@ eq("Brief: leere Gruppen fehlen", exam.briefLines(alsSt.groups, { x: { affekt: {
 const anam = data.als.modules.find(m => m.id === "anam");
 eq("Anamnese bei beiden Konsultationsarten", anam.visit, undefined);
 eq("ALS ohne Konsultationsart", data.als.visits, false);
-eq("ALS-Reihenfolge", data.als.order.alle, ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "text", "tools"]);
+eq("ALS-Reihenfolge ohne Textbausteine", data.als.order.alle, ["anam", "status", "mrcsum", "alsfrs", "kings", "mess", "check", "zus", "proc", "tools"]);
 eq("ALS ohne visit-Markierungen", JSON.stringify(data.als.modules.map(m => [m.visit, (m.items || m.fields || []).map(x => x.visit)])).includes('"erst"') || JSON.stringify(data.als.modules.map(m => [m.visit, (m.items || m.fields || []).map(x => x.visit)])).includes('"verlauf"'), false);
 eq("Checkliste optional", data.als.modules.find(m => m.id === "check").optional, true);
 eq("Aufklappbare Abschnitte", anam.fields.filter(f => f.collapsible).map(f => f.id), ["vorerk", "fam", "sozial", "veg", "bef"]);
@@ -311,7 +311,10 @@ for (const k of ["als", "dm1", "dm2"]) {
 const alsChips = data.als.modules.find(m => m.id === "proc").fields[0].chips, dmChips = data.dm1.modules.find(m => m.id === "proc").fields[0].chips;
 const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio", "Augen", "Laborkontrolle", "Notfallpass", "Genetische Beratung"];
 eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol-Beginn", "Riluzol"].concat(shared.filter(x => !["Kardio", "Augen", "Laborkontrolle", "Notfallpass"].includes(x)), ["PEG-Aufklärung", "NIV-Einleitung", "Vorausplanung"]));
-eq("ALS-Bausteine unpersönlich", alsChips.concat(data.als.modules.find(m => m.id === "text").items.map(i => [i.title, i.text])).filter(c => /\b(wir|Wir|unser|uns)\b/.test(c[1])).map(c => c[0]), ["Diagnosemitteilung"]);
+eq("ALS-Procedere unpersönlich", alsChips.filter(c => /\b(wir|Wir|unser|uns)\b/.test(c[1])).map(c => c[0]), []);
+eq("ALS ohne Textbausteine-Modul", data.als.modules.some(m => m.type === "snippets"), false);
+eq("Riluzol: Laborkontrollen im ersten Quartal", alsChips.filter(c => c[0].startsWith("Riluzol")).every(c => c[1].includes("monatlich im ersten Quartal, dann alle drei Monate")), true);
+eq("NIV-Einleitung", alsChips.find(c => c[0] === "NIV-Einleitung")[1], "Bei [Orthopnoe/nächtlicher Hypoventilation/FVC von __ % Soll] soll die Möglichkeit einer nicht-invasiven Beatmung (NIV) evaluiert werden. Eine Vorstellung an der Universitätsklinik für Pulmologie, Leitstelle 6L, wird empfohlen.");
 eq("DM Procedere-Knöpfe ohne ALS-Board", dmChips.map(c => c[0]), ["Kontrolle"].concat(shared.filter(x => x !== "ALS-Board")));
 eq("Kontrolle ALS drei, DM zwölf Monate", [alsChips[0][1].includes("in drei Monaten"), dmChips[0][1].includes("in zwölf Monaten")], [true, true]);
 eq("Knopf und Brieftext getrennt", alsChips.find(c => c[0] === "ALS-Board"), ["ALS-Board", "Vorstellung ALS-Board (PEG-Planung, NIV)."]);
