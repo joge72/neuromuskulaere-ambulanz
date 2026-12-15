@@ -88,7 +88,11 @@
     ["Augen h.o.", "Vorstellung an der Universitätsklinik für Augenheilkunde, Leitstelle 8I (Katarakt?), Zuweisung ausgehändigt."],
     ["Laborkontrolle", "Jährliche Laborkontrollen inkl. HbA1c, TSH und Leberwerten über den Hausarzt empfohlen."],
     ["Notfallpass", "Es wird empfohlen, den „Notfallpass für Muskelkranke“ über die DGM zu bestellen und stets bei sich zu tragen."],
-    ["Genetische Beratung", "Genetische Beratung im Hanusch-Krankenhaus bzw. am Institut für Medizinische Genetik der MUW."]
+    ["Genetische Beratung", "Genetische Beratung im Hanusch-Krankenhaus bzw. am Institut für Medizinische Genetik der MUW."],
+    ["Pflegestufe", "Beantragung einer Pflegestufe über die Pensionsversicherung."],
+    ["Erhöhung Pflegestufe", "Aufgrund der Progression der Grunderkrankung und der damit verbundenen Einschränkungen im Alltag besteht eine deutliche Zunahme des Pflegebedarfs, sodass die aktuelle Pflegestufe [XY] aus neurologischer Sicht inadäquat erscheint."],
+    ["Behindertenpass", "Falls erwünscht, ist eine Beantragung des Behindertenpasses online unter www.sozialministeriumservice.gv.at möglich."],
+    ["Barrierefreie Wohnung", "Die derzeitige Wohnsituation ist in Anbetracht der Einschränkungen insuffizient, sodass die Zuerkennung einer barrierefreien Wohnung dringend notwendig ist."]
   ];
   ns.kontrolle = monate => ["Kontrolle", `Kontrolle in der neuromuskulären Ambulanz in ${monate} Monaten, bei Fragen jederzeit früher nach telefonischer Terminvereinbarung unter 01 40400 31240.`];
 
