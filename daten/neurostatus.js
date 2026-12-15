@@ -53,7 +53,6 @@
   /* Anamnese: o.dd (Normaltext Differenzialdiagnosen, optional), o.famDef (Familienanamnese unauffällig), o.befunde (Auswahl) */
   ns.anamnese = o => ({
     type: "form", id: "anam", title: "Anamnese und vorliegende Befunde", short: "Anamnese",
-    intro: "Freitext. Nur ausgefüllte Felder erscheinen im Brief. Weitere Abschnitte per Klick öffnen, bei Verlaufskontrollen einfach überspringen.",
     fields: [
       { id: "anam", type: "area", l: "Anamnese", rows: 6 },
       o.dd ? { id: "dd", type: "toggle", l: "Hinweise auf Differenzialdiagnosen", rows: 2, nolabel: true, def: o.dd } : null,
@@ -100,10 +99,10 @@
   /* MRC-Sum aus den Kraftrastern des Neurostatus (sum.sumOf: Raster-IDs mit ● markierten Zeilen) */
   ns.mrcsum = sum => ({
     type: "scale", id: "mrcsum", title: "MRC-Summenscore", short: "MRC-Sum", kind: "Score", heading: "Scores", textGroup: "Scores", deps: true, compactFields: true,
-    intro: "Wird aus dem Kraftbefund im Neurostatus berechnet (6 Muskelgruppen beidseits, je 0–5, maximal 60).",
+    intro: "Aus dem Kraftbefund im Neurostatus berechnet.",
     fields: [
       { id: "date", label: "Datum", type: "date" },
-      { id: "prev", type: "rows", label: "Frühere Werte", addLabel: "+ früherer Wert", hint: "„Vorbrief einfügen“ füllt die Liste automatisch",
+      { id: "prev", type: "rows", label: "Frühere Werte", addLabel: "+ früherer Wert",
         cols: [{ k: "v", type: "num", unit: "/60", label: "MRC-Sum", ph: "z. B. 58" }, { k: "date", type: "date", label: "Datum" }] }
     ],
     init: (s, u) => { s.f.date = u.today(); },

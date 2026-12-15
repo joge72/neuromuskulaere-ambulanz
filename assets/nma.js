@@ -406,7 +406,7 @@
         `<button type="button" class="gb${v === gridNormal(it) ? " nrm" : ""}" data-act="grid" data-m="${m.id}" data-i="${it.id}" data-c="${cell}" data-v="${v}" data-key="${m.id}|g|${it.id}|${cell}|${v}" aria-pressed="${g[cell] === v}" title="${u.esc(lab)}">${u.esc(sym)}</button>`).join("")}</span>`;
       const rows = it.rows.map(([id, lab, single, sum]) => `<tr><th scope="row">${u.esc(lab)}${sum ? ' <span class="hint" title="MRC-Summenscore">●</span>' : ""}</th>${single ? `<td${it.rows.every(r => r[2]) ? "" : ' colspan="2"'}>${btns(id)}</td>` : `<td>${btns(id + "_r")}</td><td>${btns(id + "_l")}</td>`}</tr>`).join("");
       const r = it.grid === "mrc" ? mrcSum(it, g) : null;
-      return `<div class="ex-grid"><div class="ex-gh"><b>${u.esc(it.l)}</b>${r && r.complete ? `<span class="gsum">MRC-Summenscore ${r.sum}/60</span>` : it.grid === "mrc" && it.rows.some(x => x[3]) ? `<span class="hint">Summenscore, sobald die 6 markierten Muskelgruppen (●) beidseits erhoben sind</span>` : ""}</div>
+      return `<div class="ex-grid"><div class="ex-gh"><b>${u.esc(it.l)}</b>${r && r.complete ? `<span class="gsum">MRC-Summenscore ${r.sum}/60</span>` : it.grid === "mrc" && it.rows.some(x => x[3]) ? `<span class="hint">● = MRC-Sum</span>` : ""}</div>
         <div class="tbl-scroll"><table class="grid"><thead><tr><th></th>${it.rows.every(r => r[2]) ? "<th></th>" : "<th>rechts</th><th>links</th>"}</tr></thead><tbody>${rows}</tbody></table></div>
         ${it.grid === "reflex" ? `<p class="hint">∅ fehlend · ↓ abgeschwächt · N mittellebhaft · ↑ lebhaft · ↑↑ gesteigert/verbreitert</p>` : ""}</div>`;
     }
@@ -674,7 +674,7 @@
         <div class="top-actions">${VISIT && VISIT !== "alle" ? visitSwitch() : ""}${VISIT && def.modules.some(m => m.id === "anam") ? `<button class="btn" type="button" data-act="vbopen" aria-expanded="false">Vorbrief einfügen</button>` : ""}${VISIT ? `<button class="btn" type="button" data-act="print">Drucken</button><button class="btn" type="button" data-act="reset">Alles leeren</button>` : ""}</div>
       </div></header>
       <div class="vb pad" id="vbPanel" hidden><div class="vb-in">
-        <label for="vbText"><b>Vorbrief einfügen</b> <span class="hint">Den letzten Arztbrief (oder Teile davon) hier einfügen. Übernommen werden: alle früheren ALSFRS-R- und MRC-Sum-Werte mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben. Der eingefügte Text wird nicht gespeichert.</span></label>
+        <label for="vbText"><b>Vorbrief einfügen</b> <span class="hint">Übernimmt frühere Scores, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Nichts wird überschrieben oder gespeichert.</span></label>
         <textarea id="vbText" rows="6" spellcheck="false"></textarea>
         <div class="vb-act"><button type="button" class="btn primary" data-act="vbapply">Übernehmen</button><button type="button" class="btn" data-act="vbclose">Abbrechen</button></div>
       </div></div>
@@ -700,7 +700,6 @@
             <div class="out-inc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}"${INC[m.id] === false ? "" : " checked"}>${u.esc(m.short || m.title)}</label>`).join("")}
               ${mods.some(m => m.type === "checklist") ? `<label><input type="checkbox" id="appendOpen"${appendOpen ? " checked" : ""}>offene Punkte anhängen</label>` : ""}</div>
             <textarea id="outText" aria-label="Text für den Arztbrief" spellcheck="false" readonly></textarea>
-            <div class="out-foot">Wird bei jeder Eingabe neu erstellt und ist hier schreibgeschützt. Nachbearbeiten bitte erst im Arztbrief.</div>
           </div>
           <div class="open-box" id="openBox" hidden></div>
         </aside>

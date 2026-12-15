@@ -25,8 +25,8 @@
   function messModule(type) {
     const fields = [
       { id: "date", label: "Datum", type: "date" },
-      type === 1 ? { id: "ctg", label: "CTG-Repeats (DMPK)", type: "num", hint: "laut Befund, falls bekannt" } : null,
-      { id: "ess", label: "Epworth Sleepiness Scale", type: "num", unit: "/24", hint: "Summenwert aus dem Fragebogen" },
+      type === 1 ? { id: "ctg", label: "CTG-Repeats (DMPK)", type: "num" } : null,
+      { id: "ess", label: "Epworth Sleepiness Scale", type: "num", unit: "/24" },
       type === 2 ? { id: "nrs", label: "Muskelschmerz (NRS)", type: "num", unit: "/10" } : null,
       { id: "pr", label: "EKG: PR-Intervall", type: "num", unit: "ms" },
       { id: "qrs", label: "EKG: QRS-Breite", type: "num", unit: "ms" },
@@ -37,7 +37,6 @@
     ].filter(Boolean);
     return {
       type: "scale", id: "mess", title: "Messwerte und Befunde", short: "Messwerte", kind: "Messwerte",
-      intro: "Nur ausgefüllte Werte erscheinen im Brief. Die Hinweise sind Orientierungswerte und ersetzen keine individuelle Beurteilung.",
       fields,
       init: (s, u) => { s.f.date = u.today(); },
       evaluate(s, u) {
@@ -85,7 +84,6 @@
   const mirs = {
     type: "scale", id: "mirs", title: "Muscular Impairment Rating Scale (MIRS)", short: "MIRS", tools: false, kind: "Score", textGroup: "Scores",
     source: "Mathieu et al., Neurology 2001. Stufen 1–5, für DM1 entwickelt.",
-    intro: "Ordinale Einstufung der Muskelbeteiligung bei DM1 nach klinischer Kraftprüfung. Die höchste zutreffende Stufe wählen.",
     groups: [{ items: [{ id: "mirs", label: "MIRS-Stufe", options: MIRS }] }],
     evaluate(s) {
       const v = s.i.mirs;
@@ -109,10 +107,10 @@
         { id: "schluck", l: "Schluckstörung, Dysarthrie erfragt" }
       ]},
       { title: "Herz", items: [
-        { id: "ekg", l: "12-Kanal-EKG", t: "12-Kanal-EKG abgeleitet", d: "mindestens jährlich; PR, QRS, QTc ins Modul „Messwerte“", flag: "jährlich" },
+        { id: "ekg", l: "12-Kanal-EKG", t: "12-Kanal-EKG abgeleitet", flag: "jährlich" },
         { id: "herzsym", l: "Palpitationen, Synkope, Präsynkope erfragt" },
         { id: "kardio", l: "Kardiologische Anbindung", d: "Langzeit-EKG, Echokardiographie bzw. kardiale MRT nach Befund", inp: "letzte Kontrolle" },
-        { id: "device", l: "Schrittmacher/ICD-Kontrolle", d: "falls vorhanden" }
+        { id: "device", l: "Schrittmacher/ICD-Kontrolle" }
       ]},
       { title: "Atmung und Schlaf", items: [
         { id: "atem", l: "Symptome nächtlicher Hypoventilation erfragt", d: "Orthopnoe, Morgenkopfschmerz, unruhiger Schlaf" },
@@ -153,7 +151,7 @@
         { id: "tumor", l: "Krebsvorsorge nach allgemeinen Empfehlungen", d: dm1 ? "erhöhtes Risiko u. a. für Haut-, Schilddrüsen- und Endometriumtumoren" : "möglicherweise erhöhtes Tumorrisiko" }
       ]},
       { title: "Procedere", items: [
-        { id: "register", l: "Registeraufnahme bzw. -update", d: "DM/NDM-Registeraufnahme" },
+        { id: "register", l: "Registeraufnahme bzw. -update" },
         { id: "kontrolle", l: "Nächste Kontrolle vereinbart", t: "Nächste Kontrolle", inp: "z. B. in 12 Monaten" }
       ]}
     ];
@@ -161,7 +159,6 @@
     return {
       type: "checklist", id: "check", title: "Checkliste Jahreskontrolle", short: "Jahreskontrolle", optional: true,
       source: dm1 ? "In Anlehnung an die Consensus-based Care Recommendations für DM1 (Ashizawa et al., Neurol Clin Pract 2018)." : "In Anlehnung an die Consensus-based Care Recommendations für DM2 (Schoser et al., Neurol Clin Pract 2019).",
-      intro: "Abhaken, was besprochen oder veranlasst wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
       groups: G
     };
   }
@@ -244,7 +241,7 @@
         { id: "symptome", l: "Multisystem-Anamnese", d: "Herz, Atmung/Schlaf, Augen, Magen-Darm, Hormone, Kognition, Schmerz" }
       ]},
       { title: "Basisdiagnostik", items: [
-        { id: "ekg", l: "12-Kanal-EKG", t: "12-Kanal-EKG abgeleitet", d: "PR, QRS, QTc ins Modul „Messwerte“" },
+        { id: "ekg", l: "12-Kanal-EKG", t: "12-Kanal-EKG abgeleitet" },
         { id: "kardio", l: "Kardiologische Erstvorstellung", d: "Langzeit-EKG, Echokardiographie, ggf. kardiale MRT" },
         { id: "lufu", l: "Lungenfunktion (FVC sitzend/liegend)" },
         { id: "schlaf", l: "Schlafanamnese, ggf. Polygraphie/Kapnometrie" },
@@ -261,14 +258,13 @@
         { id: "sozial", l: "Sozialberatung, Selbsthilfe (z. B. DGM)" }
       ]},
       { title: "Procedere", items: [
-        { id: "register", l: "Registeraufnahme", d: "DM/NDM-Registeraufnahme" },
+        { id: "register", l: "Registeraufnahme" },
         { id: "kontrolle", l: "Nächste Kontrolle vereinbart", t: "Nächste Kontrolle", inp: "z. B. in 12 Monaten" }
       ]}
     ];
     G.forEach(g => { g.items = g.items.filter(Boolean); });
     return {
       type: "checklist", id: "checkErst", title: "Checkliste Erstvorstellung", short: "Erstvorstellung", optional: true,
-      intro: "Abhaken, was erhoben, veranlasst oder besprochen wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
       groups: G
     };
   }

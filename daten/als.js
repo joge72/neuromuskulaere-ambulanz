@@ -125,12 +125,11 @@
   const alsfrs = {
     type: "scale", id: "alsfrs", title: "ALSFRS-R", short: "ALSFRS-R",
     kind: "Score", textGroup: "Scores",
-    intro: "12 Fragen, je 0–4 Punkte, maximal 48. Mit dem Symptombeginn wird die Progressionsrate (ΔFS) berechnet.",
     fields: [
       { id: "date", label: "Datum der Erhebung", type: "date" },
-      { id: "onset", label: "Symptombeginn", type: "date", hint: "Tag unbekannt: 15. des Monats wählen" },
-      { id: "peg", label: "PEG-Sonde", type: "choice", o: ["nein", "ja"], hint: "Bei „ja“ wird Frage 5b statt 5 erhoben" },
-      { id: "quick", label: "Schnelleingabe vom Bogen", type: "text", ph: "z. B. 443344444444", hint: "12 Werte der Reihe nach; füllt alle Fragen aus",
+      { id: "onset", label: "Symptombeginn (für ΔFS)", type: "date", hint: "Tag unbekannt: 15. des Monats" },
+      { id: "peg", label: "PEG-Sonde", type: "choice", o: ["nein", "ja"] },
+      { id: "quick", label: "Schnelleingabe vom Bogen", type: "text", ph: "z. B. 443344444444",
         onInput(s, v) {
           const d = String(v).replace(/[^0-9]/g, "");
           if (d.length !== 12 || /[5-9]/.test(d)) return false;
@@ -138,7 +137,7 @@
           s.exp = {}; s.f.quick = "";
           return true;
         } },
-      { id: "prev", type: "rows", label: "Frühere Scores", addLabel: "+ früherer Score", hint: "Gesamtwert oder 12 Einzelwerte; „Vorbrief einfügen“ füllt die Liste automatisch",
+      { id: "prev", type: "rows", label: "Frühere Scores", addLabel: "+ früherer Score", hint: "Gesamtwert oder 12 Einzelwerte",
         cols: [{ k: "v", label: "Früherer Score", ph: "44 oder 3-2-3-4-4-4-4-4-4-4-4-4" }, { k: "date", type: "date", label: "Datum" }] }
     ],
     init: (s, u) => { s.f.date = u.today(); s.f.peg = "nein"; },
@@ -154,7 +153,7 @@
       }
       const mo = u.months(s.f.onset, s.f.date);
       const dfs = calc.deltaFS(r.total, mo);
-      if (dfs !== null) rows.push({ l: "ΔFS (Progressionsrate)", v: `<b>${u.fmt(dfs, 2)}</b> Punkte/Monat (${calc.deltaFSClass(dfs)})`, n: `(48 − ${r.total}) / ${u.fmt(mo, 1)} Monate seit Symptombeginn. Orientierung: < 0,5 langsam, 0,5–1,0 intermediär, > 1,0 rasch.` });
+      if (dfs !== null) rows.push({ l: "ΔFS (Progressionsrate)", v: `<b>${u.fmt(dfs, 2)}</b> Punkte/Monat (${calc.deltaFSClass(dfs)})`, n: "< 0,5 langsam, 0,5–1,0 intermediär, > 1,0 rasch" });
       else if (s.f.onset) flags.push("Symptombeginn muss vor dem Erhebungsdatum liegen.");
       // frühere Scores: gültig, nicht vom selben Tag wie die aktuelle Erhebung, ältester zuerst
       const prevAll = ((s.list && s.list.prev) || []).map(x => ({ p: calc.parsePrev(x.v), date: x.date || "" }));
@@ -192,7 +191,6 @@
     type: "scale", id: "mess", title: "Messwerte", short: "Messwerte", kind: "Befund",
     /* je Thema eine Zeile: Handdynamometrie, Gewicht, Spirometrie */
     fieldRows: [["hand", "handR", "handL"], ["kg", "kgPre", "cm"], ["spiro", "fvc", "fvcL", "snip", "pcf", "pco2"]],
-    intro: "Nur ausgefüllte Werte erscheinen im Brief. Die Hinweise sind Orientierungswerte und ersetzen keine individuelle Beurteilung.",
     fields: [
       { id: "hand", label: "Handdynamometrie", type: "flag", flagLabel: "Handdynamometrie" },
       { id: "handR", label: "rechts", type: "num", unit: "kg", show: s => s.f.hand === "ja" },
@@ -249,7 +247,7 @@
   const REG = [["b", "bulbär"], ["oe", "obere Extremität"], ["ue", "untere Extremität"]];
   const kings = {
     type: "scale", id: "kings", title: "King's-Stadium", short: "King's", kind: "Score", textGroup: "Scores", deps: true,
-    intro: "Betroffene Regionen werden aus Neurostatus und ALSFRS-R vorgeschlagen. Per Klick bestätigen oder korrigieren; 4A/4B nach Indikation.",
+    intro: "Vorschläge aus Neurostatus und ALSFRS-R, per Klick korrigierbar.",
     evaluate(s, u, ctx) {
       const st = ctx ? ctx.state("status") : {}, af = ctx ? ctx.state("alsfrs") : { i: {}, f: {} }, ms = ctx ? ctx.state("mess") : { f: {} };
       const sug = calc.kingsRegions(st, af.i);
@@ -270,7 +268,7 @@
       rows.push({ l: "4A", v: btn("peg", peg, "Gastrostomie indiziert", eff("peg") === null && pegSug, ""), n: pegHelp });
       rows.push({ l: "4B", v: btn("niv", niv, "NIV indiziert", eff("niv") === null && nivSug, ""), n: nivHelp });
       const est = calc.kings(af.i || {}, pegSug);
-      if (calc.alsfrs(af.i || {}, pegSug).complete) rows.push({ l: "Zum Vergleich", v: `aus der ALSFRS-R geschätzt: ${est.label}`, n: "Balendra et al. 2014; unterschätzt frühe Stadien, 4A/4B erst bei liegender PEG bzw. laufender NIV" });
+      if (calc.alsfrs(af.i || {}, pegSug).complete) rows.push({ l: "Zum Vergleich", v: `aus der ALSFRS-R geschätzt: ${est.label}` });
       // „bulbär, obere und untere Extremität“ bzw. „bulbär und obere Extremität“
       const ext = reg.oe && reg.ue ? "obere und untere Extremität" : reg.oe ? "obere Extremität" : reg.ue ? "untere Extremität" : null;
       const regTxt = reg.b && ext ? (reg.oe && reg.ue ? "bulbär, " + ext : "bulbär und " + ext) : reg.b ? "bulbär" : ext;
@@ -365,11 +363,10 @@
 
   const check = {
     type: "checklist", id: "check", title: "Checkliste Verlaufskontrolle", short: "Checkliste", optional: true,
-    intro: "Abhaken, was besprochen oder veranlasst wurde; „n. r.“ markiert Punkte, die nicht relevant sind. Abgehakte Punkte erscheinen im Brief, offene rechts in der Übersicht.",
     groups: [
       { title: "Krankheitsverlauf", items: [
         { id: "verlauf", l: "Progression und neue Symptome erfragt", t: "Progression und neue Symptome erfragt", inp: "z. B. neue Schwäche li. Hand" },
-        { id: "alsfrs", l: "ALSFRS-R erhoben", d: "Modul oben" },
+        { id: "alsfrs", l: "ALSFRS-R erhoben" },
         { id: "status", l: "Neurologischer Status inkl. Kraftgrade" },
         { id: "gewicht", l: "Gewicht und BMI dokumentiert", d: "Verlust ≥ 5–10 % ist prognostisch ungünstig" }
       ]},
@@ -389,7 +386,7 @@
       ]},
       { title: "Atmung", items: [
         { id: "atemsym", l: "Atemsymptome erfragt", d: "Dyspnoe, Orthopnoe, Schlafqualität, Morgenkopfschmerz, Tagesmüdigkeit" },
-        { id: "lufu", l: "FVC sitzend/liegend, SNIP gemessen", d: "Modul „Messwerte“" },
+        { id: "lufu", l: "FVC sitzend/liegend, SNIP gemessen" },
         { id: "nacht", l: "Nächtliche Oxymetrie/Kapnometrie bzw. BGA veranlasst" },
         { id: "niv", l: "NIV-Indikation geprüft bzw. NIV-Adhärenz kontrolliert", inp: "Nutzungsdauer, Probleme" },
         { id: "husten", l: "Hustenassistenz geprüft", d: "Hustenstoß < 270 l/min" },
