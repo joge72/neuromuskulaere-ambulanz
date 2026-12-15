@@ -241,7 +241,7 @@
       if (snip !== null && snip < 40) flags.push("SNIP < 40 cmH₂O: NIV-Indikation prüfen.");
       if (pco2 !== null && pco2 > 45) flags.push("pCO₂ > 45 mmHg: Hyperkapnie, NIV-Indikation prüfen.");
       if (pcf !== null && pcf < 270) flags.push("Hustenstoß < 270 l/min: Hustenassistenz (Air-Stacking, mechanischer In-/Exsufflator) erwägen.");
-      return { headline: "", rows: rows.length ? rows : [{ l: "Ergebnis", v: "Noch keine Werte eingetragen." }], flags, text: parts.length ? "Messwerte: " + parts.join("; ") + "." : "" };
+      return { headline: "", rows: rows.length ? rows : [{ l: "Ergebnis", v: "Noch keine Werte eingetragen." }], flags, text: parts.length ? "Messwerte:\n" + parts.join("; ") + "." : "" };
     }
   };
 

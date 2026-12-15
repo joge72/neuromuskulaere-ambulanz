@@ -510,7 +510,7 @@
     m.fields.filter(vis).forEach(f => {
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
-        const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim()).map(([k, l]) => `${l}: ${s.f[f.id + ":" + k].trim()}`);
+        const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim()).map(([k, l]) => `${l}:\n${s.f[f.id + ":" + k].trim()}`);
         if (sub.length) out.push(`${f.tl || f.l}:\n${sub.join("\n")}`);
         return;
       }
@@ -525,7 +525,8 @@
       if (f.type === "toggle" && !s.on[f.id]) return;
       const v = (s.f[f.id] || "").trim();
       if (!v) return;
-      const t = f.nolabel ? v : f.block ? `${f.tl || f.l}:\n${v}` : `${f.tl || f.l}: ${v}`;
+      // Im Brief steht jede Überschrift in einer eigenen Zeile, der Text beginnt darunter
+      const t = f.nolabel ? v : `${f.tl || f.l}:\n${v}`;
       // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
       if (f.nolabel && out.length) out[out.length - 1] += "\n" + t; else out.push(t);
     });
@@ -578,9 +579,9 @@
           const v = (s.v[it.id] || "").trim();
           return (it.t || it.l) + (v ? ` (${v})` : "");
         });
-        return parts.length ? `${g.title}: ${parts.join("; ")}.` : null;
+        return parts.length ? `${g.title}:\n${parts.join("; ")}.` : null;
       }).filter(Boolean);
-      return lines.length ? (m.textTitle ? m.textTitle + "\n" : "") + lines.join("\n") : "";
+      return lines.length ? (m.textTitle ? m.textTitle + "\n" : "") + lines.join("\n\n") : "";
     }
     if (m.type === "snippets") {
       return m.items.filter(vis).filter(it => s.on[it.id]).map(it => (s.txt[it.id] ?? it.text).trim()).filter(Boolean).join("\n\n");

@@ -69,7 +69,7 @@
         else if (fvc !== null && fvc < 80) flags.push("FVC < 80 %: nächtliche Hypoventilation ausschließen.");
         if (ck !== null) parts.push(`CK ${u.fmt(ck, 0)} U/l`);
         const datum = s.f.date ? ` (${u.fmtD(s.f.date)})` : "";
-        return { headline: "", rows: rows.length ? rows : [{ l: "Ergebnis", v: "Noch keine Werte eingetragen." }], flags, text: parts.length ? `Befunde${datum}: ` + parts.join("; ") + "." : "" };
+        return { headline: "", rows: rows.length ? rows : [{ l: "Ergebnis", v: "Noch keine Werte eingetragen." }], flags, text: parts.length ? `Befunde${datum}:\n` + parts.join("; ") + "." : "" };
       }
     };
   }

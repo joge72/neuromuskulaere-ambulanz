@@ -237,9 +237,9 @@ eq("Frage 12 ohne Stundenangaben", af.groups[3].items[2].options.some(o => /h\)/
 /* Messwerte: Spirometrie nur nach Anklicken */
 const messM = data.als.modules.find(m => m.id === "mess");
 eq("FVC ohne Klick nicht im Text", messM.evaluate({ f: { fvc: "70" } }, u).text, "");
-eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u).text, "Messwerte: FVC sitzend 70 % Soll.");
+eq("FVC nach Klick im Text", messM.evaluate({ f: { spiro: "ja", fvc: "70" } }, u).text, "Messwerte:\nFVC sitzend 70 % Soll.");
 eq("Handdynamometrie ohne Klick nicht im Text", messM.evaluate({ f: { handR: "30" } }, u).text, "");
-eq("Messwerte-Reihenfolge im Brief", messM.evaluate({ f: { hand: "ja", handR: "32", kg: "70", spiro: "ja", fvc: "80" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg; Gewicht 70,0 kg; FVC sitzend 80 % Soll.");
+eq("Messwerte-Reihenfolge im Brief", messM.evaluate({ f: { hand: "ja", handR: "32", kg: "70", spiro: "ja", fvc: "80" } }, u).text, "Messwerte:\nHanddynamometrie rechts 32 kg; Gewicht 70,0 kg; FVC sitzend 80 % Soll.");
 eq("Messwerte je Thema eine Zeile", messM.fieldRows.map(r => r[0]), ["hand", "kg", "spiro"]);
 
 
@@ -270,7 +270,7 @@ const k4 = kMod.evaluate({ f: { reg_b: "ja", reg_oe: "ja", reg_ue: "ja" } }, u, 
 eq("King's 3 Regionen sprachlich", k4.text, "King's-Stadium 3 (bulbär, obere und untere Extremität betroffen).");
 eq("Kein ALSFRS-Vergleich bei leerer Skala", k4.rows.some(r => r.l === "Zum Vergleich"), false);
 eq("ALSFRS-R zeigt King's nicht mehr", alsMod.evaluate(st, u).rows.some(r => r.l.startsWith("King")), false);
-eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32", handL: "28" } }, u).text, "Messwerte: Handdynamometrie rechts 32 kg, links 28 kg.");
+eq("Handdynamometrie nach Klick", messM.evaluate({ f: { hand: "ja", handR: "32", handL: "28" } }, u).text, "Messwerte:\nHanddynamometrie rechts 32 kg, links 28 kg.");
 
 /* Vorbrief: selbst erzeugten Brief zurücklesen */
 const VB = globalThis.NMA.vorbrief;
@@ -328,6 +328,10 @@ eq("Knopf und Brieftext getrennt", alsChips.find(c => c[0] === "ALS-Board"), ["A
 eq("Basis Lungenfunktion an der Pulmologie", alsChips.find(c => c[0] === "Basis Lungenfunktion")[1].includes("Universitätsklinik für Pulmologie, Leitstelle 6L"), true);
 eq("Pulmo ng/h.o. auch bei ALS", ["Pulmo ng", "Pulmo h.o."].every(k => alsChips.some(c => c[0] === k)), true);
 eq("Kardio/Augen nur bei DM", [alsChips.some(c => /^(Kardio|Augen)/.test(c[0])), dmChips.filter(c => /^(Kardio|Augen)/.test(c[0])).length], [false, 4]);
+
+/* Vorbrief im neuen Format (Überschrift in eigener Zeile) */
+const pvNeu = VB.parse("Anamnese:\nZunehmende Schwäche.\n\nFrühere Erkrankungen:\nArterielle Hypertonie\n\nMedikamente:\nRiluzol 50 mg 1-0-1\n\nFamilienanamnese:\nLeer.\n\nSozialanamnese:\nPensionist\n\nMesswerte:\nGewicht 70,0 kg.", SIGS);
+eq("Vorbrief: neues Format", [pvNeu.vorerk, pvNeu.fam, pvNeu.sozial, pvNeu.meds.length], ["Arterielle Hypertonie", "Leer.", "Pensionist", 1]);
 
 /* Eindeutige IDs je Seite */
 for (const k of ["als", "dm1", "dm2"]) {
