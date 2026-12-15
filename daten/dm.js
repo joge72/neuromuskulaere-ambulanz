@@ -197,8 +197,8 @@
             o: dm1 ? [["ua", "Unterarme distal"], ["hand", "Handmuskulatur"], ["schulter", "Schultergürtel"]] : [["schulter", "Schultergürtel"], ["oa", "Oberarme"]] },
           B.ton("tonOE"),
           { id: "mrcOE", l: "Kraft", grid: "mrc", rows: dm1
-            ? [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], [M.fflex[0], "Fingerbeugung (tief)"], [M.fspr[0], "Fingerspreizen"]]
-            : [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], [M.fflex[0], "Fingerbeugung (tief)"]] },
+            ? [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], [M.fflex[0], "Fingerbeugung (tief)"], [M.fext[0], "Fingerstreckung"], [M.fspr[0], "Fingerspreizen"]]
+            : [[M.schab[0], "Schulterabduktion", false, true], [M.elle[0], "Ellbogenextension"], [M.ellf[0], "Ellbogenflexion", false, true], [M.handext[0], "Handgelenksstreckung", false, true], [M.fflex[0], "Fingerbeugung (tief)"], [M.fext[0], "Fingerstreckung"], [M.fspr[0], "Fingerspreizen"]] },
           B.merOE,
           B.sens("sensOE")
         ]},
@@ -207,8 +207,8 @@
             o: dm1 ? [["unter", "Atrophie Unterschenkel"], ["ober", "Atrophie Oberschenkel"]] : [["wade", "Wadenhypertrophie"], ["ober", "Atrophie Oberschenkel"]] },
           B.ton("tonUE"),
           { id: "mrcUE", l: "Kraft", grid: "mrc", rows: dm1
-            ? [[M.hfl[0], "Hüftflexion", false, true], [M.kext[0], "Kniestreckung", false, true], [M.df[0], "Fußdorsalflexion", false, true], [M.pf[0], "Plantarflexion"]]
-            : [[M.hfl[0], "Hüftflexion", false, true], [M.hext[0], "Hüftextension"], [M.habd[0], "Hüftabduktion"], [M.kext[0], "Kniestreckung", false, true], [M.kfl[0], "Kniebeugung"], [M.df[0], "Fußdorsalflexion", false, true]] },
+            ? [[M.hfl[0], "Hüftflexion", false, true], [M.kext[0], "Kniestreckung", false, true], [M.kfl[0], "Kniebeugung"], [M.df[0], "Fußdorsalflexion", false, true], [M.pf[0], "Plantarflexion"]]
+            : [[M.hfl[0], "Hüftflexion", false, true], [M.hext[0], "Hüftextension"], [M.habd[0], "Hüftabduktion"], [M.kext[0], "Kniestreckung", false, true], [M.kfl[0], "Kniebeugung"], [M.df[0], "Fußdorsalflexion", false, true], [M.pf[0], "Plantarflexion"]] },
           B.merUE,
           B.bab,
           B.sens("sensUE")
@@ -304,13 +304,13 @@
   NMA.data.dm1 = {
     id: "dm1", title: "Myotone Dystrophie Typ 1", calc,
     visits: false,
-    order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "tools"] },
-    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus([DIAGNOSE(1)]), NMA.ns.proc(PROC_CHIPS.concat(PROC_DM(1))), linksFor(1)]
+    order: { alle: ["anam", "status", "mrcsum", "mirs", "mess", "checkErst", "check", "zus", "proc", "reg", "tools"] },
+    modules: [anam(1), status(1), NMA.ns.mrcsum(SUM), mirs, messModule(1), checkErst(1), checklist(1), NMA.ns.zus([DIAGNOSE(1)]), NMA.ns.proc(PROC_CHIPS.concat(PROC_DM(1))), NMA.registerModule("dm1"), linksFor(1)]
   };
   NMA.data.dm2 = {
     id: "dm2", title: "Myotone Dystrophie Typ 2", calc,
     visits: false,
-    order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "tools"] },
-    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus([DIAGNOSE(2)]), NMA.ns.proc(PROC_CHIPS.concat(PROC_DM(2))), linksFor(2)]
+    order: { alle: ["anam", "status", "mrcsum", "mess", "checkErst", "check", "zus", "proc", "reg", "tools"] },
+    modules: [anam(2), status(2), NMA.ns.mrcsum(SUM), messModule(2), checkErst(2), checklist(2), NMA.ns.zus([DIAGNOSE(2)]), NMA.ns.proc(PROC_CHIPS.concat(PROC_DM(2))), NMA.registerModule("dm2"), linksFor(2)]
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3,7 +3,9 @@
 require("../assets/nma.js");
 require("../daten/neurostatus.js");
 require("../daten/als.js");
+require("../daten/register.js");
 require("../daten/dm.js");
+require("../daten/ndm.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -333,8 +335,36 @@ eq("Kardio/Augen nur bei DM", [alsChips.some(c => /^(Kardio|Augen)/.test(c[0])),
 const pvNeu = VB.parse("Anamnese:\nZunehmende Schwäche.\n\nFrühere Erkrankungen:\nArterielle Hypertonie\n\nMedikamente:\nRiluzol 50 mg 1-0-1\n\nFamilienanamnese:\nLeer.\n\nSozialanamnese:\nPensionist\n\nMesswerte:\nGewicht 70,0 kg.", SIGS);
 eq("Vorbrief: neues Format", [pvNeu.vorerk, pvNeu.fam, pvNeu.sozial, pvNeu.meds.length], ["Arterielle Hypertonie", "Leer.", "Pensionist", 1]);
 
+/* Registeraufnahme: Registerliste aus den Abschnitten der Seite */
+const REG = globalThis.NMA.register;
+const regCtx = (page, st) => ({ state: id => st[id], groups: id => id === "status" ? data[page].modules.find(m => m.id === "status").groups : [] });
+const stDM1 = {
+  status: { x: { griff: { sel: ["ja", "warm"] }, perk: { sel: ["thenar"] }, ptosis: { sel: ["ptosis"], side: "bds" }, sprache: { sel: ["n"] }, gesicht: { sel: ["myop"] } },
+            g: { mrcOE: { schab_r: "5", schab_l: "4-" }, mrcNacken: { nflex: "4" } } },
+  anam: { f: { anam: "Zunehmende Griffsteife." }, on: {}, list: { med: [{ name: "Mexiletin 200 mg", sig: "1-0-1" }] } },
+  mess: { f: { ess: "12", ctg: "450" } }, zus: { f: { zus: "DM1, stabil." } }, proc: { f: { proc: "- Kontrolle in zwölf Monaten." } }
+};
+const regDM1 = REG.regText({ f: { gen: "ja", meth: "Einzelgen", fam: "nein", allerg: "keine" } }, regCtx("dm1", stDM1), "dm1");
+const secTitles = regDM1.split("\n\n").map(b => b.split("\n")[0]);
+eq("Register: Abschnitte in alter Reihenfolge", secTitles, ["ANAMNESE", "DIAGNOSE", "FAMILIENANAMNESE", "GENETIK", "MUSKELKRAFT", "MYOTONIE", "WEITERE SYMPTOME", "ZUSAMMENFASSUNG", "PROCEDERE"]);
+const regLines = regDM1.split("\n");
+const hasL = l => regLines.includes(l);
+eq("Register: aus Anamnese", [hasL("Anamnese: Zunehmende Griffsteife."), hasL("Medikamente: Mexiletin 200 mg 1-0-1"), hasL("Allergien: keine")], [true, true, true]);
+eq("Register: Diagnose und Gen aus der Seite", [hasL("Diagnose: DM1"), hasL("Kausales Gen: DMPK"), hasL("Repeatgröße (DM): ca. 450 CTG")], [true, true, true]);
+eq("Register: Kraftgrade aus dem Neurostatus", [hasL("Nackenflexion MRC-Kraftgrad: 4"), hasL("Schulterabduktion rechts MRC-Kraftgrad: 5"), hasL("Schulterabduktion links MRC-Kraftgrad: 4"), hasL("Schwäche proximal OEX: ja")], [true, true, true, true]);
+eq("Register: Myotonie aus dem Neurostatus", [hasL("Aktionsmyotonie Hand (Faustschluss): ja"), hasL("Perkussionsmyotonie Thenar: ja"), hasL("Myotonie Zunge: nein"), hasL("Warm-up-Phänomen: ja")], [true, true, true, true]);
+eq("Register: weitere Symptome", [hasL("Dysarthrie/Dysphonie: nein"), hasL("Tagesschläfrigkeit: ja"), hasL("Ptosis: ja"), hasL("Ptosis, Seite: beidseits"), hasL("Facies myopathica: ja")], [true, true, true, true, true]);
+eq("Register: Zusammenfassung und Procedere", [hasL("Zusammenfassung / Beurteilung: DM1, stabil."), hasL("- Kontrolle in zwölf Monaten.")], [true, true]);
+eq("Register: leer ohne Angaben", REG.regText({ f: {} }, regCtx("dm2", {}), "dm2"), "DIAGNOSE\nDiagnose: DM2");
+const regNDM = REG.regText({ f: { diag: "Paramyotonia congenita", gen: "ja", gene: "SCN4A", cdna: "c.4108C>T" } },
+  regCtx("ndm", { status: { x: { parad: { sel: ["ja"] }, lidmyo: { sel: ["n"] }, volumen: { sel: ["wade"] } }, g: {} } }), "ndm").split("\n");
+eq("Register NDM: Diagnose, Gen, Variante", ["Diagnose: Paramyotonia congenita", "Kausales Gen: SCN4A", "cDNA-Position (NDM): c.4108C>T"].every(l => regNDM.includes(l)), true);
+eq("Register NDM: paradoxe Myotonie, Lidmyotonie, Hypertrophie", ["Paradoxe Myotonie: ja", "Myotonie der Augenlider: nein", "Muskelhypertrophie: ja"].every(l => regNDM.includes(l)), true);
+eq("Registeraufnahme auf DM1, DM2, NDM, zugeklappt", ["dm1", "dm2", "ndm"].map(k => { const m = data[k].modules.find(x => x.id === "reg"); return !!m && m.optional; }), [true, true, true]);
+eq("Kraftraster enthalten alle Register-Muskeln", ["dm1", "dm2", "ndm"].map(k => REG.MRC.every(([rid]) => data[k].modules.find(m => m.id === "status").groups.some(g => g.items.some(it => it.grid === "mrc" && it.rows.some(r => r[0] === rid))))), [true, true, true]);
+
 /* Eindeutige IDs je Seite */
-for (const k of ["als", "dm1", "dm2"]) {
+for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const ids = data[k].modules.map(m => m.id);
   eq(k + " Modul-IDs eindeutig", new Set(ids).size, ids.length);
   data[k].modules.filter(m => m.type === "checklist" || m.type === "exam").forEach(m => {

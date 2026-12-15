@@ -260,7 +260,7 @@
   /* ---------- Zustand ---------- */
   let DEF = null, ST = {}, INC = {}, appendOpen = false, VISIT = null;
   const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {}, list: {}, exp: {}, note: {} });
-  let DIRTY = false, COMPACT = true;   // Kompaktansicht des Neurostatus ist Standard   // DIRTY: es gibt Eingaben (Nachfrage vor dem Verlassen der Seite)
+  let DIRTY = false, COMPACT = true, TAB = "brief";   // Kompaktansicht des Neurostatus ist Standard   // DIRTY: es gibt Eingaben (Nachfrage vor dem Verlassen der Seite)
   const mod = id => DEF.modules.find(m => m.id === id);
   const vis = x => !x.visit || !VISIT || x.visit === VISIT;
   /* sichtbare Module, ggf. je Konsultationsart in eigener Reihenfolge (def.order) */
@@ -544,12 +544,16 @@
   const OPENM = {};
   const active = m => !m.optional || OPENM[m.id];
 
+  /* Kontext für Module, die Werte anderer Module lesen (z. B. Registeraufnahme) */
+  const CTX = () => ({ state: id => ST[id], module: id => mod(id), groups: id => mod(id) && mod(id).type === "exam" ? examGroups(mod(id)) : [], u, page: DEF });
+
   function moduleHTML(m) {
     if (!active(m)) {
       return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>
         <button type="button" class="btn small" data-act="mopen" data-m="${m.id}" data-key="${m.id}|mopen" aria-expanded="false">+ öffnen</button></div>`;
     }
-    const body = { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody, exam: examBody, form: formBody }[m.type](m);
+    const body = m.type === "custom" ? m.render(ST[m.id], CTX())
+      : { scale: scaleBody, checklist: checklistBody, snippets: snippetsBody, links: linksBody, exam: examBody, form: formBody }[m.type](m);
     return `<div class="m-head"><div><span class="kind">${u.esc(m.kind || KIND[m.type])}</span><h2>${u.esc(m.title)}</h2></div>${m.source ? `<span class="src">${m.source}</span>` : ""}${m.optional ? `<button type="button" class="btn small" data-act="mopen" data-m="${m.id}" data-key="${m.id}|mopen" aria-expanded="true">schließen</button>` : ""}</div><div class="m-body">${body}</div>`;
   }
 
@@ -583,6 +587,7 @@
       }).filter(Boolean);
       return lines.length ? (m.textTitle ? m.textTitle + "\n" : "") + lines.join("\n\n") : "";
     }
+    if (m.type === "custom") return m.text ? m.text(s, CTX()) : "";
     if (m.type === "snippets") {
       return m.items.filter(vis).filter(it => s.on[it.id]).map(it => (s.txt[it.id] ?? it.text).trim()).filter(Boolean).join("\n\n");
     }
@@ -615,7 +620,18 @@
     });
     const open = openItems();
     if (appendOpen && open.length) blocks.push("Noch offen: " + open.map(o => o.it.l).join("; ") + ".");
-    ta.value = blocks.length ? blocks.join("\n\n") : "Noch keine Angaben.";
+    const brief = blocks.length ? blocks.join("\n\n") : "Noch keine Angaben.";
+    // zweiter Reiter (z. B. Registerliste), nur solange das zugehörige Modul geöffnet ist
+    const regM = MODS().find(m => m.regText && active(m));
+    const tabs = document.getElementById("outTabs");
+    if (tabs) tabs.hidden = !regM;
+    if (!regM) TAB = "brief";
+    document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === TAB)));
+    const head = document.getElementById("outTitle");
+    if (head) head.textContent = TAB === "reg" ? "Registerliste" : "Text für den Arztbrief";
+    const inc = document.getElementById("outInc");
+    if (inc) inc.hidden = TAB === "reg";
+    ta.value = TAB === "reg" && regM ? (regM.regText(ST[regM.id], CTX()) || "Noch keine Angaben.") : brief;
 
     const box = document.getElementById("openBox");
     if (!MODS().some(m => m.type === "checklist" && active(m))) { box.hidden = true; } else {
@@ -633,6 +649,7 @@
       if (m.type === "checklist") { const tot = clGroups(m).reduce((x, g) => x + g.items.length, 0); const n = clGroups(m).reduce((x, g) => x + g.items.filter(it => s.c[it.id] || s.na[it.id]).length, 0); txt = n ? `${n}/${tot}` : ""; }
       if (m.type === "exam") { const c = examCount(m); txt = c.n ? `${c.n}/${c.tot}` : ""; }
       if (m.type === "form") { const n = formCount(m); txt = n ? String(n) : ""; }
+      if (m.type === "custom" && m.count) { const n = m.count(s, CTX()); txt = n ? String(n) : ""; }
       if (m.type === "snippets") { const n = m.items.filter(vis).filter(it => s.on[it.id]).length; txt = n ? String(n) : ""; }
       a.textContent = txt;
       a.parentElement.classList.toggle("has", !!txt);
@@ -640,7 +657,7 @@
   }
 
   function refreshDeps(changed) {
-    MODS().filter(x => x.deps && x.id !== changed).forEach(x => refreshResult(x.id));
+    MODS().filter(x => x.deps && x.id !== changed).forEach(x => x.type === "custom" ? (active(x) && renderModule(x.id)) : refreshResult(x.id));
   }
 
   function refreshResult(id) {
@@ -689,15 +706,16 @@
       return;
     }
     const mods = MODS();
-    const outMods = mods.filter(m => m.type !== "links");
+    const outMods = mods.filter(m => m.type !== "links" && !(m.type === "custom" && !m.text));
     document.body.innerHTML = header + `
       <nav class="sec" aria-label="Abschnitte"><div class="in pad">${mods.map(m => `<a href="#m-${m.id}" data-nav="${m.id}">${u.esc(m.short || m.title)}<span class="n"></span></a>`).join("")}</div></nav>
       <div class="wrap pad">
         <main>${mods.map(m => (m.heading ? `<h2 class="sec-h">${u.esc(m.heading)}</h2>` : "") + `<section class="m" id="m-${m.id}"></section>`).join("")}</main>
         <aside class="out-col">
           <div class="out">
-            <div class="out-head"><b>Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>
-            <div class="out-inc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}"${INC[m.id] === false ? "" : " checked"}>${u.esc(m.short || m.title)}</label>`).join("")}
+            <div class="out-tabs" id="outTabs" role="tablist" hidden><button type="button" role="tab" data-act="tab" data-tab="brief" aria-selected="true">Arztbrief</button><button type="button" role="tab" data-act="tab" data-tab="reg" aria-selected="false">Registerliste</button></div>
+            <div class="out-head"><b id="outTitle">Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>
+            <div class="out-inc" id="outInc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}"${INC[m.id] === false ? "" : " checked"}>${u.esc(m.short || m.title)}</label>`).join("")}
               ${mods.some(m => m.type === "checklist") ? `<label><input type="checkbox" id="appendOpen"${appendOpen ? " checked" : ""}>offene Punkte anhängen</label>` : ""}</div>
             <textarea id="outText" aria-label="Text für den Arztbrief" spellcheck="false" readonly></textarea>
           </div>
@@ -762,6 +780,7 @@
       const act = b.dataset.act;
       if (act === "visit") { VISIT = b.dataset.v; renderShell(); window.scrollTo(0, 0); return; }
       if (act === "copy") { copyOut(b); return; }
+      if (act === "tab") { TAB = b.dataset.tab; renderOutput(); return; }
       if (act === "print") { window.print(); return; }
       if (act === "reset") { if (confirm("Alle Eingaben auf dieser Seite löschen?")) { DIRTY = false; location.reload(); } return; }
       if (act === "vbopen" || act === "vbclose") {
@@ -789,6 +808,12 @@
       const m = b.dataset.m ? mod(b.dataset.m) : null, s = m ? ST[m.id] : null;
       if (!m) return;
       const id = b.dataset.i;
+      if (act.startsWith("c:") && m.onAct) {
+        m.onAct(act.slice(2), b.dataset, s);
+        DIRTY = true;
+        renderModule(m.id); refreshDeps(m.id); renderOutput();
+        return;
+      }
       switch (act) {
         case "opt": {
           const v = +b.dataset.v;
@@ -890,6 +915,7 @@
       if (t.dataset.ci) s.v[t.dataset.ci] = t.value;
       if (t.dataset.si) s.txt[t.dataset.si] = t.value;
       if (t.dataset.xi && s.x[t.dataset.xi]) s.x[t.dataset.xi].note = t.value;
+      if (t.dataset.cf) s.f[t.dataset.cf] = t.value;   // Eingaben eigener Module
       if (t.dataset.row) { s.list[t.dataset.row][+t.dataset.idx][t.dataset.rf] = t.value; refreshResult(m.id); refreshDeps(m.id); }
       if (t.dataset.med) {
         const r = s.list[t.dataset.med][+t.dataset.idx];

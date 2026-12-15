@@ -15,6 +15,7 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 | `als.html` | ALS: ein Werkzeug für jede Konsultation, Abschnitte nach Bedarf; Neurostatus; ALSFRS-R mit ΔFS, Verlauf, King's- und MiToS-Stadium; Gewicht und Atemfunktion; Checklisten; Textbausteine |
 | `dm1.html` | DM1: ein Werkzeug für jede Konsultation, Checklisten nach Bedarf; Neurostatus; MIRS, Epworth, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
 | `dm2.html` | DM2: ein Werkzeug für jede Konsultation, Checklisten nach Bedarf; Neurostatus; Epworth, Schmerz, EKG/FVC mit Hinweisen; Checklisten nach Konsensus-Empfehlungen; Textbausteine |
+| `ndm.html` | Nicht-dystrophe Myotonien und periodische Paralysen: ein Werkzeug, Diagnose per Auswahl; Neurostatus, Messwerte (EKG, CK, Kalium), Procedere |
 
 ## Aufbau
 
@@ -26,6 +27,8 @@ assets/nma.js       gemeinsamer Programmteil: Skalen, Checklisten, Textbausteine
 daten/neurostatus.js Bausteine für den Neurostatus (MRC-Muskelgruppen, Reflexe, Gang …)
 daten/als.js        Inhalte ALS (Neurostatus, Skalen, Rechenregeln, Checklisten, Textbausteine)
 daten/dm.js         Inhalte DM1 und DM2
+daten/ndm.js        Inhalte NDM
+daten/register.js   Registeraufnahme DM/NDM (Felder, Übernahme, Registerliste)
 tests/run.js        Prüfung der Rechenregeln: node tests/run.js
 ```
 
@@ -42,6 +45,7 @@ Die Seite läuft über GitHub Pages (Settings → Pages → Branch `main`, Ordne
 - **Vorbrief einfügen** (oben auf den Krankheitsseiten): Den letzten Arztbrief einfügen; übernommen werden alle früheren ALSFRS-R- und MRC-Sum-Werte mit Datum, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Ausgefüllte Felder werden nicht überschrieben. Im neuen Brief stehen alle Werte untereinander, so wächst der Verlauf von Brief zu Brief mit.
 - **Neurostatus**: Kompaktansicht ist Standard; Ergänzungen per ✎.
 - **ALSFRS-R-Schnelleingabe**: die 12 Werte vom Bogen in ein Feld tippen (z. B. `443344444444`); beantwortete Fragen werden einzeilig angezeigt und lassen sich per Klick ändern.
+- **Registeraufnahme** (DM1, DM2, NDM): einmalig aufklappen; registerspezifische Felder ergänzen, alles andere wird aus Anamnese, Neurostatus, Messwerten, Zusammenfassung und Procedere übernommen. Rechts erscheint dann der Reiter „Registerliste“ (Format wie die bisherige DM/NDM-Registeraufnahme).
 - Der Brieftext ist schreibgeschützt; nachbearbeitet wird im Arztbrief.
 - Vor dem Schließen oder Neuladen mit Eingaben fragt die Seite nach.
 

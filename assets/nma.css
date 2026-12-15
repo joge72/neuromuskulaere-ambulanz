@@ -282,6 +282,24 @@ table.grid tbody th{font-weight:400}
 .row-cell.n{flex:0 0 auto}
 .row-cell.n input{width:84px}
 
+/* Reiter Arztbrief / Registerliste */
+.out-tabs{display:flex;border-bottom:1px solid var(--line)}
+.out-tabs button{flex:1;border:0;background:var(--soft);padding:9px 12px;font-weight:700;font-size:.9rem;cursor:pointer;color:var(--muted)}
+.out-tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 -3px 0 var(--accent)}
+
+/* Registeraufnahme */
+.reg-sec{margin-bottom:12px}
+.reg-sec h3{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
+.reg-sec:first-child h3{margin-top:0}
+.reg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 16px}
+.reg-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.reg-f.wide{grid-column:1/-1}
+.reg-f > .lab{font-size:.8rem;color:var(--muted);font-weight:700}
+.reg-f input,.reg-f textarea{font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;width:100%}
+.reg-f .unit input{max-width:120px}
+.reg-auto{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.84rem;color:var(--muted);background:var(--ok-soft);border-radius:8px;padding:6px 10px;margin-bottom:8px}
+.reg-auto b{color:var(--ink);font-weight:400}
+
 @media print{
   nav.sec,.top-actions,aside.out-col,.m-tools,.na-btn,.choose,.vb,.vb-note,.note-btn{display:none!important}
   .wrap{display:block}
