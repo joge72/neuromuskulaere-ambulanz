@@ -315,7 +315,7 @@ for (const k of ["als", "dm1", "dm2"]) {
   eq(k + " Procedere-Knöpfe zeilenweise", [pf.chipLines, pf.chips.length > 5], [true, true]);
 }
 const alsChips = data.als.modules.find(m => m.id === "proc").fields[0].chips, dmChips = data.dm1.modules.find(m => m.id === "proc").fields[0].chips;
-const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "Pulmo ng", "Pulmo h.o.", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio ng", "Kardio h.o.", "Augen ng", "Augen h.o.", "Laborkontrolle", "Notfallpass", "Genetische Beratung", "Pflegestufe", "Erhöhung Pflegestufe", "Behindertenpass", "Barrierefreie Wohnung"];
+const shared = ["Physiotherapie", "Ergotherapie", "Logopädie", "Basis Lungenfunktion", "Kapnometrie/Polygraphie", "Pulmo ng", "Pulmo h.o.", "ALS-Board", "Ernährung", "Hilfsmittel", "Kardio ng", "Kardio h.o.", "Augen ng", "Augen h.o.", "Laborkontrolle", "Notfallpass", "Genetische Beratung", "Pflegestufe", "Erhöhung Pflegestufe", "Behindertenpass", "Barrierefreie Wohnung", "FSW"];
 eq("ALS Procedere-Knöpfe", alsChips.map(c => c[0]), ["Kontrolle", "Riluzol-Beginn", "Riluzol"].concat(shared.filter(x => !["Kardio ng", "Kardio h.o.", "Augen ng", "Augen h.o.", "Laborkontrolle", "Notfallpass"].includes(x)), ["Genetik", "PEG-Aufklärung", "NIV-Einleitung", "Vorausplanung"]));
 eq("ALS-Procedere unpersönlich", alsChips.filter(c => /\b(wir|Wir|unser|uns)\b/.test(c[1])).map(c => c[0]), []);
 eq("ALS ohne Textbausteine-Modul", data.als.modules.some(m => m.type === "snippets"), false);

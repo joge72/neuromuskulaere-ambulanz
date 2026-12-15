@@ -92,7 +92,8 @@
     ["Pflegestufe", "Beantragung einer Pflegestufe über die Pensionsversicherung."],
     ["Erhöhung Pflegestufe", "Aufgrund der Progression der Grunderkrankung und der damit verbundenen Einschränkungen im Alltag besteht eine deutliche Zunahme des Pflegebedarfs, sodass die aktuelle Pflegestufe [XY] aus neurologischer Sicht inadäquat erscheint."],
     ["Behindertenpass", "Falls erwünscht, ist eine Beantragung des Behindertenpasses online unter www.sozialministeriumservice.gv.at möglich."],
-    ["Barrierefreie Wohnung", "Die derzeitige Wohnsituation ist in Anbetracht der Einschränkungen insuffizient, sodass die Zuerkennung einer barrierefreien Wohnung dringend notwendig ist."]
+    ["Barrierefreie Wohnung", "Die derzeitige Wohnsituation ist in Anbetracht der Einschränkungen insuffizient, sodass die Zuerkennung einer barrierefreien Wohnung dringend notwendig ist."],
+    ["FSW", "Beratung über Unterstützung zu Hause über den FSW (Fonds Soziales Wien) erfolgt."]
   ];
   ns.kontrolle = monate => ["Kontrolle", `Kontrolle in der neuromuskulären Ambulanz in ${monate} Monaten, bei Fragen jederzeit früher nach telefonischer Terminvereinbarung unter 01 40400 31240.`];
 
