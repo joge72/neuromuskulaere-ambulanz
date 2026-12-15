@@ -1,0 +1,79 @@
+# Übergabe-Notiz für Claude
+
+Diese Datei fasst zusammen, was in früheren Chats vereinbart wurde. Bitte zu Beginn lesen und
+bei neuen Vereinbarungen aktualisieren.
+
+## Projekt
+
+- **neurojg**: Arbeitshilfen für Befund und Dokumentation in der Neurologie (Universitätsklinik,
+  neuromuskuläre Ambulanz). Startseite `index.html` mit zwei Bereichen:
+  - **END** – Befundgenerator Elektrodiagnostik, eigenes Repository `joge72/befundgebertator`
+    (https://joge72.github.io/befundgebertator/)
+  - **NMA** – Neuromuskuläre Ambulanz, `nma.html`: Kacheln ALS, DM1, DM2, NDM sowie die alten
+    Werkzeuge ALS-Symptomcheck und DM/NDM-Register (nur Namen, keine Beschreibungen).
+- Live über GitHub Pages aus `main`: https://joge72.github.io/neuromuskulaere-ambulanz/
+- Reine HTML/JS-Seiten, kein Build, kein Server. Es wird nichts gespeichert (Datenschutz);
+  vor dem Verlassen einer Seite mit Eingaben fragt der Browser nach.
+- Nutzer: Neurologe, schreibt Deutsch (Österreich: Leitstellen, Pflegestufe, FSW).
+
+## Arbeitsweise (wichtig)
+
+1. Änderungen zuerst auf dem Zweig `claude/skalen-checklisten`, Tests (`node tests/run.js`)
+   und Browserprüfung (Playwright), dann dem Nutzer zeigen.
+2. **Erst nach ausdrücklichem Okay** („in main übernehmen“) per Fast-Forward nach `main` pushen.
+3. Medizinische Inhalte, die ich selbst entwerfe, kennzeichnen und vom Nutzer prüfen lassen.
+4. Texte des Nutzers wörtlich übernehmen; nur Tippfehler/Grammatik glätten und die Änderungen
+   im Chat auflisten.
+
+## Regeln für Inhalte und Brieftext
+
+- Brieftexte **unpersönlich** (kein „wir“), Sätze mit Punkt, Platzhalter in eckigen Klammern `[XY]`.
+- Im Arztbrief steht **jede Überschrift in einer eigenen Zeile**, der Text darunter
+  („Anamnese:“ ↵ Text). Ausnahmen: Statuszeilen („HN: …“, „OE: …“) und Score-Zeilen.
+- **Beschreibungen nur, wenn nicht selbsterklärend.**
+- Neurostatus im Briefstil nach Vorlage des Nutzers (Allgemein, HN, Sprache, Nacken, OE, UE,
+  Koordination, Gang, Atmung, Affekt, Kognition/Verhalten); Kraft als „rechts KG5, links KG5“;
+  Kompaktansicht ist Standard.
+- Scores im Brief unter „Scores:“: „MRC-Sum am TT.MM.JJJJ: n/60.“, „ALSFRSR vom TT.MM.JJJJ: n Punkte
+  (Einzelwerte).“, alle früheren Werte untereinander (ältester zuerst), dann MiToS, King's.
+- Procedere-Knöpfe: kurzer Knopfname, voller Satz im Brief (Zeile „- …“). Varianten **„ng“**
+  (niedergelassen) und **„h.o.“** (an der Universitätsklinik). Kontrolle: ALS drei Monate,
+  DM/NDM zwölf Monate. Leitstellen: Pulmologie 6L, Kardiologie 6L, Augenheilkunde 8I,
+  Physikalische Medizin 5L. Telefon Ambulanz: 01 40400 31240.
+
+## Aufbau (siehe README)
+
+- `assets/nma.js` Gerüst (Module: scale, exam, form, checklist, links, custom; Vorbrief-Leser;
+  Reiter Arztbrief/Registerliste), `assets/nma.css`
+- `daten/neurostatus.js` gemeinsame Bausteine (Muskeln, Statuszeilen, Anamnese, MRC-Sum,
+  Zusammenfassung, Procedere-Knöpfe `PROC_SHARED`)
+- `daten/als.js`, `daten/dm.js`, `daten/ndm.js`, `daten/register.js` (Registeraufnahme DM/NDM:
+  Felder und Reihenfolge wie die alte `dm-ndm-register.html`, Übernahme aus anderen Abschnitten)
+- `tests/run.js` – Rechen- und Textregeln
+
+## Fachliche Entscheidungen
+
+- Kein Unterschied mehr zwischen Erstvorstellung und Verlaufskontrolle: ein Werkzeug je
+  Krankheitsbild, Abschnitte nach Bedarf aufklappen.
+- ALSFRS-R im Wortlaut der deutschen Selbstbewertungsskala; Frage 4 (Stufe 1), 10 und 12 wie im
+  englischen Original; Schnelleingabe der 12 Werte.
+- King's-Stadium **klinisch** (Regionen aus Neurostatus/ALSFRS-R vorgeschlagen, 4A/4B nach
+  Indikation); Schätzung nach Balendra nur zum Vergleich. MiToS nach Chiò 2015 aus der ALSFRS-R.
+- Register: nur einmalige Aufnahme (keine Verlaufsdaten); Registerliste in alter Reihenfolge.
+- „Vorbrief einfügen“ liest frühere Scores, Medikamente, frühere Erkrankungen, Familien- und
+  Sozialanamnese aus dem letzten Brief; nichts wird überschrieben.
+
+## Offene Punkte (Erinnerungsliste)
+
+1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
+   Claude entworfen).
+2. Alte **DM/NDM-Registeraufnahme** (`dm-ndm-register.html`) entfernen, sobald der Nutzer zustimmt.
+3. **Paket B**: Medikamenten-Schnellwahl mit Standardsignatur; Kurzstatus-Profile
+   („vollständig“/„Verlauf kurz“); Kopieren pro Abschnitt (Frage offen: hat das KIS getrennte
+   Felder?); Tablet-Leiste unten, größere Kraftgrad-Knöpfe.
+4. **Paket C**: Zusammenfassung aus den Daten vorschlagen; Gold-Coast-Kriterien automatisch aus
+   dem Neurostatus; offline nutzbar/Home-Bildschirm; Schrift lokal statt Google Fonts
+   (noch nicht entschieden).
+5. **ALS-Checkliste und Werkzeuge** überarbeiten (Checkliste zugeklappt; enthält u. a.
+   „Palliativteam eingebunden“).
+6. **DM-Messwerte** wie bei ALS: zeilenweise mit Klick-Knöpfen (Epworth, EKG, FVC, CK, DM2 Schmerz).
