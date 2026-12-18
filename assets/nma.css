@@ -305,3 +305,8 @@ table.grid tbody th{font-weight:400}
   .wrap{display:block}
   section.m{break-inside:avoid;border-color:#999}
 }
+/* Formular: Auswahlknöpfe und Einzeiler („FK: keine“) */
+.ff-choice .seg{flex-wrap:wrap}
+.ff-inline{display:grid;grid-template-columns:3.4em 1fr;column-gap:10px;align-items:start}
+.ff-inline .ff-l{grid-row:span 2;margin:7px 0 0;font-size:.9rem;color:var(--ink)}
+.ff-inline .ff-chips,.ff-inline textarea{grid-column:2}

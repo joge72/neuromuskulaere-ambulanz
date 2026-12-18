@@ -174,14 +174,23 @@
   }
 
   /* groups: sichtbare Gruppen; s: Modulzustand. Liefert die Zeilen des Status */
+  /* g.join (z. B. ", "): Befunde einer Zeile durch Komma getrennt, Punkt am Zeilenende; it.br: davor neuer Satz.
+     Ohne g.prefix beginnt die Zeile mit Großbuchstaben. */
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   function briefLines(groups, s) {
     return groups.map(g => {
       const parts = g.items.map(it => {
-        if (it.sumOf) { const r = mrcSumOf(it, groups, s.g); return r.complete ? `MRC-Summenscore: ${r.sum}/60` : null; }
-        return briefItem(it, it.grid ? s.g[it.id] : s.x[it.id]);
+        if (it.sumOf) { const r = mrcSumOf(it, groups, s.g); return r.complete ? { it, t: `MRC-Summenscore: ${r.sum}/60` } : null; }
+        const t = briefItem(it, it.grid ? s.g[it.id] : s.x[it.id]);
+        return t ? { it, t } : null;
       }).filter(Boolean);
       if (!parts.length) return null;
-      return (g.prefix ? g.prefix + ": " : "") + parts.map(endDot).join(" ");
+      let body;
+      if (g.join) {
+        body = parts.map((p, i) => i === 0 ? p.t : p.it.br ? ". " + cap(p.t) : g.join + p.t).join("").replace(/\.\. /g, ". ");
+        body = endDot(g.prefix ? body : cap(body));
+      } else body = parts.map(x => endDot(x.t)).join(" ");
+      return (g.prefix ? g.prefix + ": " : "") + body;
     }).filter(Boolean);
   }
 
@@ -438,7 +447,7 @@
     const s = ST[m.id];
     if (m.style === "brief") {
       const bl = briefLines(examGroups(m), s);
-      return bl.length ? (m.textTitle || "Neurologischer Status") + ":\n" + bl.join("\n") : "";
+      return bl.length ? (m.textTitle || "Neurologischer Status") + (m.titleInline ? ": " : ":\n") + bl.join("\n") : "";
     }
     const lines = examGroups(m).map(g => {
       const parts = g.items.map(it => examItemText(it, s)).filter(Boolean);
@@ -484,16 +493,23 @@
           </div>`).join("")}
           <button type="button" class="btn small" data-act="medadd" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|medadd|${f.id}">+ Medikament</button></div>`;
       }
+      if (f.type === "choice") {
+        // Auswahl per Knopf, ein zweiter Klick hebt sie wieder auf
+        return `<div class="ff ff-choice">${noLab ? "" : `<span class="ff-l">${u.esc(f.l)}</span>`}<span class="seg" role="group" aria-label="${u.esc(f.l)}">${f.o.map(o =>
+          `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="${u.esc(o)}" data-key="${m.id}|f|${f.id}|${u.esc(o)}" aria-pressed="${val === o}">${u.esc(o)}</button>`).join("")}</span></div>`;
+      }
       if (f.type === "picks") {
         const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
         return `<div class="ff">${noLab ? "" : `<label class="ff-l">${u.esc(f.l)}</label>`}
           <div class="ff-chips">${f.o.map(([k, l]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}">${u.esc(l)}</button>`).join("")}</div>
           ${sel.map(([k, l]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
       }
-      const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">unauffällig</button>` : "";
-      const chips = f.chips || f.def ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief]
-        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${val.includes(v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}</div>` : "";
-      return `<div class="ff">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
+      const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">${u.esc(f.defLabel || "unauffällig")}</button>` : "";
+      // lastChip: feste letzte Zeile (z. B. „Jederzeit WV bei Bedarf …“), standardmäßig an
+      const lastBtn = f.lastChip ? `<button type="button" class="chip pick" data-act="flast" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|last|${f.id}" aria-pressed="${!s.on["nolast:" + f.id]}" title="${u.esc(f.lastChip[1])}">${u.esc(f.lastChip[0])}</button>` : "";
+      const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief]
+        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${val.includes(v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}${lastBtn}</div>` : "";
+      return `<div class="ff${f.inline ? " ff-inline" : ""}">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
     };
     // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)
     h += m.fields.filter(vis).map(f => {
@@ -507,6 +523,7 @@
 
   function formText(m) {
     const s = ST[m.id], out = [];
+    let last = null;
     m.fields.filter(vis).forEach(f => {
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
@@ -523,14 +540,26 @@
         return;
       }
       if (f.type === "toggle" && !s.on[f.id]) return;
-      const v = (s.f[f.id] || "").trim();
+      let v = (s.f[f.id] || "").trim();
+      // lastChip: feste Zeile immer am Ende
+      if (f.lastChip && !s.on["nolast:" + f.id]) v = (v ? v + "\n" : "") + (f.chipPrefix ?? "- ") + f.lastChip[1];
       if (!v) return;
-      // Im Brief steht jede Überschrift in einer eigenen Zeile, der Text beginnt darunter
-      const t = f.nolabel ? v : `${f.tl || f.l}:\n${v}`;
+      // tpl: Auswahl als Satzteil („Pat. kommt {}“); attach: an die vorige Angabe anhängen
+      if (f.tpl || f.attach) {
+        const t = (f.tpl || "{}").replace("{}", v);
+        if (f.attach && last === f.attach) out[out.length - 1] = out[out.length - 1].replace(/\.$/, "") + " " + t + ".";
+        else out.push((f.alone ? f.alone.replace("{}", v) : t) + ".");
+        last = f.id;
+        return;
+      }
+      last = f.id;
+      // Im Brief steht jede Überschrift in einer eigenen Zeile, der Text beginnt darunter (inline: „FK: keine“)
+      const t = f.nolabel ? v : `${f.tl || f.l}:${f.inline || f.type === "choice" ? " " : "\n"}${v}`;
       // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
       if (f.nolabel && out.length) out[out.length - 1] += "\n" + t; else out.push(t);
     });
-    return out.join("\n\n");
+    // tight: Angaben ohne Leerzeile untereinander
+    return out.join(m.tight ? "\n" : "\n\n");
   }
 
   function formCount(m) {
@@ -684,7 +713,8 @@
 
   function renderShell() {
     const def = DEF;
-    const crumbs = [`<a href="index.html">neurojg</a>`, `<a href="nma.html">Neuromuskuläre Ambulanz</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
+    const area = def.area || { href: "nma.html", label: "Neuromuskuläre Ambulanz" };
+    const crumbs = [`<a href="index.html">neurojg</a>`, `<a href="${u.esc(area.href)}">${u.esc(area.label)}</a>`].concat((def.crumbs || []).map(c => `<a href="${u.esc(c.href)}">${u.esc(c.label)}</a>`)).join(" · ");
     const header = `
       <header class="top"><div class="top-in pad">
         <div><div class="crumbs">${crumbs}</div><h1>${u.esc(def.title)}</h1>${def.lead ? `<p>${def.lead}</p>` : ""}</div>
@@ -873,6 +903,7 @@
         case "rowdel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "flast": s.on["nolast:" + id] ? delete s.on["nolast:" + id] : (s.on["nolast:" + id] = true); break;
         case "mopen": OPENM[m.id] = !OPENM[m.id]; break;
         case "fopen": s.on["open:" + id] ? delete s.on["open:" + id] : (s.on["open:" + id] = true); break;
         case "fchip": {

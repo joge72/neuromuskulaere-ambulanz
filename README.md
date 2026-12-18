@@ -9,7 +9,8 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 | Seite | Inhalt |
 |---|---|
 | `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`), NMA oder NFA |
-| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (noch in Vorbereitung) |
+| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (außer Allgemein noch in Vorbereitung) |
+| `nfa-allgemein.html` | NFA Allgemein: Ankunft, A, Onset, Befunde, Vitalparameter; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
 | `nma.html` | Übersicht der Neuromuskulären Ambulanz |
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
 | `dm-ndm-register.html` | Registeraufnahme DM/NDM mit MRC-Kraftgraden, Procedere, Arztbrief-Text und Registerliste |
@@ -30,6 +31,7 @@ daten/als.js        Inhalte ALS (Neurostatus, Skalen, Rechenregeln, Checklisten,
 daten/dm.js         Inhalte DM1 und DM2
 daten/ndm.js        Inhalte NDM
 daten/register.js   Registeraufnahme DM/NDM (Felder, Übernahme, Registerliste)
+daten/nfa.js        Inhalte NFA (Allgemein)
 tests/run.js        Prüfung der Rechenregeln: node tests/run.js
 ```
 

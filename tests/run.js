@@ -6,6 +6,7 @@ require("../daten/als.js");
 require("../daten/register.js");
 require("../daten/dm.js");
 require("../daten/ndm.js");
+require("../daten/nfa.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -371,6 +372,29 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     const it = m.groups.flatMap(g => g.items.map(i => i.id));
     eq(k + " Checklisten-IDs eindeutig", new Set(it).size, it.length);
   });
+}
+
+/* NFA Allgemein: Normalbefund wie Vorlage, Kommas, Satzbeginn, Seitenangaben */
+{
+  const nst = data.nfaAllgemein.modules.find(m => m.id === "nst");
+  const alle = {}; nst.groups.forEach(g => g.items.forEach(it => { alle[it.id] = { sel: ["n"] }; }));
+  eq("NFA NST normal", exam.briefLines(nst.groups, { x: alle, g: {} }), [
+    "Wach, orientiert allseits, kooperativ.",
+    "HWS frei beweglich, kein Meningismus.",
+    "Keine Aphasie, keine Dysarthrie, kein Neglect.",
+    "HN: GF fp unauffällig, Pupillen rund, isokor, mittelweit, LR prompt bei direkter/indirekter Belichtung. Okulomotorik frei und konjugiert, keine DB, kein path. Nystagmus. Sensibilität im Gesicht stgl normal, kein Fazialisdefizit, kaudale HN unauff.",
+    "OE: Trophik stgl unauff, Tonus stgl unauff, AVV ohne Pronieren/Absinken, Kraft allseits KG 5, FNV bds zielsicher, Eudiadochokinese bds, Feinmotilität unauff, MER stgl mlh, Knips/Trömner bds neg.",
+    "UE: Trophik stgl unauff, Tonus stgl unauff, PV ohne Absinken, Kraft allseits KG 5, KHV bds zielsicher, MER stgl mlh, Lasègue bds neg, Babinski bds neg.",
+    "Sensibilität: für feine Berührung stgl unauffällig.",
+    "Bewegungsfähigkeit: Gangbild unauff, Romberg/UTV ohne gerichtete Zug-/Falltendenz, Strichgang sicher, Zehenballen-/Fersengang demonstrierbar."
+  ]);
+  const auff = { ...alle, vig: { sel: ["somn"] }, ori: { sel: ["zeit", "ort"] }, kraftOE: { sel: ["4", "dist"], side: "re" }, okulo: { sel: ["bp"], side: "li" } };
+  const l = exam.briefLines(nst.groups, { x: auff, g: {} });
+  eq("NFA auffällig Bewusstsein", l[0], "Somnolent, zeitlich, örtlich desorientiert, kooperativ.");
+  eq("NFA neuer Satz groß", l[3].includes("Belichtung. Okulomotorik: Blickparese li., keine DB"), true);
+  eq("NFA Kraft mit Seite", l[4].includes("Kraft re. KG 4, distal betont, FNV"), true);
+  eq("NFA Teilbefund ohne Großschreibung nach Präfix", exam.briefLines(nst.groups, { x: { sens: { sel: ["n"] } }, g: {} }), ["Sensibilität: für feine Berührung stgl unauffällig."]);
+  eq("NFA erste Zeile fehlt, zweite beginnt groß", exam.briefLines(nst.groups, { x: { men: { sel: ["n"] } }, g: {} }), ["Kein Meningismus."]);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

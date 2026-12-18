@@ -11,10 +11,11 @@ bei neuen Vereinbarungen aktualisieren.
     (https://joge72.github.io/befundgebertator/)
   - **NMA** – Neuromuskuläre Ambulanz, `nma.html`: Kacheln ALS, DM1, DM2, NDM sowie die alten
     Werkzeuge ALS-Symptomcheck und DM/NDM-Register (nur Namen, keine Beschreibungen).
-  - **NFA** – Notfallambulanz (Titel von Claude angenommen, Bestätigung offen), `nfa.html`: Kacheln
+  - **NFA** – Notfallambulanz, `nfa.html`: Kacheln
     Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung
     (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
-    Seite existiert, wird daraus ein Link.
+    Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
+    gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
 - Live über GitHub Pages aus `main`: https://joge72.github.io/neuromuskulaere-ambulanz/
 - Reine HTML/JS-Seiten, kein Build, kein Server. Es wird nichts gespeichert (Datenschutz);
   vor dem Verlassen einer Seite mit Eingaben fragt der Browser nach.
@@ -53,6 +54,10 @@ bei neuen Vereinbarungen aktualisieren.
   Zusammenfassung, Procedere-Knöpfe `PROC_SHARED`)
 - `daten/als.js`, `daten/dm.js`, `daten/ndm.js`, `daten/register.js` (Registeraufnahme DM/NDM:
   Felder und Reihenfolge wie die alte `dm-ndm-register.html`, Übernahme aus anderen Abschnitten)
+- `daten/nfa.js` NFA Allgemein. Brief im Format der Nutzervorlage: „Pat. kommt …“, „A:“ ↵ Text,
+  Einzeiler „FK: …“ (Formularfeld `inline`, Modul `tight`), „NST: …“ in derselben Zeile (`titleInline`),
+  Statuszeilen mit Komma (`join: ", "`, `br` = neuer Satz), Auswahlknöpfe (`type: "choice"`),
+  feste letzte Prozedere-Zeile (`lastChip`).
 - `tests/run.js` – Rechen- und Textregeln
 
 ## Fachliche Entscheidungen
@@ -81,4 +86,7 @@ bei neuen Vereinbarungen aktualisieren.
 5. **ALS-Checkliste und Werkzeuge** überarbeiten (Checkliste zugeklappt; enthält u. a.
    „Palliativteam eingebunden“).
 6. **DM-Messwerte** wie bei ALS: zeilenweise mit Klick-Knöpfen (Epworth, EKG, FVC, CK, DM2 Schmerz).
-7. **NFA**: Titel „Notfallambulanz“ bestätigen lassen; Inhalte der neun Unterseiten vom Nutzer erfragen.
+7. **NFA**: Inhalte der übrigen acht Unterseiten vom Nutzer erfragen. Bei Allgemein prüfen lassen
+   (von Claude entworfen): Knöpfe für auffällige NST-Befunde, RF-Knöpfe (aHT, DM, HLP, Nikotin, VHF,
+   Adipositas), Schnellknöpfe „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle.
+   Bedeutung von Met, SS und SA klären.
