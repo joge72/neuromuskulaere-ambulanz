@@ -1,6 +1,6 @@
 # neurojg
 
-Arbeitshilfen für Befund und Dokumentation in der Neurologie: Elektroneurodiagnostik (END, eigenes Repository `befundgebertator`) und Neuromuskuläre Ambulanz (NMA, dieses Repository).
+Arbeitshilfen für Befund und Dokumentation in der Neurologie: Elektroneurodiagnostik (END, eigenes Repository `befundgebertator`) und Neuromuskuläre Ambulanz (NMA) und Notfallambulanz (NFA), beide in diesem Repository.
 
 ## Neuromuskuläre Ambulanz
 
@@ -8,7 +8,8 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 
 | Seite | Inhalt |
 |---|---|
-| `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`) oder NMA |
+| `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`), NMA oder NFA |
+| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (noch in Vorbereitung) |
 | `nma.html` | Übersicht der Neuromuskulären Ambulanz |
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
 | `dm-ndm-register.html` | Registeraufnahme DM/NDM mit MRC-Kraftgraden, Procedere, Arztbrief-Text und Registerliste |

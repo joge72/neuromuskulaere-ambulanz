@@ -8,14 +8,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F3F6F9;--surface:#FFFFFF;--ink:#18212C;--muted:#5A6675;--line:#D5DCE4;--accent:#4637A6;--end:#2b6cb0;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#11161D;--surface:#19212B;--ink:#E6ECF2;--muted:#9AA7B6;--line:#2C3743;--accent:#9D92FF;--end:#63A4E8;color-scheme:dark}}
+:root{--bg:#F3F6F9;--surface:#FFFFFF;--ink:#18212C;--muted:#5A6675;--line:#D5DCE4;--accent:#4637A6;--end:#2b6cb0;--nfa:#B42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#11161D;--surface:#19212B;--ink:#E6ECF2;--muted:#9AA7B6;--line:#2C3743;--accent:#9D92FF;--end:#63A4E8;--nfa:#F28B82;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
 main{max-width:900px;margin:0 auto;padding:56px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
 h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15;margin:0 0 8px}
 .lead{color:var(--muted);margin:0 0 32px;max-width:60ch}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
 a.tile{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:24px}
 a.tile:hover{border-color:var(--c)}
 a.tile:focus-visible{outline:2px solid var(--c);outline-offset:3px}
@@ -23,7 +23,7 @@ a.tile:focus-visible{outline:2px solid var(--c);outline-offset:3px}
 a.tile h2{margin:0;font-size:1.2rem}
 a.tile p{margin:0;color:var(--muted);font-size:.95rem}
 .open{margin-top:auto;font-weight:700;color:var(--c);font-size:.92rem}
-.end{--c:var(--end)} .nma{--c:var(--accent)}
+.end{--c:var(--end)} .nma{--c:var(--accent)} .nfa{--c:var(--nfa)}
 footer{margin-top:40px;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:70ch}
 </style>
 </head>
@@ -39,6 +39,11 @@ footer{margin-top:40px;font-size:.82rem;color:var(--muted);border-top:1px solid 
     <a class="tile nma" href="nma.html">
       <span class="abbr">NMA</span>
       <h2>Neuromuskuläre Ambulanz</h2>
+      <span class="open">Öffnen</span>
+    </a>
+    <a class="tile nfa" href="nfa.html">
+      <span class="abbr">NFA</span>
+      <h2>Notfallambulanz</h2>
       <span class="open">Öffnen</span>
     </a>
   </div>

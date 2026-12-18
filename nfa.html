@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notfallambulanz · neurojg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F6F9;--surface:#FFFFFF;--ink:#18212C;--muted:#5A6675;--line:#D5DCE4;--nfa:#B42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#11161D;--surface:#19212B;--ink:#E6ECF2;--muted:#9AA7B6;--line:#2C3743;--nfa:#F28B82;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:48px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15;margin:0 0 28px;text-wrap:balance}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tool{display:flex;flex-direction:column;justify-content:center;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-height:64px}
+a.tool:hover{border-color:var(--ink)}
+a.tool:focus-visible{outline:2px solid var(--nfa);outline-offset:3px}
+.tool h2{margin:0;font-size:1.2rem}
+.tool.soon{background:transparent;border-style:dashed}
+.tool.soon span{color:var(--muted);font-size:.85rem}
+.crumbs{font-size:.85rem;margin-bottom:6px}.crumbs a{color:var(--nfa)}
+footer{margin-top:40px;font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:70ch}
+</style>
+</head>
+<body>
+<main>
+  <div class="crumbs"><a href="index.html">neurojg</a></div>
+  <h1>Notfallambulanz</h1>
+
+  <!-- Sobald eine Seite existiert: <div class="tool soon">…</div> durch <a class="tool" href="…"><h2>…</h2></a> ersetzen. -->
+  <div class="tools">
+    <div class="tool soon"><h2>Allgemein</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Epi</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>N.VII</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Koma</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Kopfschmerz</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Lumbago</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Schwindel</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Stroke</h2><span>in Vorbereitung</span></div>
+    <div class="tool soon"><h2>Befundbesprechung</h2><span>in Vorbereitung</span></div>
+  </div>
+  <footer>Dokumentationshilfen, kein Medizinprodukt und keine Diagnoseinstrumente. Eingaben werden weder gespeichert noch übertragen. Jede Seite startet beim Öffnen leer.</footer>
+</main>
+</body>
+</html>

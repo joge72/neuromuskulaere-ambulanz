@@ -6,11 +6,15 @@ bei neuen Vereinbarungen aktualisieren.
 ## Projekt
 
 - **neurojg**: Arbeitshilfen für Befund und Dokumentation in der Neurologie (Universitätsklinik,
-  neuromuskuläre Ambulanz). Startseite `index.html` mit zwei Bereichen:
+  neuromuskuläre Ambulanz). Startseite `index.html` mit drei Bereichen:
   - **END** – Befundgenerator Elektrodiagnostik, eigenes Repository `joge72/befundgebertator`
     (https://joge72.github.io/befundgebertator/)
   - **NMA** – Neuromuskuläre Ambulanz, `nma.html`: Kacheln ALS, DM1, DM2, NDM sowie die alten
     Werkzeuge ALS-Symptomcheck und DM/NDM-Register (nur Namen, keine Beschreibungen).
+  - **NFA** – Notfallambulanz (Titel von Claude angenommen, Bestätigung offen), `nfa.html`: Kacheln
+    Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung
+    (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
+    Seite existiert, wird daraus ein Link.
 - Live über GitHub Pages aus `main`: https://joge72.github.io/neuromuskulaere-ambulanz/
 - Reine HTML/JS-Seiten, kein Build, kein Server. Es wird nichts gespeichert (Datenschutz);
   vor dem Verlassen einer Seite mit Eingaben fragt der Browser nach.
@@ -77,3 +81,4 @@ bei neuen Vereinbarungen aktualisieren.
 5. **ALS-Checkliste und Werkzeuge** überarbeiten (Checkliste zugeklappt; enthält u. a.
    „Palliativteam eingebunden“).
 6. **DM-Messwerte** wie bei ALS: zeilenweise mit Klick-Knöpfen (Epworth, EKG, FVC, CK, DM2 Schmerz).
+7. **NFA**: Titel „Notfallambulanz“ bestätigen lassen; Inhalte der neun Unterseiten vom Nutzer erfragen.
