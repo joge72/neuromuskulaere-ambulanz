@@ -88,5 +88,6 @@ bei neuen Vereinbarungen aktualisieren.
 6. **DM-Messwerte** wie bei ALS: zeilenweise mit Klick-Knöpfen (Epworth, EKG, FVC, CK, DM2 Schmerz).
 7. **NFA**: Inhalte der übrigen acht Unterseiten vom Nutzer erfragen. Bei Allgemein prüfen lassen
    (von Claude entworfen): Knöpfe für auffällige NST-Befunde, RF-Knöpfe (aHT, DM, HLP, Nikotin, VHF,
-   Adipositas), Schnellknöpfe „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle.
-   Bedeutung von Met, SS und SA klären.
+   Adipositas), SA-Knöpfe (selbstständig, lebt allein, lebt mit Angehörigen, Pflegeheim), Schnellknöpfe
+   „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle.
+   Kürzel laut Nutzer: Met = Metalle, SS = Schwangerschaft, SA = Sozialanamnese.

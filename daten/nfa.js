@@ -30,9 +30,9 @@
       { ...kurz("rf", "keine", ["aHT", "DM", "HLP", "Nikotin", "VHF", "Adipositas"]), l: "RF" },
       kurz("med", "keine"),
       { ...kurz("all", "keine bekannt"), l: "All" },
-      kurz("met", "nein"),
-      { ...kurz("ss", "nein"), l: "SS" },
-      { ...kurz("sa"), l: "SA" }
+      kurz("met", "keine"),   // Metalle (MRT)
+      { ...kurz("ss", "nein"), l: "SS" },   // Schwangerschaft
+      { ...kurz("sa", undefined, ["selbstständig", "lebt allein", "lebt mit Angehörigen", "Pflegeheim"]), l: "SA" }   // Sozialanamnese
     ]
   };
 
