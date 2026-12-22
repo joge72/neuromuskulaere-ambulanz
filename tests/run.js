@@ -706,5 +706,16 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Allgemein weiter Zusfg/Prozedere", T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()).split("\n")[0], "Prozedere:");
 }
 
+/* Seiten: Schrift lokal, Versionskennung der Dateiverweise aktuell */
+{
+  const fs = require("fs"), path = require("path"), V = require("./version.js");
+  const html = Object.fromEntries(V.seiten().map(f => [f, fs.readFileSync(path.join(V.ROOT, f), "utf8")]));
+  eq("Seiten: kein Zugriff auf Google-Schriften", Object.keys(html).filter(f => /googleapis|gstatic/.test(html[f])), []);
+  eq("Seiten: Schrift lokal eingebunden", Object.keys(html).filter(f => !html[f].includes('href="assets/schrift.css')), []);
+  const v = V.kennung();
+  eq("Seiten: Version aktuell (sonst: node tests/version.js)", Object.keys(html).filter(f => V.verweise(html[f]).some(([, x]) => x !== v)), []);
+  eq("Seiten: alle verwiesenen Dateien vorhanden", Object.keys(html).flatMap(f => V.verweise(html[f]).map(([p]) => p)).filter(p => !fs.existsSync(path.join(V.ROOT, p))), []);
+}
+
 console.log(`${n - fail}/${n} Tests bestanden`);
 process.exit(fail ? 1 : 0);
