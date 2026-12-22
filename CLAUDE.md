@@ -87,8 +87,10 @@ bei neuen Vereinbarungen aktualisieren.
   (Kopfschmerz, Fieber, Krampfanfälle, Trauma); Abschnitt **Komastatus** nach FK–SA (Zeilen ohne Überschrift:
   Meningismus, Augenstellung, Pupillen, Kornealreflex, Spontane Blickwendung, Vestibulo-okulärer Reflex,
   Reaktion auf Schmerzreize, Beuge-/Strecksynergismen, Babinski-Zeichen, Okulomotorik „unbedingt, DD Locked-in“,
-  Weitere Auffälligkeiten); NST wie Basis; Prozedere ohne WV-Zeile, Indikationen als Hinweis am Knopf
-  (CT + CTA + CTP: „Basilaristhrombose, Percheron“; cMRT: „wenn unklar“).
+  Weitere Auffälligkeiten); NST wie Basis; Prozedere ohne WV-Zeile. **Das Prozedere der Vorlage steht laut Nutzer
+  im Verlauf**, die Angaben nur als Hinweis am Knopf: CT + CTA + CTP (neu, „Basilaristhrombose, Percheron“),
+  cMRT („wenn unklar“), Labor („Labor 330, BGA inkl. Ammoniak, BZ, TropT“), Drogen/Medikamente (neu, „in Harn oder Blut“).
+  Allgemeine Regel: Untersuchungen der Nutzervorlagen gehören in den Verlauf, Indikationen und Details sind Hinweise.
 - `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
   Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
   Erkrankungen, Dauermedikation, Allergien, Metalle), Status in Prosa mit Knopf „Alles unauffällig“ (Modul `allDef`),
@@ -122,8 +124,8 @@ bei neuen Vereinbarungen aktualisieren.
    „spontan herabhängend“, „keine“ bei FK/Med; Brieftext „… angegeben.“ bei bejahten Symptomen;
    Verlauf mit „> “ (Nutzer schrieb „> > “, vermutlich Zitatzeichen).
 
-0b. **NFA Koma prüfen lassen** (von Claude): alle Befundknöpfe im Komastatus, Hinweis „wenn unklar“;
-   „Drogen-/Medikamente in Harn oder Blut“ wörtlich übernommen.
+0b. **NFA Koma prüfen lassen** (von Claude): alle Befundknöpfe im Komastatus; Verlauf-Normaltexte
+   „keine Akutpathologie“ (CT + CTA + CTP) und „negativ“ (Drogen/Medikamente).
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

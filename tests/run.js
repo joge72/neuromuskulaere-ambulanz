@@ -513,9 +513,12 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     "Pat. kommt liegend mit Rettung.\n\nPat. komatös.\nGCS: 4 (Eyes 1/Verbal 1/Motor 2)\n\nVitalparameter: RR 180/100 mmHg\n\nA:\nOnset: akut\nBegleitsymptome: Kopfschmerz, Trauma");
   eq("Koma Komastatus Zeilen ohne Überschrift", T(mod("koma"), st({ pup: "anisokor re > li", okulo: "vertikale Augenbewegungen auf Aufforderung", weitere: "Hämatome" })),
     "Pupillen: anisokor re > li\nOkulomotorik: vertikale Augenbewegungen auf Aufforderung\nWeitere Auffälligkeiten: Hämatome");
-  const pc = mod("proc").fields[0].chips;
-  eq("Koma Prozedere: Hinweise nur am Knopf", pc.slice(0, 4).map(c => [c[1], c[2]]),
-    [["CT + CTA + CTP", "Basilaristhrombose, Percheron"], ["cMRT", "wenn unklar"], ["Labor 330, BGA inkl. Ammoniak, BZ, TropT", undefined], ["Drogen-/Medikamente in Harn oder Blut", undefined]]);
+  const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
+  eq("Koma Prozedere der Vorlage im Verlauf, nur als Hinweis", [h("ctp"), h("cmrt"), h("labor"), h("drogen")],
+    ["Basilaristhrombose, Percheron", "wenn unklar", "Labor 330, BGA inkl. Ammoniak, BZ, TropT", "in Harn oder Blut"]);
+  eq("Koma Verlauf im Brief", T(mod("verlauf"), st({ "unt:ctp": "keine Akutpathologie", "unt:drogen": "negativ" }, { "unt:ctp": true, "unt:drogen": true })),
+    "Verlauf:\n> CT + CTA + CTP: keine Akutpathologie\n> Drogen/Medikamente: negativ");
+  eq("Koma Prozedere ohne eigene Knöpfe", mod("proc").fields[0].chips.map(c => c[0]), ["Neuro ng", "cMRT ng", "Entlassung", "Stationäre Aufnahme", "HA-Kontrolle"]);
   const ps = st(); mod("proc").init(ps);
   eq("Koma ohne WV-Zeile", T(mod("proc"), ps), "");
   eq("Epi GCS weiter aus der gemeinsamen Basis", data.nfaEpi.modules[0].fields.filter(f => f.id === "bew" || f.id === "gcs").length, 2);
