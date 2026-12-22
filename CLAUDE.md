@@ -18,7 +18,7 @@ bei neuen Vereinbarungen aktualisieren.
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
     **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
     **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`), **MS-Schub** (`nfa-ms.html`, `daten/nfa-ms.js`),
-    **Schwindel** (`nfa-schwindel.html`, `daten/nfa-schwindel.js`),
+    **Schwindel** (`nfa-schwindel.html`, `daten/nfa-schwindel.js`), **Stroke** (`nfa-stroke.html`, `daten/nfa-stroke.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -119,6 +119,13 @@ bei neuen Vereinbarungen aktualisieren.
   Prozedere: ambulante internistische Abklärung (zwei Zeilen der Vorlage zusammengelegt), cMRT im Intervall,
   eigener WV-Satz (`o.wv`) vom Nutzer: „WV empfohlen bei Beschwerdepersistenz/Zunahme der Beschwerden oder Auftreten
   neuer neurologischer Symptome.“ Entworfene Inhalte (TiTrATE-Hinweise, Knöpfe, Sätze) vom Nutzer bestätigt.
+- `daten/nfa-stroke.js` Stroke nach Vorlage auf der Basis: Bewusstsein/GCS unter der Ankunft, „A:“ mit Onset (Zeitfenster
+  im Feldnamen), Dauer, Verlauf; EKG nach den Befunden; Abschnitt **Kontraindikationen Lyse** per ja/nein (Liste der Vorlage,
+  Gruppensätze `nein`/`ja`); Abschnitt **NIHSS und ABCD2** (Feldtyp `sum` mit `kurz`: nur vollständig im Brief, Summe plus
+  auffällige Teile; `best: "min"` = Knopf „Übrige 0“) → Werte stehen in der **Zusfg** vor dem Freitext, Vorschau mit
+  DAPT-Hinweis bei NIHSS ≤ 3 bzw. ABCD2 ≥ 4; Verlauf: CCT + CTA, cMRT, CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion,
+  Gefäßdarstellung, Labor mit Hinweisen (Zeitfenster/Wake-up), Therapie-Knopf „Loading“; Prozedere: Aufnahme kardiovaskulär,
+  DAPT ab morgen (Hinweis Minor Stroke/TIA), cMRT, Vaskuläre Durchuntersuchung; WV-Satz der Vorlage („Wenn negativ“).
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -177,6 +184,10 @@ bei neuen Vereinbarungen aktualisieren.
 
 0e. **NFA MS-Schub prüfen lassen** (von Claude): Satz „Kein Uhthoff-Phänomen, kein Fieber/Temperaturanstieg.“,
    Harnstix als eigener Verlauf-Punkt („unauffällig“), Kachel ans Ende gestellt; Vitalparameter wie überall vor „A:“.
+
+0g. **NFA Stroke prüfen lassen** (von Claude): deutsche Kurzbeschreibungen der NIHSS-/ABCD2-Stufen, Knöpfe bei Onset,
+   Dauer, Verlauf, EKG, Satz „Keine Kontraindikation für eine Lyse.“, Verlauf-Normaltexte, DAPT-Hinweis; Vorschlag:
+   KI-Liste um DOAK-Einnahme < 48 h, Thrombozyten < 100.000, BZ < 50 mg/dl ergänzen (nachfragen).
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

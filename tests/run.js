@@ -14,6 +14,7 @@ require("../daten/nfa-ks.js");
 require("../daten/nfa-lumbago.js");
 require("../daten/nfa-ms.js");
 require("../daten/nfa-schwindel.js");
+require("../daten/nfa-stroke.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -634,6 +635,35 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     ["Dzt. kein fokal-neurologisches Defizit, insbesondere keine cerebellären/Hirnstamm-Zeichen.", "Kein Hinweis auf zentrale Schwindelgenese."]);
   eq("Schwindel eigener WV-Satz", T(mod("proc"), st()), "Prozedere:\n- WV empfohlen bei Beschwerdepersistenz/Zunahme der Beschwerden oder Auftreten neuer neurologischer Symptome.");
   eq("Allgemein WV-Satz unverändert", T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
+}
+
+/* NFA Stroke */
+{
+  const { form } = globalThis.NMA, P = data.nfaStroke, T = form.text;
+  const mod = id => P.modules.find(m => m.id === id);
+  const neu = () => { const S = {}; P.modules.forEach(m => { S[m.id] = { f: {}, on: {}, list: {} }; if (m.init) m.init(S[m.id]); }); return S; };
+  eq("Stroke Abschnitte", P.modules.map(m => m.id), ["anamnese", "vg", "ki", "nst", "scores", "verlauf", "zus", "proc"]);
+  eq("Stroke Anamnese-Reihenfolge wie Vorlage", mod("anamnese").fields.map(f => f.id), ["kommt", "mit", "begl", "bew", "gcs", "vit", "a", "onset", "dauer", "verl", "bef", "ekg"]);
+  const [N, A] = mod("scores").fields, S = neu(), get = id => S[id];
+  eq("NIHSS: 15 Teile, Höchstwert 42", [N.parts.length, N.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0)], [15, 42]);
+  eq("ABCD2: Höchstwert 7", A.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0), 7);
+  N.parts.slice(0, 14).forEach(p => { S.scores.f["nihss:" + p.k] = "0"; });
+  eq("NIHSS unvollständig: nicht im Brief", form.sumText(N, S.scores), "");
+  S.scores.f["nihss:11"] = "0"; S.scores.f["nihss:9"] = "2"; S.scores.f["nihss:5r"] = "1";
+  eq("NIHSS vollständig: Summe und auffällige Teile", form.sumText(N, S.scores), "3 (Arm rechts 1, Sprache 2)");
+  S.zus.f.zus = "Minor Stroke.";
+  eq("Stroke Zusfg: Score vor dem Text", T(mod("zus"), S.zus, () => true, get), "Zusfg:\nNIHSS: 3 (Arm rechts 1, Sprache 2)\nMinor Stroke.");
+  eq("Stroke Zusfg-Vorschau: DAPT-Hinweis bei NIHSS bis 3", mod("zus").fields[0].vorschau(get).split("\n")[1].startsWith("Minor Stroke (NIHSS bis 3)"), true);
+  A.parts.forEach(p => { S.scores.f["abcd2:" + p.k] = "0"; }); S.scores.f["abcd2:c"] = "2";
+  eq("ABCD2 im Brief", T(mod("zus"), S.zus, () => true, get).split("\n")[2], "ABCD2-Score: 2 (Klinik 2)");
+  const K = mod("ki").fields[0], kn = {};
+  K.groups[0].items.forEach(([k]) => { kn["ki:" + k] = "nein"; });
+  eq("Stroke KI Lyse: alle nein", T(mod("ki"), { f: kn, on: {}, list: {} }), "Keine Kontraindikation für eine Lyse.");
+  eq("Stroke KI Lyse: INR ja", T(mod("ki"), { f: { ...kn, "ki:inr": "ja" }, on: {}, list: {} }).split("\n")[1], "Kontraindikation für eine Lyse: INR > 1,7.");
+  const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
+  eq("Stroke Verlauf-Hinweise", [h("ccta"), h("cmrt"), h("ctp"), h("labor")], ["innerhalb Zeitfenster: bei großem Defizit", "innerhalb Zeitfenster: falls unklar", "Wake-up/außerhalb Zeitfenster Lyse, Intervention", "Labor 330 + BGA (Krea), BG"]);
+  eq("Stroke WV-Satz der Vorlage", T(mod("proc"), S.proc).startsWith("Prozedere:\n- Bei Aggravierung/Wiederauftreten der Symptomatik"), true);
+  eq("Epi GCS weiter mit Höchstwert-Knopf", data.nfaEpi.modules[0].fields.find(f => f.id === "gcs").best, undefined);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

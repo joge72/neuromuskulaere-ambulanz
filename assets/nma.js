@@ -218,10 +218,23 @@
       // g.nein: eigener Satz, wenn alle Punkte der Gruppe verneint sind (z. B. „Kein Fieber/Infekt/Trauma.“)
       if (g.nein && nein.length === g.items.length) out.push(g.nein);
       else if (nein.length) out.push(und(nein.map(w)) + " verneint.");
-      if (ja.length) { const t = und(ja.map(w)); out.push(t.charAt(0).toUpperCase() + t.slice(1) + " angegeben."); }
+      if (ja.length) { const t = und(ja.map(w)); out.push(g.ja ? g.ja.replace("{}", t) : t.charAt(0).toUpperCase() + t.slice(1) + " angegeben."); }   // g.ja: eigener Satz
     });
     // Offenes steht nur als Hinweis auf der Seite, nicht im Brief (Wunsch des Nutzers)
     return out.join("\n");
+  }
+
+  /* Punktwert aus Teilen: „GCS: 15 (Eyes 4/Verbal 5/Motor 6)“; unvollständig ohne Summe.
+   * kurz (z. B. NIHSS): nur wenn alle Teile erhoben sind, Summe plus auffällige Teile („4 (Sprache 2, Arm links 2)“) */
+  function sumText(f, s) {
+    const got = f.parts.map(p => [p, s.f[`${f.id}:${p.k}`]]).filter(x => x[1]);
+    const all = got.length === f.parts.length, total = got.reduce((a, x) => a + +x[1], 0);
+    if (f.kurz) {
+      if (!all) return "";
+      const auff = got.filter(x => +x[1] > 0);
+      return String(total) + (auff.length ? ` (${auff.map(([p, x]) => `${p.tl || p.l} ${x}`).join(", ")})` : "");
+    }
+    return got.length ? (all ? total + " " : "") + `(${got.map(([p, x]) => `${p.l} ${x}`).join("/")})` : "";
   }
 
   function formTextOf(m, s, visFn = () => true, get = () => undefined) {   // get(id): Zustand anderer Abschnitte
@@ -251,10 +264,7 @@
       // text: Brieftext aus mehreren Feldern berechnen (z. B. VII-Befund)
       if (f.text) v = (f.text(s, get) || "").trim();
       // sum: Punktwert aus Teilen, z. B. „GCS: 15 (Eyes 4/Verbal 5/Motor 6)“; unvollständig ohne Summe
-      if (f.type === "sum") {
-        const got = f.parts.map(p => [p, s.f[`${f.id}:${p.k}`]]).filter(x => x[1]);
-        v = got.length ? (got.length === f.parts.length ? got.reduce((a, x) => a + +x[1], 0) + " " : "") + `(${got.map(([p, x]) => `${p.l} ${x}`).join("/")})` : "";
-      }
+      if (f.type === "sum") v = sumText(f, s);
       // lastChip: feste Zeile immer am Ende
       if (f.lastChip && !s.on["nolast:" + f.id]) v = (v ? v + "\n" : "") + (f.chipPrefix ?? "- ") + f.lastChip[1];
       // vals: Zahlenfelder (Vitalwerte) in Klammern hinter dem Text („stabil (RR 160/90 mmHg, HF 88/min)“)
@@ -292,7 +302,7 @@
     // tight: Angaben ohne Leerzeile untereinander
     return out.join(m.tight ? "\n" : "\n\n");
   }
-  NMA.form = { text: formTextOf, valsText, ynText };
+  NMA.form = { text: formTextOf, valsText, ynText, sumText };
 
   /* ---------- Vorbrief: einen früheren Brief dieser Seiten zurücklesen ----------
    * Liest das feste Ausgabeformat der Seiten: „ALSFRSR vom …“, „MRC-Sum am …“, Medikamentenliste,
@@ -610,8 +620,9 @@
       if (f.type === "sum") {
         // je Teil eine Knopfreihe; „max“ setzt alle Teile auf den Höchstwert (z. B. GCS 15)
         const got = f.parts.map(p => s.f[`${f.id}:${p.k}`]), all = got.every(Boolean), max = f.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0);
-        return `<div class="ff ff-sum"><div class="sum-head"><span class="ff-l">${u.esc(f.l)}</span>${all ? `<b class="sum-v">${got.reduce((a, x) => a + +x, 0)}</b>` : ""}
-          <button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all && got.reduce((a, x) => a + +x, 0) === max}">${max}</button></div>
+        return `<div class="ff ff-sum${f.lang ? " lang" : ""}"><div class="sum-head"><span class="ff-l">${u.esc(f.l)}</span>${all ? `<b class="sum-v">${got.reduce((a, x) => a + +x, 0)}</b>` : ""}
+          ${f.best === "min" ? `<button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all}">Übrige 0</button>${all ? "" : `<span class="sum-open">${got.filter(Boolean).length} von ${f.parts.length} erhoben</span>`}`
+            : `<button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all && got.reduce((a, x) => a + +x, 0) === max}">${max}</button>`}</div>
           ${f.parts.map(p => `<div class="sum-row"><span class="sum-l">${u.esc(p.l)}</span><span class="seg" role="group" aria-label="${u.esc(f.l)} ${u.esc(p.l)}">${p.o.map(([n, lab]) =>
             `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}:${p.k}" data-v="${n}" data-key="${m.id}|f|${f.id}:${p.k}|${n}" aria-pressed="${s.f[f.id + ":" + p.k] === String(n)}" title="${u.esc(lab)}"><b>${n}</b> ${u.esc(lab)}</button>`).join("")}</span></div>`).join("")}</div>`;
       }
@@ -997,7 +1008,9 @@
         case "fdefall": m.fields.forEach(f => { if (f.def && !(s.f[f.id] || "").trim()) s.f[f.id] = f.def; }); break;
         case "summax": {
           const f = m.fields.find(x => x.id === id);
-          f.parts.forEach(p => { s.f[`${id}:${p.k}`] = String(Math.max(...p.o.map(o => o[0]))); });
+          // best "min" (z. B. NIHSS): nicht erhobene Teile auf 0; sonst alle Teile auf den Höchstwert (GCS 15)
+          if (f.best === "min") f.parts.forEach(p => { if (!s.f[`${id}:${p.k}`]) s.f[`${id}:${p.k}`] = String(Math.min(...p.o.map(o => o[0]))); });
+          else f.parts.forEach(p => { s.f[`${id}:${p.k}`] = String(Math.max(...p.o.map(o => o[0]))); });
           break;
         }
         case "fsub": {
