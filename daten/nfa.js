@@ -114,7 +114,8 @@
 
   /* ---------- Zusammenfassung und Procedere ---------- */
   const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
-    fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true }] };
+    fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true, chipLines: true, chipPrefix: "",
+      chips: [["Nichts", "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf."]] }] };
   const proc = { type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
     fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
       chips: [["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
