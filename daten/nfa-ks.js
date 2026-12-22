@@ -117,22 +117,27 @@
     ["rot", "einseitige Augenrötung", get => g(get("status"), "caput"), "keine konjunktivale Injektion"],
     ["auton", "kranioautonome Zeichen", get => g(get("anamnese"), "auton"), "keines"]
   ];
-  function rfSatz(get) {
+  /* Red Flags auswerten: Brief ohne Aufzählung; Offenes und zu Prüfendes nur als Hinweis auf der Seite (Wunsch des Nutzers) */
+  function rfStand(get) {
     const s = get("rf") || { f: {} }, v = k => g(s, "rf:" + k);
     const nein = [], ja = [], offen = [], pruefen = [];
     RF.forEach(([k, l, w]) => (v(k) === "nein" ? nein : v(k) === "ja" ? ja : offen).push(v(k) ? w : l));
     herkunft.forEach(([, w, src, normal]) => { const t = src(get); (!t ? offen : t.includes(normal) ? nein : pruefen).push(w); });
-    if (!ja.length && !nein.length) return "";
-    const out = [];
-    if (!ja.length) out.push(`Red Flags alle negativ (${nein.join(", ")}).`);
-    else out.push(`Red Flags positiv: ${ja.join(", ")}.` + (nein.length ? ` Übrige Red Flags negativ (${nein.join(", ")}).` : ""));
-    if (pruefen.length) out.push(`[Red Flags prüfen: ${pruefen.join(", ")}]`);
-    if (offen.length) out.push(`[Red Flags nicht abgefragt: ${offen.join(", ")}]`);
-    return out.join("\n");
+    const fertig = !offen.length && !pruefen.length;
+    // „alle negativ“ erst, wenn alles abgefragt ist; Positive stehen sofort im Brief
+    const satz = ja.length ? `Red Flags positiv: ${ja.join(", ")}.` + (fertig ? " Übrige Red Flags negativ." : "") : fertig ? "Red Flags alle negativ." : "";
+    return { satz, offen, pruefen };
   }
+  const rfSatz = get => rfStand(get).satz;
+  const rfVorschau = get => {
+    const r = rfStand(get);
+    return [r.satz ? "Im Brief: " + r.satz : "Im Brief noch kein Red-Flag-Satz.",
+      r.pruefen.length ? "Prüfen (Text geändert): " + r.pruefen.join(", ") : "",
+      r.offen.length ? "Noch nicht abgefragt: " + r.offen.join(", ") : ""].filter(Boolean).join("\n");
+  };
   const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung", colon: false, deps: true,
     fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 3, nolabelUi: true,
-      vorschau: get => rfSatz(get) || "Red Flags: noch nichts abgefragt.",
+      vorschau: rfVorschau,
       text: (s, get) => [rfSatz(get), g(s, "zus")].filter(Boolean).join("\n") }] };
 
   NMA.data.nfaKs = { id: "nfa-ks", title: "Kopfschmerz", area: NMA.nfa.area, visits: false,

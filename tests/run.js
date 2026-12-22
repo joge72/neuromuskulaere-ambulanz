@@ -480,8 +480,8 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("N7 Anamnese ohne Doppelpunkt, alle Symptome verneint", T(A, st({ kommt: "gehend", mit: "alleine von zuhause", vit: "bland, siehe Triageblatt, insbesondere kein Fieber", "vit:rr": "135", "vit:rr2": "80", ea: "Seit gestern Schwäche der linken Gesichtshälfte.", ...alleNein })),
     "Pat. kommt gehend alleine von zuhause.\n\nVitalparameter\nbland, siehe Triageblatt, insbesondere kein Fieber (RR 135/80 mmHg)\n\nEigenanamnese\nSeit gestern Schwäche der linken Gesichtshälfte.\n"
     + "Weitere subjektive sensomotorische Defizite, Kopfschmerzen, Schwindel, Cervikalgie und Doppelbilder verneint.\nZeckenbisse und Erytheme verneint.\nTinnitus, Hörminderung und Otalgie verneint.");
-  eq("N7 Symptome: bejaht und offen", T(A, st({ ...alleNein, ...yn({ ks: "ja", schw: "ja", ery: "", ot: "" }) })),
-    "Eigenanamnese\nWeitere subjektive sensomotorische Defizite, Cervikalgie und Doppelbilder verneint.\nKopfschmerzen und Schwindel angegeben.\nZeckenbisse verneint.\nTinnitus und Hörminderung verneint.\n[nicht abgefragt: Erytheme, Otalgie]");
+  eq("N7 Symptome: bejaht, Offenes nicht im Brief", T(A, st({ ...alleNein, ...yn({ ks: "ja", schw: "ja", ery: "", ot: "" }) })),
+    "Eigenanamnese\nWeitere subjektive sensomotorische Defizite, Cervikalgie und Doppelbilder verneint.\nKopfschmerzen und Schwindel angegeben.\nZeckenbisse verneint.\nTinnitus und Hörminderung verneint.");
   eq("N7 Symptome: sensomotorisch bejaht", form.ynText(Y, st(yn({ sm: "ja" }))).split("\n")[0], "Weitere subjektive sensomotorische Defizite angegeben.");
   eq("N7 Symptome: nichts abgefragt, nichts im Brief", T(A, st()), "");
   eq("N7 Vorgeschichte", T(mod("vg"), st({ all: "keine", met: "keine" })), "Allergien\nkeine\n\nMetalle\nkeine");
@@ -537,12 +537,17 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("KS Abschnitte", K.modules.map(m => m.id), ["anamnese", "rf", "vg", "status", "verlauf", "zus", "proc"]);
   eq("KS Red Flags: Nutzer-Ergänzungen dabei, Duplikate nicht", [["trauma", "antikoag", "ss", "augen"].every(k => RF.some(r => r[0] === k)), ["men", "vig", "rot", "auton", "onko", "tumor"].some(k => RF.some(r => r[0] === k))], [true, false]);
   const alle = zus(fuell(neu()));
-  eq("KS Zusfg: alle negativ, inkl. übernommener", [alle.startsWith("Zusammenfassung\nRed Flags alle negativ (abrupter Beginn, "), alle.endsWith("Meningismus, Vigilanzstörung, Verwirrtheit, einseitige Augenrötung, kranioautonome Zeichen)."), alle.includes("[")], [true, true, false]);
+  eq("KS Zusfg: alle negativ, ohne Aufzählung", alle, "Zusammenfassung\nRed Flags alle negativ.");
   const S2 = fuell(neu()); S2.rf.f["rf:donner"] = "ja"; S2.rf.f["rf:trauma"] = "";
   S2.status.f.caput = "HWS schmerzhaft, Meningismus fraglich."; S2.zus.f.zus = "V.a. SAB.";
   const z2 = zus(S2).split("\n");
-  eq("KS Zusfg: positiv, prüfen, offen, Freitext", [z2[0] === "Zusammenfassung" && z2[1].startsWith("Red Flags positiv: abrupter Beginn. Übrige Red Flags negativ ("), z2.slice(2)],
-    [true, ["[Red Flags prüfen: Meningismus, einseitige Augenrötung]", "[Red Flags nicht abgefragt: Trauma]", "V.a. SAB."]]);
+  eq("KS Zusfg: positiv, Offenes nicht im Brief", z2, ["Zusammenfassung", "Red Flags positiv: abrupter Beginn.", "V.a. SAB."]);
+  eq("KS Vorschau: Prüfen und Offenes als Hinweis", mod("zus").fields[0].vorschau(id => S2[id]).split("\n"),
+    ["Im Brief: Red Flags positiv: abrupter Beginn.", "Prüfen (Text geändert): Meningismus, einseitige Augenrötung", "Noch nicht abgefragt: Trauma"]);
+  const S3 = fuell(neu()); S3.rf.f["rf:fieber"] = "ja";
+  eq("KS Zusfg: positiv, Rest negativ", zus(S3), "Zusammenfassung\nRed Flags positiv: Fieber. Übrige Red Flags negativ.");
+  const S4 = fuell(neu()); S4.rf.f["rf:trauma"] = "";
+  eq("KS Zusfg: kein „alle negativ“, solange etwas offen ist", zus(S4), "");
   eq("KS Zusfg: nichts abgefragt, kein Satz", zus(neu()), "");
   const A = neu(); Object.assign(A.anamnese.f, { char: "drückend", nrs: "6", smt: "≥ 15" });
   eq("KS Eigenanamnese nur ausgefüllte Zeilen", T(mod("anamnese"), A.anamnese), "Eigenanamnese\n- Schmerzcharakter: drückend\n- NRS: 6\n- Schmerzmitteltage pro Monat: ≥ 15");

@@ -206,7 +206,7 @@
     }));
   }
 
-  /* ja/nein-Abfrage im Brief: je Gruppe „A, B und C verneint.“ / „D angegeben.“, Offenes als Platzhalter */
+  /* ja/nein-Abfrage im Brief: je Gruppe „A, B und C verneint.“ / „D angegeben.“ */
   function ynText(f, s) {
     const und = a => a.length > 1 ? a.slice(0, -1).join(", ") + " und " + a[a.length - 1] : a[0];
     const v = k => s.f[`${f.id}:${k}`];
@@ -218,8 +218,7 @@
       if (nein.length) out.push(und(nein.map(w)) + " verneint.");
       if (ja.length) { const t = und(ja.map(w)); out.push(t.charAt(0).toUpperCase() + t.slice(1) + " angegeben."); }
     });
-    const open = f.groups.flatMap(g => g.items).filter(([k]) => !v(k));
-    if (open.length) out.push(`[nicht abgefragt: ${open.map(o => o[1]).join(", ")}]`);
+    // Offenes steht nur als Hinweis auf der Seite, nicht im Brief (Wunsch des Nutzers)
     return out.join("\n");
   }
 

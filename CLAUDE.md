@@ -98,15 +98,17 @@ bei neuen Vereinbarungen aktualisieren.
   **Red Flags** eigener Abschnitt, ja/nein, alle abfragen; vom Nutzer ergänzt: Trauma („unbedingt fragen“),
   Antikoagulation, Augenschmerzen, Schwangerschaft/Puerperium. Gestrichen, weil schon anderswo: Kranioautonome Zeichen,
   Meningismus, Vigilanz, Augenrötung, Onkologische Vorgeschichte, fokales Defizit – werden für die Zusammenfassung
-  übernommen (Quelle enthält Normaltext = negativ, leer = „nicht abgefragt“, geändert = „[Red Flags prüfen: …]“).
-  **Zusammenfassung automatisch**: „Red Flags alle negativ (…).“ bzw. „Red Flags positiv: … Übrige Red Flags negativ (…).“,
-  Vorschau im Abschnitt (Feld `vorschau`), Brieftext über `text(s, get)` (Zugriff auf andere Abschnitte).
+  übernommen (Quelle enthält Normaltext = negativ, leer = offen, geändert = prüfen).
+  **Zusammenfassung automatisch, laut Nutzer ohne Aufzählung**: „Red Flags alle negativ.“ (erst wenn nichts offen ist)
+  bzw. „Red Flags positiv: Fieber.“ (+ „Übrige Red Flags negativ.“, wenn nichts offen). **Offenes und zu Prüfendes nur als
+  Hinweis auf der Seite, nie im Brief** (gilt auch für die ja/nein-Abfrage bei N.VII). Vorschau im Abschnitt
+  (Feld `vorschau`), Brieftext über `text(s, get)` (Zugriff auf andere Abschnitte).
   Status: Normaltexte des Nutzers, „Alles unauffällig“.
 - `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
   Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
   Erkrankungen, Dauermedikation, Allergien, Metalle), Status in Prosa mit Knopf „Alles unauffällig“ (Modul `allDef`),
   Eigenanamnese: Symptome einzeln per ja/nein (Feldtyp `yn`, alle müssen abgefragt werden: Offenes steht als
-  Warnung unter den Knöpfen und als „[nicht abgefragt: …]“ im Brief); alle „nein“ ergibt die drei Sätze des Nutzers,
+  Warnung unter den Knöpfen, nicht im Brief); alle „nein“ ergibt die drei Sätze des Nutzers,
   „ja“ ergibt „Kopfschmerzen angegeben.“ (von Claude). „Prozedere jetzt“ der Vorlage = gemeinsamer Verlauf
   (vor der Zusammenfassung; Augen „Uhrglasverband? Augentropfen?“, HNO „Hinweise auf Zoster oticus?“ als Hinweis).
   VII-Block aus Knöpfen (Seite, Stirnast, Lidschluss, Nasolabialfalte, Mundwinkel, House-Brackmann; Felder `silent`,
