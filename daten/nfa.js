@@ -2,7 +2,7 @@
  * Normaltexte wörtlich nach der Vorlage des Nutzers; die Knöpfe für auffällige Befunde und die
  * Procedere-Vorschläge hat Claude entworfen (vom Nutzer zu prüfen).
  *
- * Neue NFA-Seite: NMA.nfa.seite({ id, title, extra, verlauf, proc }) – siehe unten. */
+ * Neue NFA-Seite: eigene Datei daten/nfa-….js mit NMA.nfa.seite({ … }) – siehe unten (Beispiel: nfa-epi.js). */
 (function (root) {
   "use strict";
   const NMA = root.NMA = root.NMA || {};
@@ -20,12 +20,12 @@
         { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
         { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
         { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil",
-          vals: [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "/min", sep: "" }, { k: "spo2", l: "SpO2", unit: "%" },
-            { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp.", unit: "°C", dec: true }] },
+          vals: [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "bpm" }, { k: "spo2", l: "SpO2", unit: "%" },
+            { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp", unit: "°C", dec: true }] },
         { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
           chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
         { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
-        { id: "a", type: "area", l: "A", rows: 4, chipLines: true, chipPrefix: "",
+        { id: "a", type: "area", l: "A", head: "A", nolabel: true, rows: 4, chipLines: true, chipPrefix: "",
           chips: [["Absolute Sprachbarriere", "Absolute Sprachbarriere."], ["Relative Sprachbarriere", "Relative Sprachbarriere."]] },
         { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 }
       ]
@@ -130,8 +130,9 @@
     /* ---------- Zusammenfassung und Procedere ---------- */
     const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
       fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true, chipLines: true, chipPrefix: "",
-        chips: [["Nichts", "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf."]] }] };
+        chips: (o.zus || []).concat([["Nichts", "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf."]]) }] };
     const proc = { type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
+      init: st => { if (o.wvAus) st.on["nolast:proc"] = true; },
       fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
         chips: (o.proc || []).concat([["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
           ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]]),
@@ -142,15 +143,34 @@
 
   /* Eine NFA-Seite aus der gemeinsamen Basis (Aufbau wie Allgemein):
    *   o.extra:   [[nach Abschnitt, Abschnitt], …] eigene Abschnitte, z. B. [["nst", nihss]]
+   *   o.felder:  [[nach Feld, Feld], …] eigene Felder in den Abschnitten der Basis (der Reihe nach verketten)
+   *   o.ohne:    Felder der Basis, die fehlen (Feld-ID; „unt:ekg“ = Untersuchung EKG im Verlauf)
+   *   o.aendern: { Feld-ID: { Eigenschaften } }, z. B. andere Beschriftung
    *   o.verlauf: weitere Untersuchungen im Verlauf [Schlüssel, Name, Normaltexte], vor Therapie/Re-Evaluation
-   *   o.proc:    weitere Prozedere-Knöpfe [Knopfname, Satz], vor den allgemeinen */
+   *   o.zus, o.proc: weitere Knöpfe [Knopfname, Text], vor den allgemeinen
+   *   o.wvAus:   „Jederzeit WV bei Bedarf …“ startet abgewählt */
   NMA.nfa = {
     seite(o) {
-      const modules = basis(o), nach = {};
+      const modules = basis(o), ohne = o.ohne || [];
+      modules.forEach(m => {
+        if (!m.fields) return;
+        m.fields = m.fields.filter(f => !ohne.includes(f.id))
+          .map(f => f.type === "picks" ? { ...f, o: f.o.filter(([k]) => !ohne.includes(`${f.id}:${k}`)) } : f)
+          .map(f => o.aendern && o.aendern[f.id] ? { ...f, ...o.aendern[f.id] } : f);
+      });
+      // eigene Felder direkt nach dem genannten Feld; Bezug kann auch ein zuvor eingefügtes Feld sein
+      (o.felder || []).forEach(([ref, f]) => {
+        const m = modules.find(x => x.fields && x.fields.some(y => y.id === ref));
+        if (!m) throw new Error(`NFA ${o.id}: Feld „${ref}“ nicht gefunden`);
+        m.fields.splice(m.fields.findIndex(y => y.id === ref) + 1, 0, f);
+      });
+      // eigene Abschnitte; mehrere nach demselben Abschnitt bleiben in ihrer Reihenfolge
+      const nach = {};
       (o.extra || []).forEach(([ref, m]) => {
         const i = modules.findIndex(x => x.id === (nach[ref] || ref));
-        modules.splice(i < 0 ? modules.length : i + 1, 0, m);
-        nach[ref] = m.id;   // mehrere Abschnitte nach demselben bleiben in ihrer Reihenfolge
+        if (i < 0) throw new Error(`NFA ${o.id}: Abschnitt „${ref}“ nicht gefunden`);
+        modules.splice(i + 1, 0, m);
+        nach[ref] = m.id;
       });
       return { id: o.id, title: o.title, area: AREA, visits: false, modules };
     }

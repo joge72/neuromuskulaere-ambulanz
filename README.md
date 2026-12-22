@@ -9,7 +9,8 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 | Seite | Inhalt |
 |---|---|
 | `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`), NMA oder NFA |
-| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (außer Allgemein noch in Vorbereitung) |
+| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (außer Allgemein und Epi noch in Vorbereitung) |
+| `nfa-epi.html` | NFA Epi (auf Basis von Allgemein): Bewusstsein und GCS, Anfallsanamnese unter „A:“, EKG, Prozedere-Knöpfe, Aufklärung (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall) |
 | `nfa-allgemein.html` | NFA Allgemein (Basis aller NFA-Seiten): Ankunft (auch „in Begleitung …“), Vitalparameter mit RR, HF, SpO2, BZ, Temp., Leitsymptom und Onset, A (Knöpfe Sprachbarriere), Befunde; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Verlauf (Untersuchungen anklicken, je ein Textfeld mit Normaltext-Knopf; Therapie, Re-Evaluation); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
 | `nma.html` | Übersicht der Neuromuskulären Ambulanz |
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
@@ -32,6 +33,7 @@ daten/dm.js         Inhalte DM1 und DM2
 daten/ndm.js        Inhalte NDM
 daten/register.js   Registeraufnahme DM/NDM (Felder, Übernahme, Registerliste)
 daten/nfa.js        Inhalte NFA: gemeinsame Basis (NMA.nfa.seite) und Allgemein
+daten/nfa-epi.js    Inhalte NFA Epi
 tests/run.js        Prüfung der Rechen- und Textregeln: node tests/run.js
 ```
 

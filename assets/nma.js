@@ -208,7 +208,7 @@
 
   function formTextOf(m, s, visFn = () => true) {
     const out = [];
-    let chain = false, lastId = null;
+    let chain = false, lastId = null, lastHead = null;
     m.fields.filter(visFn).forEach(f => {
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
@@ -227,6 +227,11 @@
       if (f.type === "toggle" && !s.on[f.id]) return;
       let v = (s.f[f.id] || "").trim();
       if (f.type === "toggle" && f.tpl && !v) v = " ";   // eingeschaltet, aber ohne Text: nur der Satzteil
+      // sum: Punktwert aus Teilen, z. B. „GCS: 15 (Eyes 4/Verbal 5/Motor 6)“; unvollständig ohne Summe
+      if (f.type === "sum") {
+        const got = f.parts.map(p => [p, s.f[`${f.id}:${p.k}`]]).filter(x => x[1]);
+        v = got.length ? (got.length === f.parts.length ? got.reduce((a, x) => a + +x[1], 0) + " " : "") + `(${got.map(([p, x]) => `${p.l} ${x}`).join("/")})` : "";
+      }
       // lastChip: feste Zeile immer am Ende
       if (f.lastChip && !s.on["nolast:" + f.id]) v = (v ? v + "\n" : "") + (f.chipPrefix ?? "- ") + f.lastChip[1];
       // vals: Zahlenfelder (Vitalwerte) in Klammern hinter dem Text („stabil (RR 160/90 mmHg, HF 88/min)“)
@@ -238,10 +243,21 @@
         // attach: an den Satz der vorigen Auswahl anhängen („Pat. kommt gehend mit Rettung in Begleitung …“)
         if (f.attach && chain) out[out.length - 1] = out[out.length - 1].replace(/\.$/, "") + " " + t + ".";
         else out.push((f.alone ? f.alone.replace("{}", t) : t) + ".");
-        chain = true;
+        chain = true; lastId = f.id; lastHead = null;
         return;
       }
       chain = false;
+      const label = f.tl || f.l;
+      // head: Zeilen gesammelt unter einer Überschrift („A:“ ↵ Text ↵ „Onset: akut“ ↵ „Dauer: …“)
+      if (f.head) {
+        const line = f.nolabel ? v : `${label}: ${v}`;
+        if (lastHead === f.head && out.length) out[out.length - 1] += "\n" + line; else out.push(`${f.head}:\n${line}`);
+        lastHead = f.head; lastId = f.id;
+        return;
+      }
+      lastHead = null;
+      // tight: direkt unter die vorige Angabe, wenn diese ausgefüllt ist (z. B. GCS unter „Pat. wach.“)
+      if (f.tight && lastId === f.tight && out.length) { out[out.length - 1] += `\n${label}: ${v}`; lastId = f.id; return; }
       // joinPrev: in dieselbe Zeile wie die vorige Angabe („Leitsymptom: Schwindel, Onset vor drei Tagen“)
       if (f.joinPrev && lastId === f.joinPrev && out.length) { out[out.length - 1] += `, ${f.tl || f.l} ${v}`; lastId = f.id; return; }
       lastId = f.id;
@@ -557,8 +573,16 @@
       }
       if (f.type === "choice") {
         // Auswahl per Knopf, ein zweiter Klick hebt sie wieder auf
-        return `<div class="ff ff-choice">${noLab ? "" : `<span class="ff-l">${u.esc(f.l)}</span>`}<span class="seg" role="group" aria-label="${u.esc(f.l)}">${f.o.map(o =>
+        return `<div class="ff ff-choice${f.inline ? " ff-inline" : ""}">${noLab ? "" : `<span class="ff-l">${u.esc(f.l)}</span>`}<span class="seg" role="group" aria-label="${u.esc(f.l)}">${f.o.map(o =>
           `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="${u.esc(o)}" data-key="${m.id}|f|${f.id}|${u.esc(o)}" aria-pressed="${val === o}">${u.esc(o)}</button>`).join("")}</span></div>`;
+      }
+      if (f.type === "sum") {
+        // je Teil eine Knopfreihe; „max“ setzt alle Teile auf den Höchstwert (z. B. GCS 15)
+        const got = f.parts.map(p => s.f[`${f.id}:${p.k}`]), all = got.every(Boolean), max = f.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0);
+        return `<div class="ff ff-sum"><div class="sum-head"><span class="ff-l">${u.esc(f.l)}</span>${all ? `<b class="sum-v">${got.reduce((a, x) => a + +x, 0)}</b>` : ""}
+          <button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all && got.reduce((a, x) => a + +x, 0) === max}">${max}</button></div>
+          ${f.parts.map(p => `<div class="sum-row"><span class="sum-l">${u.esc(p.l)}</span><span class="seg" role="group" aria-label="${u.esc(f.l)} ${u.esc(p.l)}">${p.o.map(([n, lab]) =>
+            `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}:${p.k}" data-v="${n}" data-key="${m.id}|f|${f.id}:${p.k}|${n}" aria-pressed="${s.f[f.id + ":" + p.k] === String(n)}" title="${u.esc(lab)}"><b>${n}</b> ${u.esc(lab)}</button>`).join("")}</span></div>`).join("")}</div>`;
       }
       if (f.type === "picks") {
         const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
@@ -593,6 +617,7 @@
     const s = ST[m.id];
     return m.fields.filter(vis).filter(f => !(f.collapsible && !s.on["open:" + f.id])).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
       ? f.o.some(([k]) => (s.f[f.id + ":" + k] || "").trim())
+      : f.type === "sum" ? f.parts.some(p => s.f[`${f.id}:${p.k}`])
       : (f.type !== "toggle" || s.on[f.id]) && ((s.f[f.id] || "").trim() || (f.vals && valsText(f, s)))).length;
   }
 
@@ -930,6 +955,11 @@
         case "rowdel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "summax": {
+          const f = m.fields.find(x => x.id === id);
+          f.parts.forEach(p => { s.f[`${id}:${p.k}`] = String(Math.max(...p.o.map(o => o[0]))); });
+          break;
+        }
         case "fsub": {
           // Normaltext einer Untersuchung einfügen bzw. wieder entfernen
           const cur = (s.f[id] || "").trim(), v = b.dataset.v;

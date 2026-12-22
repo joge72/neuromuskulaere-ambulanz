@@ -309,7 +309,7 @@ table.grid tbody th{font-weight:400}
 .ff-choice .seg{flex-wrap:wrap}
 .ff-inline{display:grid;grid-template-columns:minmax(3.4em,max-content) 1fr;column-gap:10px;align-items:start}
 .ff-inline .ff-l{grid-row:span 3;margin:7px 0 0;font-size:.9rem;color:var(--ink)}
-.ff-inline .ff-chips,.ff-inline textarea,.ff-inline .vals{grid-column:2}
+.ff-inline .ff-chips,.ff-inline textarea,.ff-inline .vals,.ff-inline .seg{grid-column:2}
 /* Zahlenfelder (Vitalwerte) */
 .vals{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
 .val{display:inline-flex;align-items:center;gap:4px;font-size:.9rem}
@@ -319,3 +319,13 @@ table.grid tbody th{font-weight:400}
 .ff-sub .ff-chips{margin-top:2px}
 #m-anamnese .ff-inline{grid-template-columns:8em 1fr}   /* NFA: Vitalparameter, Leitsymptom, Onset bündig */
 @media (max-width:560px){.ff-inline{display:block}.ff-inline .ff-l{margin:0 0 4px}}   /* Handy: Beschriftung über dem Feld */
+/* Punktwert aus Teilen (GCS) */
+.sum-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.sum-head .ff-l{margin:0}
+.sum-v{font-size:1.1rem}
+.sum-row{display:flex;align-items:center;gap:10px;margin:4px 0;flex-wrap:wrap}
+.sum-l{width:4.2em;font-size:.88rem;color:var(--muted);font-weight:700}
+.ff-sum .seg{flex-wrap:wrap}
+.ff-sum .seg button{padding:5px 10px;font-size:.85rem}
+.ff-inline .seg{justify-self:start}
+.sum-row{flex-wrap:nowrap;align-items:flex-start}.sum-row .sum-l{flex:none;padding-top:5px}

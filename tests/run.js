@@ -7,6 +7,7 @@ require("../daten/register.js");
 require("../daten/dm.js");
 require("../daten/ndm.js");
 require("../daten/nfa.js");
+require("../daten/nfa-epi.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -406,7 +407,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("NFA Ankunft mit Begleitung", T(anam, st({ kommt: "liegend", mit: "mit Rettung", begl: "der Tochter" }, { begl: true })), "Pat. kommt liegend mit Rettung in Begleitung der Tochter.");
   eq("NFA nur Begleitung", T(anam, st({}, { begl: true })), "Pat. kommt in Begleitung.");
   eq("NFA Vitalwerte mit Text", T(anam, st({ vit: "stabil", "vit:rr": "160", "vit:rr2": "90", "vit:hf": "88", "vit:spo2": "97", "vit:bz": "110", "vit:temp": "36,8" })),
-    "Vitalparameter: stabil (RR 160/90 mmHg, HF 88/min, SpO2 97 %, BZ 110 mg/dl, Temp. 36,8 °C)");
+    "Vitalparameter: stabil (RR 160/90 mmHg, HF 88 bpm, SpO2 97 %, BZ 110 mg/dl, Temp 36,8 °C)");
   eq("NFA Vitalwerte ohne Text", T(anam, st({ "vit:bz": "54" })), "Vitalparameter: BZ 54 mg/dl");
   eq("NFA Leitsymptom mit Onset", T(anam, st({ leit: "Schwindel", onset: "vor drei Tagen" })), "Leitsymptom: Schwindel, Onset vor drei Tagen");
   eq("NFA Onset allein", T(anam, st({ onset: "akut" })), "Onset: akut");
@@ -427,6 +428,32 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("NFA Basis: eigener Prozedere-Knopf zuerst", mod(S, "proc").fields[0].chips.map(c => c[0]).slice(0, 2), ["Eigen", "Neuro ng"]);
   eq("NFA Basis: Allgemein unverändert", [mod(P, "verlauf").fields[0].o.length, mod(P, "proc").fields[0].chips.length], [14, 5]);
   eq("NFA Basis: Seiten teilen keine Abschnitte", S.modules[0] !== P.modules[0] && S.area.href === "nfa.html", true);
+}
+
+/* NFA Epi */
+{
+  const { form } = globalThis.NMA, E = data.nfaEpi, T = form.text;
+  const mod = id => E.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  const A = mod("anamnese");
+  eq("Epi Abschnitte", E.modules.map(m => m.id), ["anamnese", "vg", "nst", "verlauf", "zus", "proc", "aufkl"]);
+  eq("Epi Felder Anamnese", A.fields.map(f => f.id), ["kommt", "mit", "begl", "vit", "bew", "gcs", "a", "onset", "dauer", "reori", "bekannt", "ausl", "sympt", "motor", "sez", "zunge", "bef", "ekg"]);
+  eq("Epi ohne EKG im Verlauf", mod("verlauf").fields[0].o.some(o => o[0] === "ekg"), false);
+  eq("Epi Bewusstsein und GCS", T(A, st({ kommt: "gehend", mit: "mit Rettung", "vit:hf": "92", bew: "wach", "gcs:e": "4", "gcs:v": "5", "gcs:m": "6" })),
+    "Pat. kommt gehend mit Rettung.\n\nVitalparameter: HF 92 bpm\n\nPat. wach.\nGCS: 15 (Eyes 4/Verbal 5/Motor 6)");
+  eq("Epi GCS unvollständig ohne Summe", T(A, st({ "gcs:e": "3", "gcs:m": "5" })), "GCS: (Eyes 3/Motor 5)");
+  eq("Epi A mit Anfallszeilen", T(A, st({ a: "Fremdanamnese durch die Ehefrau.", onset: "akut", dauer: "ca. 2 min", sympt: "nein", motor: "ja", zunge: "ja" })),
+    "A:\nFremdanamnese durch die Ehefrau.\nOnset: akut\nDauer: ca. 2 min\nSymptomatischer Anfall: nein\nMotorische Entäußerungen: ja\nZungenbiss lateral: ja");
+  eq("Epi Anfallszeilen ohne A-Text", T(A, st({ reori: "nach 20 min" })), "A:\nReorientierung: nach 20 min");
+  eq("Epi EKG vor FK", T(A, st({ onset: "akut", ekg: "unauffällig" })), "A:\nOnset: akut\n\nEKG: unauffällig");
+  eq("Epi Med-Beschriftung", [mod("vg").fields.find(f => f.id === "med").l, T(mod("vg"), st({ med: "Levetiracetam 500 mg 1-0-1" }))], ["Med (regelmäßige Einnahme?)", "Med: Levetiracetam 500 mg 1-0-1"]);
+  const p = st(); mod("proc").init(p);
+  eq("Epi ohne WV-Zeile", T(mod("proc"), { ...p, f: { proc: "- Labor 330 (CK) + BGA (Laktat) + C2-Spiegel" } }), "Prozedere:\n- Labor 330 (CK) + BGA (Laktat) + C2-Spiegel");
+  eq("Epi Zusfg-Knopf zuerst", mod("zus").fields[0].chips[0][1], "Dzt. kein fokal-neurologisches Defizit, Pat. wieder im Habitualzustand.");
+  const a = st(); mod("aufkl").init(a);
+  eq("Epi Aufklärung standardmäßig im Brief", Object.keys(a.on), ["fahr", "verh", "erneut"]);
+  eq("Allgemein weiter mit WV und Leitsymptom", [T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()), data.nfaAllgemein.modules[0].fields.some(f => f.id === "leit")],
+    ["Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).", true]);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

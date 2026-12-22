@@ -15,9 +15,10 @@ bei neuen Vereinbarungen aktualisieren.
     Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung
     (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
+    **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
-    `NMA.nfa.seite({ id, title, extra, verlauf, proc })` aus denselben Abschnitten plus eigenen Teilen.
+    `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
 - Live über GitHub Pages aus `main`: https://joge72.github.io/neuromuskulaere-ambulanz/
 - Reine HTML/JS-Seiten, kein Build, kein Server. Es wird nichts gespeichert (Datenschutz);
   vor dem Verlassen einer Seite mit Eingaben fragt der Browser nach.
@@ -56,16 +57,25 @@ bei neuen Vereinbarungen aktualisieren.
   Zusammenfassung, Procedere-Knöpfe `PROC_SHARED`)
 - `daten/als.js`, `daten/dm.js`, `daten/ndm.js`, `daten/register.js` (Registeraufnahme DM/NDM:
   Felder und Reihenfolge wie die alte `dm-ndm-register.html`, Übernahme aus anderen Abschnitten)
-- `daten/nfa.js` NFA: gemeinsame Basis `NMA.nfa.seite(o)` (o.extra: [[nach Abschnitt, Abschnitt]],
-  o.verlauf: weitere Untersuchungen, o.proc: weitere Prozedere-Knöpfe) und Allgemein.
+- `daten/nfa.js` NFA: gemeinsame Basis `NMA.nfa.seite(o)` und Allgemein. Stellschrauben: o.extra (eigene
+  Abschnitte), o.felder (eigene Felder, verkettet), o.ohne (Felder weglassen, „unt:ekg“ = Verlauf-Punkt),
+  o.aendern (z. B. Beschriftung), o.verlauf, o.zus, o.proc (weitere Knöpfe), o.wvAus (WV-Zeile startet aus).
+  Gerüst dazu: `head` (Zeilen unter einer Überschrift, z. B. „A:“), `tight` (direkt unter ein anderes Feld),
+  Feldtyp `sum` (Punktwert aus Teilen, z. B. GCS mit Knopf für den Höchstwert).
+- `daten/nfa-epi.js` Epi nach Vorlage des Nutzers: Bewusstsein (wach … komatös) und GCS unter den
+  Vitalparametern; unter „A:“ Onset, Dauer, Reorientierung, Bekannte Epilepsie, Auslöser, Symptomatischer
+  Anfall, Motorische Entäußerungen, Sezessus, Zungenbiss lateral; EKG vor FK; Med mit Hinweis
+  „regelmäßige Einnahme?“; Zusfg „Habitualzustand“; Prozedere-Knöpfe des Nutzers, ohne WV-Zeile;
+  Abschnitt „Aufklärung“ (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall),
+  standardmäßig im Brief.
   Brief im Format der Nutzervorlage: „Pat. kommt …“, „A:“ ↵ Text,
   Einzeiler „FK: …“ (Formularfeld `inline`, Modul `tight`), „NST: …“ in derselben Zeile (`titleInline`),
   Statuszeilen mit Komma (`join: ", "`, `br` = neuer Satz), Auswahlknöpfe (`type: "choice"`),
   feste letzte Prozedere-Zeile (`lastChip`). Reihenfolge: Pat. kommt/Ankunft/In Begleitung, Vitalparameter,
   Leitsymptom + Onset (eine Zeile: „Leitsymptom: Schwindel, Onset vor drei Tagen“, `joinPrev`), A, Bisherige Befunde, FK–SA, NST, Verlauf (vBGA, Labor, EKG, CCT, CCT + CTA, cMRT, Liquor, EEG,
   HNO-, Augen-, Innere-, Neurochirurgie-Vorstellung, Therapie, Re-Evaluation), Zusfg, Prozedere.
-  Vitalparameter: Text („stabil“) plus Zahlenfelder RR, HF, SpO2, BZ, Temp. (Feld `vals`), im Brief
-  „Vitalparameter: stabil (RR 160/90 mmHg, BZ 110 mg/dl)“. Verlauf: je Untersuchung Normaltext-Knöpfe
+  Vitalparameter: Text („stabil“) plus Zahlenfelder RR, HF, SpO2, BZ, Temp (Feld `vals`), im Brief
+  „Vitalparameter: stabil (RR 160/90 mmHg, HF 88 bpm, BZ 110 mg/dl)“ (HF in bpm wie in der Epi-Vorlage). Verlauf: je Untersuchung Normaltext-Knöpfe
   (drittes Element in `o`), CCT „keine Akutpathologie“ und cMRT „unauffällig“ vom Nutzer.
 - `tests/run.js` – Rechen- und Textregeln; Brieftext der Formulare über `NMA.form.text` (reine Funktion),
   NFA-Briefformat und gemeinsame Basis sind abgedeckt.
@@ -107,3 +117,8 @@ bei neuen Vereinbarungen aktualisieren.
    „Beschwerden gebessert/sistiert/unverändert“. Verlauf-Punkte EKG, Liquor, EEG, Neurochirurgie,
    Therapie und Re-Evaluation nach „ja“ des Nutzers ergänzt (bei Bedarf wieder entfernen).
    Kürzel laut Nutzer: Met = Metalle, SS = Schwangerschaft, SA = Sozialanamnese.
+8. **NFA Epi** klären: Empfehlungen bei erneutem Anfall, 4. Punkt („Wiedererlangen oder sich während des
+   Anfalls verletzen oder Erbrechen ist die Rettung zu verständigen“) ist unvollständig, Wortlaut vom
+   Nutzer erfragen. Prozedere „CCT …“, „MRT …“, „Levetiracetam (Niere?)“ lesen sich wie Hinweise für die
+   Ärztin/den Arzt: so in den Brief oder nur als Hinweis am Knopf? Von Claude entworfen: GCS-Beschreibungen,
+   Knöpfe „ja“/„nein“, EKG „unauffällig“.
