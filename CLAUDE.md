@@ -16,7 +16,7 @@ bei neuen Vereinbarungen aktualisieren.
     (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
-    **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`),
+    **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -91,6 +91,17 @@ bei neuen Vereinbarungen aktualisieren.
   im Verlauf**, die Angaben nur als Hinweis am Knopf: CT + CTA + CTP (neu, „Basilaristhrombose, Percheron“),
   cMRT („Enzephalitis“), Labor („Labor 330 inkl. BZ, Ammoniak“), Triageharn (neu, ohne Hinweis). Hinweise = Fragestellung.
   Allgemeine Regel: Untersuchungen der Nutzervorlagen gehören in den Verlauf, Indikationen und Details sind Hinweise.
+- `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
+  Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
+  Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
+  Beginns“ und „Unruhe, Rückzug“ + „Was macht Pat. während KS?“ zusammengelegt; neu „Schmerzmitteltage pro Monat“.
+  **Red Flags** eigener Abschnitt, ja/nein, alle abfragen; vom Nutzer ergänzt: Trauma („unbedingt fragen“),
+  Antikoagulation, Augenschmerzen, Schwangerschaft/Puerperium. Gestrichen, weil schon anderswo: Kranioautonome Zeichen,
+  Meningismus, Vigilanz, Augenrötung, Onkologische Vorgeschichte, fokales Defizit – werden für die Zusammenfassung
+  übernommen (Quelle enthält Normaltext = negativ, leer = „nicht abgefragt“, geändert = „[Red Flags prüfen: …]“).
+  **Zusammenfassung automatisch**: „Red Flags alle negativ (…).“ bzw. „Red Flags positiv: … Übrige Red Flags negativ (…).“,
+  Vorschau im Abschnitt (Feld `vorschau`), Brieftext über `text(s, get)` (Zugriff auf andere Abschnitte).
+  Status: Normaltexte des Nutzers, „Alles unauffällig“.
 - `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
   Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
   Erkrankungen, Dauermedikation, Allergien, Metalle), Status in Prosa mit Knopf „Alles unauffällig“ (Modul `allDef`),
@@ -126,6 +137,9 @@ bei neuen Vereinbarungen aktualisieren.
 
 0b. **NFA Koma prüfen lassen** (von Claude): alle Befundknöpfe im Komastatus; Verlauf-Normaltexte
    „keine Akutpathologie“ (CT + CTA + CTP) und „negativ“ (Triageharn).
+
+0c. **NFA Kopfschmerz prüfen lassen** (von Claude): Anamnese-Knöpfe (außer Kranioautonomes Syndrom, Lage/Ruhe),
+   Red-Flag-Wortlaut im Brief, wo die Zusfg-Vorlage keinen hat, Satz „Red Flags positiv: …“, Schmerzmitteltage-Stufen.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

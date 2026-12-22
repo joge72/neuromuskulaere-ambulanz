@@ -223,7 +223,7 @@
     return out.join("\n");
   }
 
-  function formTextOf(m, s, visFn = () => true) {
+  function formTextOf(m, s, visFn = () => true, get = () => undefined) {   // get(id): Zustand anderer Abschnitte
     const out = [];
     const col = m.colon === false ? "" : ":";   // colon: false = Überschriften ohne Doppelpunkt („Eigenanamnese“ ↵ Text)
     let chain = false, lastId = null, lastHead = null;
@@ -248,7 +248,7 @@
       let v = (s.f[f.id] || "").trim();
       if (f.type === "toggle" && f.tpl && !v) v = " ";   // eingeschaltet, aber ohne Text: nur der Satzteil
       // text: Brieftext aus mehreren Feldern berechnen (z. B. VII-Befund)
-      if (f.text) v = (f.text(s) || "").trim();
+      if (f.text) v = (f.text(s, get) || "").trim();
       // sum: Punktwert aus Teilen, z. B. „GCS: 15 (Eyes 4/Verbal 5/Motor 6)“; unvollständig ohne Summe
       if (f.type === "sum") {
         const got = f.parts.map(p => [p, s.f[`${f.id}:${p.k}`]]).filter(x => x[1]);
@@ -630,7 +630,9 @@
         return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}</div>` : "";
       // Hinweise zu Knöpfen (nur zur Information, nicht im Brief), sichtbar auch am Tablet
       const hints = chipList.filter(c => Array.isArray(c) && c[2]);
-      const hintBox = hints.length ? `<ul class="ff-hints">${hints.map(c => `<li><b>${u.esc(c[0])}:</b> ${u.esc(c[2])}</li>`).join("")}</ul>` : "";
+      const pv = f.vorschau ? f.vorschau(id => ST[id]) : "";   // vorschau: berechneter Brieftext (z. B. Red Flags), über dem Textfeld
+      const hintBox = (pv ? `<div class="ff-hints ff-preview">${u.esc(pv).replace(/\n/g, "<br>")}</div>` : "")
+        + (hints.length ? `<ul class="ff-hints">${hints.map(c => `<li><b>${u.esc(c[0])}:</b> ${u.esc(c[2])}</li>`).join("")}</ul>` : "");
       const vals = f.vals ? `<div class="vals">${f.vals.map(c => {
         const inp = (k, ph) => `<input type="text" inputmode="${c.dec ? "decimal" : "numeric"}" data-m="${m.id}" data-f="${f.id}:${k}" data-key="${m.id}|f|${f.id}:${k}" value="${u.esc(s.f[f.id + ":" + k] || "")}"${ph ? ` placeholder="${ph}"` : ""} aria-label="${u.esc(c.l)}${ph ? " " + ph : ""}">`;
         return `<span class="val"><b>${u.esc(c.l)}</b>${c.pair ? inp(c.k, "sys") + "/" + inp(c.k + "2", "dia") : inp(c.k)}<span>${u.esc(c.unit)}</span></span>`; }).join("")}</div>` : "";
@@ -646,7 +648,7 @@
     return h;
   }
 
-  function formText(m) { return formTextOf(m, ST[m.id], vis); }
+  function formText(m) { return formTextOf(m, ST[m.id], vis, id => ST[id]); }
 
   function formCount(m) {
     const s = ST[m.id];

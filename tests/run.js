@@ -10,6 +10,7 @@ require("../daten/nfa.js");
 require("../daten/nfa-epi.js");
 require("../daten/nfa-n7.js");
 require("../daten/nfa-koma.js");
+require("../daten/nfa-ks.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -522,6 +523,31 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const ps = st(); mod("proc").init(ps);
   eq("Koma ohne WV-Zeile", T(mod("proc"), ps), "");
   eq("Epi GCS weiter aus der gemeinsamen Basis", data.nfaEpi.modules[0].fields.filter(f => f.id === "bew" || f.id === "gcs").length, 2);
+}
+
+/* NFA Kopfschmerz: Red Flags per ja/nein, Zusammenfassung automatisch */
+{
+  const { form } = globalThis.NMA, K = data.nfaKs, T = form.text;
+  const mod = id => K.modules.find(m => m.id === id);
+  const neu = () => { const S = {}; K.modules.forEach(m => { S[m.id] = { f: {}, on: {}, list: {} }; }); return S; };
+  const RF = mod("rf").fields[0].groups[0].items;
+  const fuell = S => { RF.forEach(([k]) => { S.rf.f["rf:" + k] = "nein"; }); S.vg.f.fk = "Tumorerkrankung verneint"; S.anamnese.f.auton = "keines";
+    mod("status").fields.forEach(f => { S.status.f[f.id] = f.def; }); return S; };
+  const zus = S => T(mod("zus"), S.zus, () => true, id => S[id]);
+  eq("KS Abschnitte", K.modules.map(m => m.id), ["anamnese", "rf", "vg", "status", "verlauf", "zus", "proc"]);
+  eq("KS Red Flags: Nutzer-Ergänzungen dabei, Duplikate nicht", [["trauma", "antikoag", "ss", "augen"].every(k => RF.some(r => r[0] === k)), ["men", "vig", "rot", "auton", "onko", "tumor"].some(k => RF.some(r => r[0] === k))], [true, false]);
+  const alle = zus(fuell(neu()));
+  eq("KS Zusfg: alle negativ, inkl. übernommener", [alle.startsWith("Zusammenfassung\nRed Flags alle negativ (abrupter Beginn, "), alle.endsWith("Meningismus, Vigilanzstörung, Verwirrtheit, einseitige Augenrötung, kranioautonome Zeichen)."), alle.includes("[")], [true, true, false]);
+  const S2 = fuell(neu()); S2.rf.f["rf:donner"] = "ja"; S2.rf.f["rf:trauma"] = "";
+  S2.status.f.caput = "HWS schmerzhaft, Meningismus fraglich."; S2.zus.f.zus = "V.a. SAB.";
+  const z2 = zus(S2).split("\n");
+  eq("KS Zusfg: positiv, prüfen, offen, Freitext", [z2[0] === "Zusammenfassung" && z2[1].startsWith("Red Flags positiv: abrupter Beginn. Übrige Red Flags negativ ("), z2.slice(2)],
+    [true, ["[Red Flags prüfen: Meningismus, einseitige Augenrötung]", "[Red Flags nicht abgefragt: Trauma]", "V.a. SAB."]]);
+  eq("KS Zusfg: nichts abgefragt, kein Satz", zus(neu()), "");
+  const A = neu(); Object.assign(A.anamnese.f, { char: "drückend", nrs: "6", smt: "≥ 15" });
+  eq("KS Eigenanamnese nur ausgefüllte Zeilen", T(mod("anamnese"), A.anamnese), "Eigenanamnese\n- Schmerzcharakter: drückend\n- NRS: 6\n- Schmerzmitteltage pro Monat: ≥ 15");
+  eq("KS Status-Normaltexte geglättet", [mod("status").fields.find(f => f.id === "hn").def.includes("isokor") && mod("status").fields.find(f => f.id === "hn").def.includes("symmetrisch, Phonation"), mod("status").fields.find(f => f.id === "sens").def.includes("Empfindlichkeit,")], [true, true]);
+  eq("KS Vitalparameter wie überall", mod("anamnese").fields.find(f => f.id === "vit").def, "bland, siehe Triageblatt, insbesondere kein Fieber");
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

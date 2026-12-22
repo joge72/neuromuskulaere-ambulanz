@@ -44,6 +44,14 @@
           ["reeval", "Re-Evaluation", [["gebessert", "Beschwerden gebessert"], ["sistiert", "Beschwerden sistiert"], ["unverändert", "Beschwerden unverändert"]]]])
         .map(x => o.hinweis && o.hinweis[x[0]] ? [x[0], x[1], x[2], o.hinweis[x[0]]] : x) }] });
 
+  /* Prozedere: Knöpfe der Seite (o.proc) vor den gemeinsamen; feste letzte Zeile WV (o.wvAus: startet aus) */
+  const PROZEDERE = (o = {}) => ({ type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
+    init: st => { if (o.wvAus) st.on["nolast:proc"] = true; },
+    fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
+      chips: (o.proc || []).concat([["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
+        ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]]),
+      lastChip: ["WV bei Bedarf", "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] });
+
   /* Alle Abschnitte einer NFA-Seite, für jede Seite neu erzeugt (o: siehe NMA.nfa.seite) */
   function basis(o) {
     /* ---------- Aufnahme und Anamnese ---------- */
@@ -150,12 +158,7 @@
     const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
       fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true, chipLines: true, chipPrefix: "",
         chips: (o.zus || []).concat([["Nichts", "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf."]]) }] };
-    const proc = { type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
-      init: st => { if (o.wvAus) st.on["nolast:proc"] = true; },
-      fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
-        chips: (o.proc || []).concat([["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
-          ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]]),
-        lastChip: ["WV bei Bedarf", "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] };
+    const proc = PROZEDERE(o);
 
     return [anamnese, vorgeschichte, nst, verlauf, zus, proc];
   }
@@ -169,7 +172,7 @@
    *   o.zus, o.proc: weitere Knöpfe [Knopfname, Text], vor den allgemeinen
    *   o.wvAus:   „Jederzeit WV bei Bedarf …“ startet abgewählt */
   NMA.nfa = {
-    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF, bewusstsein: BEWUSSTSEIN,
+    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF, bewusstsein: BEWUSSTSEIN, prozedere: PROZEDERE,
     seite(o) {
       const modules = basis(o), ohne = o.ohne || [];
       modules.forEach(m => {
