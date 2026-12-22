@@ -9,6 +9,7 @@ require("../daten/ndm.js");
 require("../daten/nfa.js");
 require("../daten/nfa-epi.js");
 require("../daten/nfa-n7.js");
+require("../daten/nfa-koma.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -499,6 +500,25 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     ["Verlauf:\n> HNO-Vorstellung: unauffällig", ["Hinweise auf Zoster oticus?", "Uhrglasverband? Augentropfen?"]]);
   const auf = mod("proc").fields.find(f => f.id === "aufkl").chips.map(c => c[1]).join(" ");
   eq("N7 Aufklärung: „mit der Pat.“, kein Fallbezug", [auf.includes("mit der Pat. wird"), auf.includes("Augenast")], [true, false]);
+}
+
+/* NFA Koma */
+{
+  const { form } = globalThis.NMA, K = data.nfaKoma, T = form.text;
+  const mod = id => K.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  eq("Koma Abschnitte", K.modules.map(m => m.id), ["anamnese", "vg", "koma", "nst", "verlauf", "zus", "proc"]);
+  eq("Koma Anamnese-Reihenfolge wie Vorlage", mod("anamnese").fields.map(f => f.id), ["kommt", "mit", "begl", "bew", "gcs", "vit", "a", "onset", "begleit", "bef"]);
+  eq("Koma Anamnese im Brief", T(mod("anamnese"), st({ kommt: "liegend", mit: "mit Rettung", bew: "komatös", "gcs:e": "1", "gcs:v": "1", "gcs:m": "2", "vit:rr": "180", "vit:rr2": "100", onset: "akut", begleit: "Kopfschmerz, Trauma" })),
+    "Pat. kommt liegend mit Rettung.\n\nPat. komatös.\nGCS: 4 (Eyes 1/Verbal 1/Motor 2)\n\nVitalparameter: RR 180/100 mmHg\n\nA:\nOnset: akut\nBegleitsymptome: Kopfschmerz, Trauma");
+  eq("Koma Komastatus Zeilen ohne Überschrift", T(mod("koma"), st({ pup: "anisokor re > li", okulo: "vertikale Augenbewegungen auf Aufforderung", weitere: "Hämatome" })),
+    "Pupillen: anisokor re > li\nOkulomotorik: vertikale Augenbewegungen auf Aufforderung\nWeitere Auffälligkeiten: Hämatome");
+  const pc = mod("proc").fields[0].chips;
+  eq("Koma Prozedere: Hinweise nur am Knopf", pc.slice(0, 4).map(c => [c[1], c[2]]),
+    [["CT + CTA + CTP", "Basilaristhrombose, Percheron"], ["cMRT", "wenn unklar"], ["Labor 330, BGA inkl. Ammoniak, BZ, TropT", undefined], ["Drogen-/Medikamente in Harn oder Blut", undefined]]);
+  const ps = st(); mod("proc").init(ps);
+  eq("Koma ohne WV-Zeile", T(mod("proc"), ps), "");
+  eq("Epi GCS weiter aus der gemeinsamen Basis", data.nfaEpi.modules[0].fields.filter(f => f.id === "bew" || f.id === "gcs").length, 2);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

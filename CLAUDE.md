@@ -16,6 +16,7 @@ bei neuen Vereinbarungen aktualisieren.
     (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
+    **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -81,6 +82,13 @@ bei neuen Vereinbarungen aktualisieren.
   „regelmäßige Einnahme?“; Zusfg „Habitualzustand“; Prozedere-Knöpfe des Nutzers, ohne WV-Zeile;
   Abschnitt „Aufklärung“ (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall),
   standardmäßig im Brief.
+- `daten/nfa-koma.js` Koma nach Vorlage des Nutzers auf der Basis: Bewusstsein und GCS (gemeinsam mit Epi,
+  `NMA.nfa.bewusstsein()`) gleich unter der Ankunft, dann Vitalparameter; „A:“ mit Onset und Begleitsymptome
+  (Kopfschmerz, Fieber, Krampfanfälle, Trauma); Abschnitt **Komastatus** nach FK–SA (Zeilen ohne Überschrift:
+  Meningismus, Augenstellung, Pupillen, Kornealreflex, Spontane Blickwendung, Vestibulo-okulärer Reflex,
+  Reaktion auf Schmerzreize, Beuge-/Strecksynergismen, Babinski-Zeichen, Okulomotorik „unbedingt, DD Locked-in“,
+  Weitere Auffälligkeiten); NST wie Basis; Prozedere ohne WV-Zeile, Indikationen als Hinweis am Knopf
+  (CT + CTA + CTP: „Basilaristhrombose, Percheron“; cMRT: „wenn unklar“).
 - `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
   Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
   Erkrankungen, Dauermedikation, Allergien, Metalle), Status in Prosa mit Knopf „Alles unauffällig“ (Modul `allDef`),
@@ -113,6 +121,9 @@ bei neuen Vereinbarungen aktualisieren.
 0. **NFA N.VII prüfen lassen** (von Claude): Knöpfe „plegisch“, „ausgespart“, „Lagophthalmus“,
    „spontan herabhängend“, „keine“ bei FK/Med; Brieftext „… angegeben.“ bei bejahten Symptomen;
    Verlauf mit „> “ (Nutzer schrieb „> > “, vermutlich Zitatzeichen).
+
+0b. **NFA Koma prüfen lassen** (von Claude): alle Befundknöpfe im Komastatus, Hinweis „wenn unklar“;
+   „Drogen-/Medikamente in Harn oder Blut“ wörtlich übernommen.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

@@ -8,13 +8,8 @@
   const JN = ["ja", "nein"];
   const zeile = (id, l, x = {}) => ({ id, type: "area", l, rows: 1, inline: true, head: "A", ...x });
 
-  /* Bewusstsein und GCS direkt unter den Vitalparametern */
-  const bew = { id: "bew", type: "choice", l: "Bewusstsein", o: ["wach", "benommen", "somnolent", "soporös", "komatös"], tpl: "Pat. {}" };
-  const gcs = { id: "gcs", type: "sum", l: "GCS", inline: true, tight: "bew", parts: [
-    { k: "e", l: "Eyes", o: [[4, "spontan"], [3, "auf Ansprache"], [2, "auf Schmerzreiz"], [1, "keine"]] },
-    { k: "v", l: "Verbal", o: [[5, "orientiert"], [4, "verwirrt"], [3, "inadäquate Worte"], [2, "unverständliche Laute"], [1, "keine"]] },
-    { k: "m", l: "Motor", o: [[6, "befolgt Aufforderungen"], [5, "gezielte Abwehr"], [4, "ungezielte Abwehr"], [3, "Beugesynergismen"], [2, "Strecksynergismen"], [1, "keine"]] }
-  ]};
+  /* Bewusstsein und GCS (gemeinsam mit Koma, daten/nfa.js) direkt unter den Vitalparametern */
+  const [bew, gcs] = NMA.nfa.bewusstsein();
 
   /* Anfallsanamnese: Zeilen unter „A:“ */
   const anfall = [

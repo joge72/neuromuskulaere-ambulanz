@@ -21,6 +21,15 @@
     { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "bland, siehe Triageblatt, insbesondere kein Fieber", defLabel: "bland",
       chips: ["stabil"], vals: VITAL() }];
 
+  /* Bewusstsein und GCS (Epi, Koma): Beschreibungen der GCS-Stufen von Claude entworfen */
+  const BEWUSSTSEIN = () => [
+    { id: "bew", type: "choice", l: "Bewusstsein", o: ["wach", "benommen", "somnolent", "soporös", "komatös"], tpl: "Pat. {}" },
+    { id: "gcs", type: "sum", l: "GCS", inline: true, tight: "bew", parts: [
+      { k: "e", l: "Eyes", o: [[4, "spontan"], [3, "auf Ansprache"], [2, "auf Schmerzreiz"], [1, "keine"]] },
+      { k: "v", l: "Verbal", o: [[5, "orientiert"], [4, "verwirrt"], [3, "inadäquate Worte"], [2, "unverständliche Laute"], [1, "keine"]] },
+      { k: "m", l: "Motor", o: [[6, "befolgt Aufforderungen"], [5, "gezielte Abwehr"], [4, "ungezielte Abwehr"], [3, "Beugesynergismen"], [2, "Strecksynergismen"], [1, "keine"]] }
+    ]}];
+
   /* Verlauf: Untersuchungen anklicken, je ein Textfeld; im Brief „> vBGA: unauffällig“.
    * o.verlauf: weitere Punkte, o.hinweis: { Schlüssel: Hinweis am Knopf (nicht im Brief) } */
   const VERLAUF = (o = {}) => ({ type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
@@ -160,7 +169,7 @@
    *   o.zus, o.proc: weitere Knöpfe [Knopfname, Text], vor den allgemeinen
    *   o.wvAus:   „Jederzeit WV bei Bedarf …“ startet abgewählt */
   NMA.nfa = {
-    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF,
+    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF, bewusstsein: BEWUSSTSEIN,
     seite(o) {
       const modules = basis(o), ohne = o.ohne || [];
       modules.forEach(m => {
