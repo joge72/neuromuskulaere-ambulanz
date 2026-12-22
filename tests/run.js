@@ -701,7 +701,9 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("BB Satz mit Platzhaltern", T(mod("anlass"), st()), "Pat. kommt zur Befundbesprechung, siehe eJournal NE von [XY] vom [Datum].");
   eq("BB Befunde wie Verlauf", T(mod("befunde"), st({ "bef:eeg": "unauffällig", "bef:cmrt": "keine Akutpathologie" }, { "bef:eeg": true, "bef:cmrt": true })),
     "Befunde:\n> EEG: unauffällig\n> cMRT: keine Akutpathologie");
-  eq("BB Prozedere wie überall", T(mod("proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
+  eq("BB Überschriften Zsfg und Proc", [T(mod("zus"), st({ zus: "Die vorliegenden Befunde sind unauffällig." })), T(mod("proc"), st())],
+    ["Zsfg:\nDie vorliegenden Befunde sind unauffällig.", "Proc:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."]);
+  eq("Allgemein weiter Zusfg/Prozedere", T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()).split("\n")[0], "Prozedere:");
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

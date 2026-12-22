@@ -40,5 +40,7 @@
   const page = NMA.nfa.seite({ id: "nfa-bb", title: "Befundbesprechung",
     zus: [["Befunde unauffällig", "Die vorliegenden Befunde sind unauffällig."]] });
   page.modules = [anlass, befunde].concat(page.modules.filter(m => m.id === "zus" || m.id === "proc"));
+  // Überschriften im Brief laut Nutzer „Zsfg:“ und „Proc:“
+  page.modules.forEach(m => { if (m.id === "zus" || m.id === "proc") m.fields = m.fields.map(f => ({ ...f, tl: m.id === "zus" ? "Zsfg" : "Proc" })); });
   NMA.data.nfaBb = page;
 })(typeof window !== "undefined" ? window : globalThis);

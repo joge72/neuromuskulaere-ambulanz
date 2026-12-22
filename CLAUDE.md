@@ -136,7 +136,8 @@ bei neuen Vereinbarungen aktualisieren.
   kardial, epileptisch, unklar); Prozedere: KFZ-Verbot (Text der Vorlage), Synkopenabklärung ng, EEG; ohne WV-Zeile.
 - `daten/nfa-bb.js` Befundbesprechung nach Vorgabe: Satz „Pat. kommt zur Befundbesprechung, siehe eJournal NE von [ ] vom [ ].“
   (zwei Felder), Befunde per Anklicken (Liste mit Normaltexten, im Brief „Befunde:“ ↵ „> EEG: unauffällig“), Zusfg und
-  Prozedere wie auf den anderen Seiten (ohne Ankunft/Vitalparameter, weil nicht vorgegeben).
+  Prozedere wie auf den anderen Seiten (ohne Ankunft/Vitalparameter, weil nicht vorgegeben); im Brief laut Nutzer
+  „Zsfg:“ und „Proc:“ (nur auf dieser Seite).
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
