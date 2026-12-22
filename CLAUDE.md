@@ -186,8 +186,8 @@ bei neuen Vereinbarungen aktualisieren.
    Harnstix als eigener Verlauf-Punkt („unauffällig“), Kachel ans Ende gestellt; Vitalparameter wie überall vor „A:“.
 
 0g. **NFA Stroke prüfen lassen** (von Claude): deutsche Kurzbeschreibungen der NIHSS-/ABCD2-Stufen, Knöpfe bei Onset,
-   Dauer, Verlauf, EKG, Satz „Keine Kontraindikation für eine Lyse.“, Verlauf-Normaltexte, DAPT-Hinweis; Vorschlag:
-   KI-Liste um DOAK-Einnahme < 48 h, Thrombozyten < 100.000, BZ < 50 mg/dl ergänzen (nachfragen).
+   Dauer, Verlauf, EKG, Satz „Keine Kontraindikation für eine Lyse.“, Verlauf-Normaltexte, DAPT-Hinweis. KI-Liste vom Nutzer um
+   Thrombozyten < 100.000 und BZ < 50 mg/dl ergänzt (DOAK nicht gewünscht).
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

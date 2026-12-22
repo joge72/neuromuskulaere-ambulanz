@@ -24,7 +24,8 @@
     items: [["sept", "Septische Embolien"], ["endo", "Endokarditis"], ["enz", "Enzephalitis"], ["pank", "Pankreatitis"],
       ["icb", "ICB in den letzten 3 Monaten"], ["op", "OP an nicht komprimierbaren Organen in den letzten 10 d"], ["inr", "INR > 1,7"],
       ["trauma", "Schweres Trauma in den letzten 14 d", "schweres Trauma in den letzten 14 d"], ["git", "GIT-Blutung in den letzten 21 d"],
-      ["rr", "RR nicht senkbar unter 185 mmHg"], ["caa", "CAA"], ["koag", "Koagulopathie (aPTT verlängert)"]],
+      ["rr", "RR nicht senkbar unter 185 mmHg"], ["caa", "CAA"], ["koag", "Koagulopathie (aPTT verlängert)"],
+      ["thrombo", "Thrombozyten < 100.000"], ["bz", "BZ < 50 mg/dl"]],   // vom Nutzer ergänzt
     nein: "Keine Kontraindikation für eine Lyse.", ja: "Kontraindikation für eine Lyse: {}." }] };
   ki.text = s => NMA.form.ynText(ki, s);
   const kontra = { type: "form", id: "ki", title: "Kontraindikationen Lyse", short: "KI Lyse", kind: "Anamnese", fields: [ki] };

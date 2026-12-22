@@ -658,6 +658,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("ABCD2 im Brief", T(mod("zus"), S.zus, () => true, get).split("\n")[2], "ABCD2-Score: 2 (Klinik 2)");
   const K = mod("ki").fields[0], kn = {};
   K.groups[0].items.forEach(([k]) => { kn["ki:" + k] = "nein"; });
+  eq("Stroke KI Lyse: Thrombozyten und BZ ergänzt, DOAK nicht", [K.groups[0].items.length, K.groups[0].items.slice(-2).map(i => i[1]), K.groups[0].items.some(i => /DOAK/.test(i[1]))], [14, ["Thrombozyten < 100.000", "BZ < 50 mg/dl"], false]);
   eq("Stroke KI Lyse: alle nein", T(mod("ki"), { f: kn, on: {}, list: {} }), "Keine Kontraindikation für eine Lyse.");
   eq("Stroke KI Lyse: INR ja", T(mod("ki"), { f: { ...kn, "ki:inr": "ja" }, on: {}, list: {} }).split("\n")[1], "Kontraindikation für eine Lyse: INR > 1,7.");
   const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
