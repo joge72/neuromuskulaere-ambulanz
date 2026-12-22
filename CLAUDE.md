@@ -12,13 +12,14 @@ bei neuen Vereinbarungen aktualisieren.
   - **NMA** – Neuromuskuläre Ambulanz, `nma.html`: Kacheln ALS, DM1, DM2, NDM sowie die alten
     Werkzeuge ALS-Symptomcheck und DM/NDM-Register (nur Namen, keine Beschreibungen).
   - **NFA** – Notfallambulanz, `nfa.html`: Kacheln
-    Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung, MS-Schub
-    (Reihenfolge des Nutzers; MS-Schub später als eigener Tab gewünscht, ans Ende gestellt). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
+    Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung, MS-Schub, TLOC
+    (Reihenfolge des Nutzers; MS-Schub und TLOC später als eigene Tabs gewünscht, ans Ende gestellt). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
     **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
     **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`), **MS-Schub** (`nfa-ms.html`, `daten/nfa-ms.js`),
     **Schwindel** (`nfa-schwindel.html`, `daten/nfa-schwindel.js`), **Stroke** (`nfa-stroke.html`, `daten/nfa-stroke.js`),
+    **TLOC** (`nfa-tloc.html`, `daten/nfa-tloc.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -126,6 +127,13 @@ bei neuen Vereinbarungen aktualisieren.
   DAPT-Hinweis bei NIHSS ≤ 3 bzw. ABCD2 ≥ 4; Verlauf: CCT + CTA, cMRT, CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion,
   Gefäßdarstellung, Labor mit Hinweisen (Zeitfenster/Wake-up), Therapie-Knopf „Loading“; Prozedere: Aufnahme kardiovaskulär,
   DAPT ab morgen (Hinweis Minor Stroke/TIA), cMRT, Vaskuläre Durchuntersuchung; WV-Satz der Vorlage („Wenn negativ“).
+- `daten/nfa-tloc.js` TLOC (Transient loss of consciousness) nach Vorlage auf der Basis: Bewusstsein/GCS nach den
+  Vitalparametern; „A:“ mit Zeilen „- Frage: Antwort“ (Onset, Dauer, Reorientierung, Erstmalig/vorbekannt, Auslöser,
+  Position/Aktivität, Trigger, Prodromi, Enuresis/Enkopresis, Systemanamnese, FA; Knöpfe aus den Klammern der Vorlage);
+  Abschnitt „Hinweise auf die Ursache“: neurologisch und internistisch per ja/nein (alle „nein“ = „Keine Hinweise für
+  neurologische Ursache.“/„Kein Hinweis auf internistische Ursache.“), Freitext „V.a. epileptisches Geschehen“;
+  Verlauf-Hinweise Labor (Synkope/Epi), CCT, Interne; Zusfg-Knöpfe (Reflexsynkope mit Green-flags-Hinweis, orthostatisch,
+  kardial, epileptisch, unklar); Prozedere: KFZ-Verbot (Text der Vorlage), Synkopenabklärung ng, EEG; ohne WV-Zeile.
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -188,6 +196,9 @@ bei neuen Vereinbarungen aktualisieren.
 0g. **NFA Stroke prüfen lassen** (von Claude): deutsche Kurzbeschreibungen der NIHSS-/ABCD2-Stufen, Knöpfe bei Onset,
    Dauer, Verlauf, EKG, Satz „Keine Kontraindikation für eine Lyse.“, Verlauf-Normaltexte, DAPT-Hinweis. KI-Liste vom Nutzer um
    Thrombozyten < 100.000 und BZ < 50 mg/dl ergänzt (DOAK nicht gewünscht).
+
+0h. **NFA TLOC prüfen lassen** (von Claude): Knöpfe bei Dauer, Reorientierung, Position/Aktivität, „keiner/keine/
+   unauffällig“, Sätze bei „nein“/„ja“, Zusfg-Knöpfe, Green flags als Hinweis am Knopf „V.a. Reflexsynkope“.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

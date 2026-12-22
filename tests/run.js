@@ -15,6 +15,7 @@ require("../daten/nfa-lumbago.js");
 require("../daten/nfa-ms.js");
 require("../daten/nfa-schwindel.js");
 require("../daten/nfa-stroke.js");
+require("../daten/nfa-tloc.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -665,6 +666,28 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Stroke Verlauf-Hinweise", [h("ccta"), h("cmrt"), h("ctp"), h("labor")], ["innerhalb Zeitfenster: bei großem Defizit", "innerhalb Zeitfenster: falls unklar", "Wake-up/außerhalb Zeitfenster Lyse, Intervention", "Labor 330 + BGA (Krea), BG"]);
   eq("Stroke WV-Satz der Vorlage", T(mod("proc"), S.proc).startsWith("Prozedere:\n- Bei Aggravierung/Wiederauftreten der Symptomatik"), true);
   eq("Epi GCS weiter mit Höchstwert-Knopf", data.nfaEpi.modules[0].fields.find(f => f.id === "gcs").best, undefined);
+}
+
+/* NFA TLOC */
+{
+  const { form } = globalThis.NMA, P = data.nfaTloc, T = form.text;
+  const mod = id => P.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  eq("TLOC Abschnitte", P.modules.map(m => m.id), ["anamnese", "ursache", "vg", "nst", "verlauf", "zus", "proc"]);
+  eq("TLOC Anamnese: Bewusstsein/GCS nach Vitalparametern", mod("anamnese").fields.map(f => f.id).slice(3, 8), ["vit", "bew", "gcs", "a", "onset"]);
+  eq("TLOC A-Zeilen mit Strich", T(mod("anamnese"), st({ onset: "akut", trig: "Emotion" })), "A:\n- Onset: akut\n- Trigger: Emotion");
+  const U = mod("ursache"), nn = {};
+  U.fields.filter(f => f.type === "yn").forEach(f => f.groups[0].items.forEach(([k]) => { nn[f.id + ":" + k] = "nein"; }));
+  eq("TLOC Ursache: alle nein", T(U, st(nn)), "Keine Hinweise für neurologische Ursache.\nKein Hinweis auf internistische Ursache.");
+  const z = T(U, st({ ...nn, "neuro:zunge": "ja", "intern:herz": "ja" })).split("\n");
+  eq("TLOC Ursache: ja-Sätze, verneint großgeschrieben", [z[0].slice(0, 9), z[1], z[3]], ["Neuer KS,", "Hinweise für neurologische Ursache: Zungenbiss lateral.", "V.a. internistische Ursache: Herzrasen."]);
+  const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
+  eq("TLOC Verlauf-Hinweise", [h("labor").startsWith("Synkope: Labor 330"), h("cct").startsWith("bei Kopftrauma"), h("innere")], [true, true, "bei Synkope"]);
+  const pc = mod("proc").fields[0].chips;
+  eq("TLOC KFZ-Text geglättet", [pc[0][1].includes("aufgrund der noch unklaren"), pc[0][1].includes("Fahrtauglichkeit nach Einlangen"), pc[0][1].endsWith("aufgeklärt.")], [true, true, true]);
+  const ps = st(); mod("proc").init(ps);
+  eq("TLOC ohne WV-Zeile", T(mod("proc"), ps), "");
+  eq("TLOC Zusfg: Green flags als Hinweis", mod("zus").fields[0].chips[0][2].startsWith("Green flags"), true);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

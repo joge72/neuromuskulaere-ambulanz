@@ -217,7 +217,7 @@
       const w = it => it[2] || it[1];   // [Schlüssel, Knopfname, Wort im Brief]
       // g.nein: eigener Satz, wenn alle Punkte der Gruppe verneint sind (z. B. „Kein Fieber/Infekt/Trauma.“)
       if (g.nein && nein.length === g.items.length) out.push(g.nein);
-      else if (nein.length) out.push(und(nein.map(w)) + " verneint.");
+      else if (nein.length) { const t = und(nein.map(w)); out.push(t.charAt(0).toUpperCase() + t.slice(1) + " verneint."); }
       if (ja.length) { const t = und(ja.map(w)); out.push(g.ja ? g.ja.replace("{}", t) : t.charAt(0).toUpperCase() + t.slice(1) + " angegeben."); }   // g.ja: eigener Satz
     });
     // Offenes steht nur als Hinweis auf der Seite, nicht im Brief (Wunsch des Nutzers)
