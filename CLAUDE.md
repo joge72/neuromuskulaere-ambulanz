@@ -117,9 +117,8 @@ bei neuen Vereinbarungen aktualisieren.
    „Beschwerden gebessert/sistiert/unverändert“. Verlauf-Punkte EKG, Liquor, EEG, Neurochirurgie,
    Therapie und Re-Evaluation nach „ja“ des Nutzers ergänzt (bei Bedarf wieder entfernen).
    Kürzel laut Nutzer: Met = Metalle, SS = Schwangerschaft, SA = Sozialanamnese.
-8. **NFA Epi** klären: Empfehlungen bei erneutem Anfall, 4. Punkt („Wiedererlangen oder sich während des
-   Anfalls verletzen oder Erbrechen ist die Rettung zu verständigen“) ist unvollständig, Wortlaut vom
-   Nutzer erfragen. Entschieden: CCT, MRT, Levetiracetam sind **nur Hinweise am Knopf** (Knopf-Format
+8. **NFA Epi**: Empfehlungen bei erneutem Anfall, 4. Punkt vom Nutzer ergänzt („Sollte der Pat. das
+   Bewusstsein nicht wiedererlangen …“). Entschieden: CCT, MRT, Levetiracetam sind **nur Hinweise am Knopf** (Knopf-Format
    [Name, Text im Brief, Hinweis]; Hinweis sichtbar unter den Knöpfen, nicht im Brief); Brief „- CCT“, „- MRT“,
    „- Levetiracetam [Dosis]“ (letzteres von Claude). Von Claude entworfen: GCS-Beschreibungen,
    Knöpfe „ja“/„nein“, EKG „unauffällig“.

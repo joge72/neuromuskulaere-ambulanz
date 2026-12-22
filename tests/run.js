@@ -455,6 +455,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Epi Zusfg-Knopf zuerst", mod("zus").fields[0].chips[0][1], "Dzt. kein fokal-neurologisches Defizit, Pat. wieder im Habitualzustand.");
   const a = st(); mod("aufkl").init(a);
   eq("Epi Aufklärung standardmäßig im Brief", Object.keys(a.on), ["fahr", "verh", "erneut"]);
+  eq("Epi Empfehlung 4 vollständig", mod("aufkl").items[2].text.split("\n")[4], "- Sollte der Pat. das Bewusstsein nicht wiedererlangen oder sich während des Anfalls verletzen oder erbrechen, ist die Rettung zu verständigen");
   eq("Allgemein weiter mit WV und Leitsymptom", [T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()), data.nfaAllgemein.modules[0].fields.some(f => f.id === "leit")],
     ["Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).", true]);
 }
