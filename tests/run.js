@@ -514,10 +514,10 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Koma Komastatus Zeilen ohne Überschrift", T(mod("koma"), st({ pup: "anisokor re > li", okulo: "vertikale Augenbewegungen auf Aufforderung", weitere: "Hämatome" })),
     "Pupillen: anisokor re > li\nOkulomotorik: vertikale Augenbewegungen auf Aufforderung\nWeitere Auffälligkeiten: Hämatome");
   const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
-  eq("Koma Prozedere der Vorlage im Verlauf, nur als Hinweis", [h("ctp"), h("cmrt"), h("labor"), h("drogen")],
-    ["Basilaristhrombose, Percheron", "wenn unklar", "Labor 330, BGA inkl. Ammoniak, BZ, TropT", "in Harn oder Blut"]);
-  eq("Koma Verlauf im Brief", T(mod("verlauf"), st({ "unt:ctp": "keine Akutpathologie", "unt:drogen": "negativ" }, { "unt:ctp": true, "unt:drogen": true })),
-    "Verlauf:\n> CT + CTA + CTP: keine Akutpathologie\n> Drogen/Medikamente: negativ");
+  eq("Koma Prozedere der Vorlage im Verlauf, nur als Hinweis", [h("ctp"), h("cmrt"), h("labor"), h("harn")],
+    ["Basilaristhrombose, Percheron", "Enzephalitis", "Labor 330 inkl. BZ, Ammoniak", undefined]);
+  eq("Koma Verlauf im Brief", T(mod("verlauf"), st({ "unt:ctp": "keine Akutpathologie", "unt:harn": "negativ" }, { "unt:ctp": true, "unt:harn": true })),
+    "Verlauf:\n> CT + CTA + CTP: keine Akutpathologie\n> Triageharn: negativ");
   eq("Koma Prozedere ohne eigene Knöpfe", mod("proc").fields[0].chips.map(c => c[0]), ["Neuro ng", "cMRT ng", "Entlassung", "Stationäre Aufnahme", "HA-Kontrolle"]);
   const ps = st(); mod("proc").init(ps);
   eq("Koma ohne WV-Zeile", T(mod("proc"), ps), "");

@@ -89,7 +89,7 @@ bei neuen Vereinbarungen aktualisieren.
   Reaktion auf Schmerzreize, Beuge-/Strecksynergismen, Babinski-Zeichen, Okulomotorik „unbedingt, DD Locked-in“,
   Weitere Auffälligkeiten); NST wie Basis; Prozedere ohne WV-Zeile. **Das Prozedere der Vorlage steht laut Nutzer
   im Verlauf**, die Angaben nur als Hinweis am Knopf: CT + CTA + CTP (neu, „Basilaristhrombose, Percheron“),
-  cMRT („wenn unklar“), Labor („Labor 330, BGA inkl. Ammoniak, BZ, TropT“), Drogen/Medikamente (neu, „in Harn oder Blut“).
+  cMRT („Enzephalitis“), Labor („Labor 330 inkl. BZ, Ammoniak“), Triageharn (neu, ohne Hinweis). Hinweise = Fragestellung.
   Allgemeine Regel: Untersuchungen der Nutzervorlagen gehören in den Verlauf, Indikationen und Details sind Hinweise.
 - `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
   Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
@@ -125,7 +125,7 @@ bei neuen Vereinbarungen aktualisieren.
    Verlauf mit „> “ (Nutzer schrieb „> > “, vermutlich Zitatzeichen).
 
 0b. **NFA Koma prüfen lassen** (von Claude): alle Befundknöpfe im Komastatus; Verlauf-Normaltexte
-   „keine Akutpathologie“ (CT + CTA + CTP) und „negativ“ (Drogen/Medikamente).
+   „keine Akutpathologie“ (CT + CTA + CTP) und „negativ“ (Triageharn).
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

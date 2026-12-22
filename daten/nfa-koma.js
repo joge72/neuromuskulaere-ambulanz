@@ -1,7 +1,7 @@
 /* NFA Koma: Vorlage des Nutzers auf der gemeinsamen Basis (daten/nfa.js)
  * Texte wörtlich vom Nutzer (Tippfehler geglättet). Von Claude entworfen (vom Nutzer zu prüfen):
- * alle Knöpfe im Komastatus (Befundwörter), Normaltexte „keine Akutpathologie“ (CT + CTA + CTP) und „negativ“ (Drogen).
- * Prozedere der Vorlage (CT + CTA + CTP, cMRT, Labor, Drogen) laut Nutzer im Verlauf, Angaben nur als Hinweis am Knopf. */
+ * alle Knöpfe im Komastatus (Befundwörter), Normaltexte „keine Akutpathologie“ (CT + CTA + CTP) und „negativ“ (Triageharn).
+ * Prozedere der Vorlage (CT + CTA + CTP, cMRT, Labor, Triageharn) laut Nutzer im Verlauf, Angaben nur als Hinweis am Knopf. */
 (function (root) {
   "use strict";
   const NMA = root.NMA;
@@ -39,8 +39,8 @@
     ohne: ["leit", "onset"],
     felder: [["begl", bew], ["bew", gcs], ["a", a[0]], ["onset", a[1]]],
     // Prozedere der Vorlage gehört in den Verlauf; die Angaben stehen nur als Hinweis am Knopf
-    verlauf: [["ctp", "CT + CTA + CTP", ["keine Akutpathologie"]], ["drogen", "Drogen/Medikamente", ["negativ"]]],
-    hinweis: { ctp: "Basilaristhrombose, Percheron", cmrt: "wenn unklar", labor: "Labor 330, BGA inkl. Ammoniak, BZ, TropT", drogen: "in Harn oder Blut" },
+    verlauf: [["ctp", "CT + CTA + CTP", ["keine Akutpathologie"]], ["harn", "Triageharn", ["negativ"]]],
+    hinweis: { ctp: "Basilaristhrombose, Percheron", cmrt: "Enzephalitis", labor: "Labor 330 inkl. BZ, Ammoniak" },
     wvAus: true,
     extra: [["vg", koma]]
   });
