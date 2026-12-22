@@ -68,9 +68,13 @@ bei neuen Vereinbarungen aktualisieren.
   feste letzte Prozedere-Zeile (`lastChip`). Reihenfolge: Pat. kommt/Ankunft/In Begleitung, Vitalparameter,
   Leitsymptom + Onset (eine Zeile: „Leitsymptom: Schwindel, Onset vor drei Tagen“, `joinPrev`), A, Bisherige Befunde, FK–SA, NST, Verlauf (vBGA, Labor, EKG, CCT, CCT + CTA, cMRT, Liquor, EEG,
   HNO-, Augen-, Innere-, Neurochirurgie-Vorstellung, Therapie, Re-Evaluation), Zusfg, Prozedere.
-  Vitalparameter: Text („stabil“) plus Zahlenfelder RR, HF, SpO2, BZ, Temp (Feld `vals`), im Brief
-  „Vitalparameter: stabil (RR 160/90 mmHg, HF 88 bpm, BZ 110 mg/dl)“ (HF in bpm wie in der Epi-Vorlage). Verlauf: je Untersuchung Normaltext-Knöpfe
-  (drittes Element in `o`), CCT „keine Akutpathologie“ und cMRT „unauffällig“ vom Nutzer.
+  **Ankunft und Vitalparameter auf allen NFA-Seiten gleich** (`NMA.nfa.ankunft()`, Wunsch des Nutzers): Pat. kommt
+  gehend/sitzend/liegend, Ankunft mit Rettung/selbstständig/alleine von zuhause, In Begleitung; Vitalparameter
+  Knopf „bland“ („bland, siehe Triageblatt, insbesondere kein Fieber“) oder „stabil“, dazu optional Zahlenfelder RR, HF, SpO2, BZ, Temp
+  (Feld `vals`), im Brief „Vitalparameter: bland, … (RR 160/90 mmHg, HF 88 bpm)“.
+  **Verlauf** (`NMA.nfa.verlauf(o)`, auf allen Seiten gleich): im Brief „Verlauf:“ ↵ „> vBGA: unauffällig“ (Feld `line`),
+  je Untersuchung Normaltext-Knöpfe (drittes Element in `o`), Hinweis am Knopf als viertes Element (`o.hinweis`);
+  CCT „keine Akutpathologie“, cMRT „unauffällig“, Labor „keine Auffälligkeiten“ vom Nutzer.
 - `daten/nfa-epi.js` Epi nach Vorlage des Nutzers: Bewusstsein (wach … komatös) und GCS unter den
   Vitalparametern; unter „A:“ Onset, Dauer, Reorientierung, Bekannte Epilepsie, Auslöser, Symptomatischer
   Anfall, Motorische Entäußerungen, Sezessus, Zungenbiss lateral; EKG vor FK; Med mit Hinweis
@@ -80,9 +84,14 @@ bei neuen Vereinbarungen aktualisieren.
 - `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
   Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
   Erkrankungen, Dauermedikation, Allergien, Metalle), Status in Prosa mit Knopf „Alles unauffällig“ (Modul `allDef`),
+  Eigenanamnese: Symptome einzeln per ja/nein (Feldtyp `yn`, alle müssen abgefragt werden: Offenes steht als
+  Warnung unter den Knöpfen und als „[nicht abgefragt: …]“ im Brief); alle „nein“ ergibt die drei Sätze des Nutzers,
+  „ja“ ergibt „Kopfschmerzen angegeben.“ (von Claude). „Prozedere jetzt“ der Vorlage = gemeinsamer Verlauf
+  (vor der Zusammenfassung; Augen „Uhrglasverband? Augentropfen?“, HNO „Hinweise auf Zoster oticus?“ als Hinweis).
   VII-Block aus Knöpfen (Seite, Stirnast, Lidschluss, Nasolabialfalte, Mundwinkel, House-Brackmann; Felder `silent`,
   Brieftext über `text(s)`), Zusammenfassung übernimmt Seite und House-Brackmann (Knöpfe als Funktion, `deps`),
-  Prozedere jetzt / Weitere empfohlene Maßnahmen / Erfolgte Aufklärungen.
+  Weitere empfohlene Maßnahmen / Erfolgte Aufklärungen. Entschieden: kein „ohne Red Flags“, „mit der Pat.“,
+  kein Fallbezug „Augenast …“, „Facialisblute“ so übernehmen, „bei Kontraktion zurückbleibend“ behalten.
 - `tests/run.js` – Rechen- und Textregeln; Brieftext der Formulare über `NMA.form.text` (reine Funktion),
   NFA-Briefformat und gemeinsame Basis sind abgedeckt.
 
@@ -101,10 +110,9 @@ bei neuen Vereinbarungen aktualisieren.
 
 ## Offene Punkte (Erinnerungsliste)
 
-0. **NFA N.VII prüfen lassen**: „Facialisblute“ (Wortlaut unklar), „mit der Patientin“ (fest weiblich),
-   „Augenast bereits vor zwei Tagen betroffen“ (fallbezogen) im Aufklärungstext; von Claude: Knöpfe
-   „plegisch“, „ausgespart“, „Lagophthalmus“, „spontan herabhängend“, „bei Kontraktion zurückbleibend“,
-   „keine“ bei FK/Med; Augen- und HNO-Vorstellung mit Hinweis am Knopf wie bei Epi.
+0. **NFA N.VII prüfen lassen** (von Claude): Knöpfe „plegisch“, „ausgespart“, „Lagophthalmus“,
+   „spontan herabhängend“, „keine“ bei FK/Med; Brieftext „… angegeben.“ bei bejahten Symptomen;
+   Verlauf mit „> “ (Nutzer schrieb „> > “, vermutlich Zitatzeichen).
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

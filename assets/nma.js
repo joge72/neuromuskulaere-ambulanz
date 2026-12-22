@@ -206,6 +206,23 @@
     }));
   }
 
+  /* ja/nein-Abfrage im Brief: je Gruppe „A, B und C verneint.“ / „D angegeben.“, Offenes als Platzhalter */
+  function ynText(f, s) {
+    const und = a => a.length > 1 ? a.slice(0, -1).join(", ") + " und " + a[a.length - 1] : a[0];
+    const v = k => s.f[`${f.id}:${k}`];
+    if (!f.groups.some(g => g.items.some(([k]) => v(k)))) return "";
+    const out = [];
+    f.groups.forEach(g => {
+      const ja = g.items.filter(([k]) => v(k) === "ja"), nein = g.items.filter(([k]) => v(k) === "nein");
+      const w = it => it[2] || it[1];   // [Schlüssel, Knopfname, Wort im Brief]
+      if (nein.length) out.push(und(nein.map(w)) + " verneint.");
+      if (ja.length) { const t = und(ja.map(w)); out.push(t.charAt(0).toUpperCase() + t.slice(1) + " angegeben."); }
+    });
+    const open = f.groups.flatMap(g => g.items).filter(([k]) => !v(k));
+    if (open.length) out.push(`[nicht abgefragt: ${open.map(o => o[1]).join(", ")}]`);
+    return out.join("\n");
+  }
+
   function formTextOf(m, s, visFn = () => true) {
     const out = [];
     const col = m.colon === false ? "" : ":";   // colon: false = Überschriften ohne Doppelpunkt („Eigenanamnese“ ↵ Text)
@@ -214,7 +231,8 @@
       if (f.silent) return;   // nur Eingabe, steht über ein anderes Feld (text) im Brief
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
-        const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim()).map(([k, l]) => `${l}:\n${s.f[f.id + ":" + k].trim()}`);
+        const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim())
+          .map(([k, l]) => f.line !== undefined ? `${f.line}${l}: ${s.f[f.id + ":" + k].trim()}` : `${l}:\n${s.f[f.id + ":" + k].trim()}`);   // line: „> vBGA: unauffällig“
         if (sub.length) out.push(`${f.tl || f.l}${col}\n${sub.join("\n")}`);
         return;
       }
@@ -273,7 +291,7 @@
     // tight: Angaben ohne Leerzeile untereinander
     return out.join(m.tight ? "\n" : "\n\n");
   }
-  NMA.form = { text: formTextOf, valsText };
+  NMA.form = { text: formTextOf, valsText, ynText };
 
   /* ---------- Vorbrief: einen früheren Brief dieser Seiten zurücklesen ----------
    * Liest das feste Ausgabeformat der Seiten: „ALSFRSR vom …“, „MRC-Sum am …“, Medikamentenliste,
@@ -581,6 +599,13 @@
         return `<div class="ff ff-choice${f.inline ? " ff-inline" : ""}">${noLab ? "" : `<span class="ff-l">${u.esc(f.l)}</span>`}<span class="seg" role="group" aria-label="${u.esc(f.l)}">${f.o.map(o =>
           `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="${u.esc(o)}" data-key="${m.id}|f|${f.id}|${u.esc(o)}" aria-pressed="${val === o}">${u.esc(o)}</button>`).join("")}</span></div>`;
       }
+      if (f.type === "yn") {
+        // je Symptom ja/nein; alle müssen abgefragt werden, offene stehen darunter
+        const all = f.groups.flatMap(g => g.items), open = all.filter(([k]) => !s.f[`${f.id}:${k}`]);
+        return `<div class="ff ff-yn"><span class="ff-l">${u.esc(f.l)}</span>${all.map(([k, l]) => `<div class="sum-row"><span class="sum-l">${u.esc(l)}</span><span class="seg" role="group" aria-label="${u.esc(l)}">${["ja", "nein"].map(v =>
+          `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}:${k}" data-v="${v}" data-key="${m.id}|f|${f.id}:${k}|${v}" aria-pressed="${s.f[f.id + ":" + k] === v}">${v}</button>`).join("")}</span></div>`).join("")}
+          ${open.length ? `<p class="yn-open">Noch nicht abgefragt: ${u.esc(open.map(o => o[1]).join(", "))}</p>` : ""}</div>`;
+      }
       if (f.type === "sum") {
         // je Teil eine Knopfreihe; „max“ setzt alle Teile auf den Höchstwert (z. B. GCS 15)
         const got = f.parts.map(p => s.f[`${f.id}:${p.k}`]), all = got.every(Boolean), max = f.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0);
@@ -592,7 +617,8 @@
       if (f.type === "picks") {
         const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
         return `<div class="ff">${noLab || f.nolabelUi ? "" : `<label class="ff-l">${u.esc(f.l)}</label>`}
-          <div class="ff-chips">${f.o.map(([k, l]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}">${u.esc(l)}</button>`).join("")}</div>
+          <div class="ff-chips">${f.o.map(([k, l, , hint]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}"${hint ? ` title="${u.esc(hint)}"` : ""}>${u.esc(l)}${hint ? " ⓘ" : ""}</button>`).join("")}</div>
+          ${f.o.some(o => o[3]) ? `<ul class="ff-hints">${f.o.filter(o => o[3]).map(o => `<li><b>${u.esc(o[1])}:</b> ${u.esc(o[3])}</li>`).join("")}</ul>` : ""}
           ${sel.map(([k, l, ch]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${ch ? `<div class="ff-chips">${ch.map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];
             return `<button type="button" class="chip pick" data-act="fsub" data-m="${m.id}" data-i="${f.id}:${k}" data-v="${u.esc(v)}" data-key="${m.id}|cs|${f.id}:${k}|${u.esc(lab)}" aria-pressed="${hasItem(s.f[f.id + ":" + k], v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}</div>` : ""}${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
       }
@@ -627,6 +653,7 @@
     return m.fields.filter(vis).filter(f => !(f.collapsible && !s.on["open:" + f.id])).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
       ? f.o.some(([k]) => (s.f[f.id + ":" + k] || "").trim())
       : f.type === "sum" ? f.parts.some(p => s.f[`${f.id}:${p.k}`])
+      : f.type === "yn" ? f.groups.some(g => g.items.some(([k]) => s.f[`${f.id}:${k}`]))
       : (f.type !== "toggle" || s.on[f.id]) && ((s.f[f.id] || "").trim() || (f.vals && valsText(f, s)))).length;
   }
 

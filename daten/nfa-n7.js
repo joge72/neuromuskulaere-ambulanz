@@ -2,23 +2,23 @@
  * (Überschriften ohne Doppelpunkt, ausgeschriebene Abschnitte, Status in Prosa mit VII-Block).
  * Texte wörtlich vom Nutzer (Tippfehler geglättet). Von Claude entworfen (vom Nutzer zu prüfen):
  * Knopfnamen, Knöpfe „keine“, VII-Knöpfe „plegisch“, „ausgespart“, „Lagophthalmus“, „spontan herabhängend“,
- * „bei Kontraktion zurückbleibend“, Platzhalter [Datum]. */
+ * „bei Kontraktion zurückbleibend“ (vom Nutzer bestätigt), Platzhalter [Datum], ja/nein-Brieftext „… angegeben.“ */
 (function (root) {
   "use strict";
   const NMA = root.NMA;
   NMA.data = NMA.data || {};
   const g = (s, k) => (s.f[k] || "").trim();
 
-  /* ---------- Anamnese ---------- */
+  /* ---------- Anamnese: Ankunft und Vitalparameter wie auf allen NFA-Seiten, Symptome per ja/nein ---------- */
+  const SYMPT = { id: "sym", type: "yn", l: "Symptome (alle abfragen)", silent: true, groups: [
+    { items: [["sm", "Sensomotorische Defizite", "Weitere subjektive sensomotorische Defizite"], ["ks", "Kopfschmerzen"], ["schw", "Schwindel"], ["cerv", "Cervikalgie"], ["db", "Doppelbilder"]] },
+    { items: [["zecke", "Zeckenbisse"], ["ery", "Erytheme"]] },
+    { items: [["tin", "Tinnitus"], ["hoer", "Hörminderung"], ["ot", "Otalgie"]] }] };
   const anamnese = { type: "form", id: "anamnese", title: "Anamnese", short: "Anamnese", colon: false,
-    fields: [
-      { id: "ank", type: "area", l: "Ankunft", nolabel: true, rows: 1, def: "Pat. gehend alleine von zuhause", defLabel: "gehend alleine von zuhause" },
-      { id: "vit", type: "area", l: "Vitalparameter", rows: 1, def: "bland, siehe Triageblatt, insbesondere kein Fieber", defLabel: "bland", vals: NMA.nfa.vital() },
-      { id: "ea", type: "area", l: "Eigenanamnese", rows: 4, chipLines: true, chipPrefix: "", chips: [
-        ["Begleitsymptome verneint", "Weitere subjektive sensomotorische Defizite, Kopfschmerzen, Schwindel, Cervikalgie und Doppelbilder verneint."],
-        ["Zecken verneint", "Zeckenbisse und Erytheme verneint."],
-        ["HNO verneint", "Tinnitus, Hörminderung und Otalgie verneint."]] }
-    ] };
+    fields: NMA.nfa.ankunft().map(f => f.id === "vit" ? { ...f, inline: false } : f).concat([
+      { id: "ea", type: "area", l: "Eigenanamnese", rows: 3,
+        text: s => [(s.f.ea || "").trim(), NMA.form.ynText(SYMPT, s)].filter(Boolean).join("\n") },
+      SYMPT]) };
 
   const vorgeschichte = { type: "form", id: "vg", title: "Frühere Erkrankungen, Medikation, Allergien, Metalle", short: "Vorgeschichte", kind: "Anamnese", colon: false,
     fields: [
@@ -65,16 +65,15 @@
   const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung", colon: false, deps: true,
     fields: [{ id: "zus", type: "area", l: "Zusammenfassung", rows: 3, nolabelUi: true, chipLines: true, chipPrefix: "",
       chips: st => { const s = st("status") || { f: {} };
-        return [["Periphere Facialisparese", `Periphere Facialisparese ${g(s, "seite") || "[rechts/links]"} (House-Brackmann ${g(s, "hb") || "[ ]"}) ohne Red Flags`]]; } }] };
+        return [["Periphere Facialisparese", `Periphere Facialisparese ${g(s, "seite") || "[rechts/links]"} (House-Brackmann ${g(s, "hb") || "[ ]"})`]]; } }] };
 
   /* ---------- Prozedere, Empfehlungen, Aufklärungen ---------- */
   const liste = (id, l, chips) => ({ id, type: "area", l, rows: 3, chipLines: true, chips });
-  const proc = { type: "form", id: "proc", title: "Prozedere und Aufklärung", short: "Prozedere", kind: "Beurteilung", colon: false,
+  /* Verlauf wie auf allen NFA-Seiten („Prozedere jetzt“ der Vorlage), Hinweise am Knopf */
+  const verlauf = NMA.nfa.verlauf({ hinweis: { augen: "Uhrglasverband? Augentropfen?", hno: "Hinweise auf Zoster oticus?" } });
+
+  const proc = { type: "form", id: "proc", title: "Empfehlungen und Aufklärung", short: "Prozedere", kind: "Beurteilung", colon: false,
     fields: [
-      liste("jetzt", "Prozedere jetzt", [
-        ["Labor", "Labor 330:"],
-        ["Augen", "Ophthalmologische Vorstellung", "Uhrglasverband? Augentropfen?"],
-        ["HNO", "HNO-Vorstellung", "Hinweise auf Zoster oticus?"]]),
       liste("weiter", "Weitere empfohlene Maßnahmen", [
         ["Prednisolon", "Prednisolon p.o. 25mg 2-0-0-0 für 10 Tage"],
         ["Pantoloc", "Pantoloc 40mg 1-0-0-0 für 10 Tage"],
@@ -83,11 +82,11 @@
         ["Gesichtsübungen", "Übungen der Gesichtsmuskeln durchführen"]]),
       liste("aufkl", "Erfolgte Aufklärungen", [
         ["Prognose", "über Prognose aufgeklärt: beginnende Remission in 4-6 Wochen (85%), Rezidive selten"],
-        ["Lumbalpunktion", "mit der Patientin wird die Möglichkeit einer Lumbalpunktion und die Indikation besprochen (sicherer Ausschluss einer infektiösen Genese), dies ist zum jetzigen Zeitpunkt nicht gewünscht"],
+        ["Lumbalpunktion", "mit der Pat. wird die Möglichkeit einer Lumbalpunktion und die Indikation besprochen (sicherer Ausschluss einer infektiösen Genese), dies ist zum jetzigen Zeitpunkt nicht gewünscht"],
         ["Cortison", "wurde aufgeklärt, dass es unter Cortison im Falle einer infektiösen Genese zur Verschlechterung kommen könnte – in diesem Fall (insbesondere wenn die andere Gesichtshälfte oder die Extremitäten involviert sind) jederzeit niederschwellig wiederkommen."],
-        ["Schlaganfall", "Es wurde ebenso besprochen, dass ein Schlaganfall nicht sicher ausgeschlossen werden kann ohne Bildgebung, angesichts der langsam progredienten Genese (Augenast bereits vor zwei Tagen betroffen) aber unwahrscheinlich. Sollten jedoch andere Beschwerden auftreten (Visusverlust, Extremitätenlähmung, Sprachstörung etc.): sofort ein Krankenhaus aufsuchen."]])
+        ["Schlaganfall", "Es wurde ebenso besprochen, dass ein Schlaganfall nicht sicher ausgeschlossen werden kann ohne Bildgebung, angesichts der langsam progredienten Genese aber unwahrscheinlich. Sollten jedoch andere Beschwerden auftreten (Visusverlust, Extremitätenlähmung, Sprachstörung etc.): sofort ein Krankenhaus aufsuchen."]])
     ] };
 
   NMA.data.nfaN7 = { id: "nfa-n7", title: "N.VII", area: NMA.nfa.area, visits: false,
-    modules: [anamnese, vorgeschichte, status, zus, proc] };
+    modules: [anamnese, vorgeschichte, status, verlauf, zus, proc] };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -13,17 +13,35 @@
   const VITAL = () => [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "bpm" }, { k: "spo2", l: "SpO2", unit: "%" },
     { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp", unit: "°C", dec: true }];
 
+  /* Ankunft und Vitalparameter: auf allen NFA-Seiten gleich (Wunsch des Nutzers) */
+  const ANKUNFT = () => [
+    { id: "kommt", type: "choice", l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
+    { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig", "alleine von zuhause"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
+    { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
+    { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "bland, siehe Triageblatt, insbesondere kein Fieber", defLabel: "bland",
+      chips: ["stabil"], vals: VITAL() }];
+
+  /* Verlauf: Untersuchungen anklicken, je ein Textfeld; im Brief „> vBGA: unauffällig“.
+   * o.verlauf: weitere Punkte, o.hinweis: { Schlüssel: Hinweis am Knopf (nicht im Brief) } */
+  const VERLAUF = (o = {}) => ({ type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
+    fields: [{ id: "unt", type: "picks", l: "Verlauf", nolabelUi: true, line: "> ",
+      // [Schlüssel, Name, Normaltexte, Hinweis]: CCT, cMRT und Labor vom Nutzer, die übrigen Normaltexte von Claude entworfen
+      o: [["vbga", "vBGA", ["unauffällig"]], ["labor", "Labor", ["keine Auffälligkeiten"]], ["ekg", "EKG", ["unauffällig"]],
+        ["cct", "CCT", ["keine Akutpathologie"]], ["ccta", "CCT + CTA", ["keine Akutpathologie"]], ["cmrt", "cMRT", ["unauffällig"]],
+        ["liquor", "Liquor", ["unauffällig"]], ["eeg", "EEG", ["unauffällig"]],
+        ["hno", "HNO-Vorstellung", ["unauffällig"]], ["augen", "Augen-Vorstellung", ["unauffällig"]], ["innere", "Innere-Vorstellung", ["unauffällig"]],
+        ["nc", "Neurochirurgie-Vorstellung", ["kein neurochirurgischer Handlungsbedarf"]]]
+        .concat(o.verlauf || [], [["ther", "Therapie"],
+          ["reeval", "Re-Evaluation", [["gebessert", "Beschwerden gebessert"], ["sistiert", "Beschwerden sistiert"], ["unverändert", "Beschwerden unverändert"]]]])
+        .map(x => o.hinweis && o.hinweis[x[0]] ? [x[0], x[1], x[2], o.hinweis[x[0]]] : x) }] });
+
   /* Alle Abschnitte einer NFA-Seite, für jede Seite neu erzeugt (o: siehe NMA.nfa.seite) */
   function basis(o) {
     /* ---------- Aufnahme und Anamnese ---------- */
     const anamnese = {
       type: "form", id: "anamnese", title: "Anamnese", short: "Anamnese",
       fields: [
-        { id: "kommt", type: "choice", l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
-        { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
-        { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
-        { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil",
-          vals: VITAL() },
+        ...ANKUNFT(),
         { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
           chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
         { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
@@ -117,17 +135,7 @@
       ]
     };
 
-    /* ---------- Verlauf: Untersuchungen anklicken, je ein Textfeld ---------- */
-    const verlauf = { type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
-      fields: [{ id: "unt", type: "picks", l: "Verlauf", nolabelUi: true,
-        // [Schlüssel, Name, Normaltexte]: CCT und cMRT vom Nutzer, die übrigen Normaltexte von Claude entworfen
-        o: [["vbga", "vBGA", ["unauffällig"]], ["labor", "Labor", ["unauffällig"]], ["ekg", "EKG", ["unauffällig"]],
-          ["cct", "CCT", ["keine Akutpathologie"]], ["ccta", "CCT + CTA", ["keine Akutpathologie"]], ["cmrt", "cMRT", ["unauffällig"]],
-          ["liquor", "Liquor", ["unauffällig"]], ["eeg", "EEG", ["unauffällig"]],
-          ["hno", "HNO-Vorstellung", ["unauffällig"]], ["augen", "Augen-Vorstellung", ["unauffällig"]], ["innere", "Innere-Vorstellung", ["unauffällig"]],
-          ["nc", "Neurochirurgie-Vorstellung", ["kein neurochirurgischer Handlungsbedarf"]]]
-          .concat(o.verlauf || [], [["ther", "Therapie"],
-            ["reeval", "Re-Evaluation", [["gebessert", "Beschwerden gebessert"], ["sistiert", "Beschwerden sistiert"], ["unverändert", "Beschwerden unverändert"]]]]) }] };
+    const verlauf = VERLAUF(o);
 
     /* ---------- Zusammenfassung und Procedere ---------- */
     const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
@@ -152,7 +160,7 @@
    *   o.zus, o.proc: weitere Knöpfe [Knopfname, Text], vor den allgemeinen
    *   o.wvAus:   „Jederzeit WV bei Bedarf …“ startet abgewählt */
   NMA.nfa = {
-    area: AREA, vital: VITAL,
+    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF,
     seite(o) {
       const modules = basis(o), ohne = o.ohne || [];
       modules.forEach(m => {

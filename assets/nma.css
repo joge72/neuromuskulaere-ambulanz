@@ -332,3 +332,8 @@ table.grid tbody th{font-weight:400}
 /* Hinweise zu Knöpfen (nicht im Brief) */
 .ff-hints{margin:0 0 8px;padding:6px 10px 6px 26px;font-size:.84rem;color:var(--muted);background:var(--bg);border-radius:8px}
 .ff-hints li{margin:2px 0}
+/* ja/nein-Abfrage: noch offene Punkte */
+.yn-open{margin:8px 0 0;font-size:.84rem;background:var(--warn-soft);color:var(--warn);padding:7px 10px;border-radius:8px}
+.ff-yn .sum-l{width:13em;white-space:normal}
+.ff-yn .sum-row{align-items:center}.ff-yn .sum-row .sum-l{padding-top:0}
+@media (max-width:560px){.ff-yn .sum-l{width:9.5em}}

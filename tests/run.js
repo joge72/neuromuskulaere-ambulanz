@@ -416,7 +416,11 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     "Pat. kommt gehend.\n\nVitalparameter: stabil\n\nLeitsymptom: Kopfschmerz, Onset akut\n\nA:\nSeit heute.\n\nBisherige Befunde:\nkeine");
   eq("NFA FK–SA untereinander", T(mod(P, "vg"), st({ fk: "keine", rf: "aHT, HLP", ss: "nein" })), "FK: keine\nRF: aHT, HLP\nSS: nein");
   eq("NFA Verlauf in Listenreihenfolge, leere fehlen", T(mod(P, "verlauf"), st({ "unt:reeval": "Beschwerden gebessert", "unt:cct": "keine Akutpathologie" }, { "unt:reeval": true, "unt:cct": true, "unt:labor": true })),
-    "Verlauf:\nCCT:\nkeine Akutpathologie\nRe-Evaluation:\nBeschwerden gebessert");
+    "Verlauf:\n> CCT: keine Akutpathologie\n> Re-Evaluation: Beschwerden gebessert");
+  eq("NFA Verlauf: Labor-Normaltext vom Nutzer", mod(P, "verlauf").fields[0].o.find(o => o[0] === "labor")[2], ["keine Auffälligkeiten"]);
+  eq("NFA Vitalparameter „bland“ auf allen Seiten", [P, data.nfaEpi, data.nfaN7].map(d => d.modules[0].fields.find(f => f.id === "vit").def),
+    Array(3).fill("bland, siehe Triageblatt, insbesondere kein Fieber"));
+  eq("NFA Ankunft „alleine von zuhause“", T(mod(P, "anamnese"), st({ kommt: "gehend", mit: "alleine von zuhause" })), "Pat. kommt gehend alleine von zuhause.");
   eq("NFA Prozedere: WV am Ende", T(mod(P, "proc"), st({ proc: "- Vorstellung im niedergelassenen neurologischen Bereich empfohlen." })),
     "Prozedere:\n- Vorstellung im niedergelassenen neurologischen Bereich empfohlen.\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
   eq("NFA Prozedere: WV abgewählt", T(mod(P, "proc"), st({}, { "nolast:proc": true })), "");
@@ -467,9 +471,17 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const mod = id => N.modules.find(m => m.id === id);
   const st = (f = {}, on = {}) => ({ f, on, list: {} });
   const defs = m => Object.fromEntries(m.fields.filter(f => f.def).map(f => [f.id, f.def]));
-  eq("N7 Abschnitte", N.modules.map(m => m.id), ["anamnese", "vg", "status", "zus", "proc"]);
-  eq("N7 Anamnese ohne Doppelpunkt", T(mod("anamnese"), st({ ...defs(mod("anamnese")), "vit:rr": "135", "vit:rr2": "80", ea: "Seit gestern Schwäche der linken Gesichtshälfte.\nZeckenbisse und Erytheme verneint." })),
-    "Pat. gehend alleine von zuhause\n\nVitalparameter\nbland, siehe Triageblatt, insbesondere kein Fieber (RR 135/80 mmHg)\n\nEigenanamnese\nSeit gestern Schwäche der linken Gesichtshälfte.\nZeckenbisse und Erytheme verneint.");
+  eq("N7 Abschnitte", N.modules.map(m => m.id), ["anamnese", "vg", "status", "verlauf", "zus", "proc"]);
+  const A = mod("anamnese"), Y = A.fields.find(f => f.id === "sym");
+  const yn = o => Object.fromEntries(Object.entries(o).map(([k, v]) => ["sym:" + k, v]));
+  const alleNein = yn(Object.fromEntries(Y.groups.flatMap(g => g.items).map(([k]) => [k, "nein"])));
+  eq("N7 Anamnese ohne Doppelpunkt, alle Symptome verneint", T(A, st({ kommt: "gehend", mit: "alleine von zuhause", vit: "bland, siehe Triageblatt, insbesondere kein Fieber", "vit:rr": "135", "vit:rr2": "80", ea: "Seit gestern Schwäche der linken Gesichtshälfte.", ...alleNein })),
+    "Pat. kommt gehend alleine von zuhause.\n\nVitalparameter\nbland, siehe Triageblatt, insbesondere kein Fieber (RR 135/80 mmHg)\n\nEigenanamnese\nSeit gestern Schwäche der linken Gesichtshälfte.\n"
+    + "Weitere subjektive sensomotorische Defizite, Kopfschmerzen, Schwindel, Cervikalgie und Doppelbilder verneint.\nZeckenbisse und Erytheme verneint.\nTinnitus, Hörminderung und Otalgie verneint.");
+  eq("N7 Symptome: bejaht und offen", T(A, st({ ...alleNein, ...yn({ ks: "ja", schw: "ja", ery: "", ot: "" }) })),
+    "Eigenanamnese\nWeitere subjektive sensomotorische Defizite, Cervikalgie und Doppelbilder verneint.\nKopfschmerzen und Schwindel angegeben.\nZeckenbisse verneint.\nTinnitus und Hörminderung verneint.\n[nicht abgefragt: Erytheme, Otalgie]");
+  eq("N7 Symptome: sensomotorisch bejaht", form.ynText(Y, st(yn({ sm: "ja" }))).split("\n")[0], "Weitere subjektive sensomotorische Defizite angegeben.");
+  eq("N7 Symptome: nichts abgefragt, nichts im Brief", T(A, st()), "");
   eq("N7 Vorgeschichte", T(mod("vg"), st({ all: "keine", met: "keine" })), "Allergien\nkeine\n\nMetalle\nkeine");
   const S = mod("status"), normal = defs(S);
   const lines = T(S, st({ ...normal, seite: "links", stirn: "paretisch", lid: "signe de cils, Bell Phänomen", nlf: "verstrichen", hb: "III" })).split("\n");
@@ -480,10 +492,13 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("N7 Status: ohne VII-Angaben kein VII-Block", T(S, st({ caput: "x" })), "Neurologischer Status\nCaput: x");
   const zc = s => mod("zus").fields[0].chips(id => id === "status" ? s : null)[0][1];
   eq("N7 Zusfg aus dem Status", [zc(st({ seite: "links", hb: "III" })), zc(st())],
-    ["Periphere Facialisparese links (House-Brackmann III) ohne Red Flags", "Periphere Facialisparese [rechts/links] (House-Brackmann [ ]) ohne Red Flags"]);
-  eq("N7 Prozedere-Überschriften", T(mod("proc"), st({ jetzt: "- Labor 330:\n- HNO-Vorstellung", aufkl: "- über Prognose aufgeklärt" })),
-    "Prozedere jetzt\n- Labor 330:\n- HNO-Vorstellung\n\nErfolgte Aufklärungen\n- über Prognose aufgeklärt");
-  eq("N7 Hinweise nur am Knopf", mod("proc").fields[0].chips.filter(c => c[2]).map(c => c[1]), ["Ophthalmologische Vorstellung", "HNO-Vorstellung"]);
+    ["Periphere Facialisparese links (House-Brackmann III)", "Periphere Facialisparese [rechts/links] (House-Brackmann [ ])"]);
+  eq("N7 Empfehlungen und Aufklärungen", T(mod("proc"), st({ weiter: "- Prednisolon p.o. 25mg 2-0-0-0 für 10 Tage", aufkl: "- über Prognose aufgeklärt" })),
+    "Weitere empfohlene Maßnahmen\n- Prednisolon p.o. 25mg 2-0-0-0 für 10 Tage\n\nErfolgte Aufklärungen\n- über Prognose aufgeklärt");
+  eq("N7 Verlauf wie Basis, Hinweise nur am Knopf", [T(mod("verlauf"), st({ "unt:hno": "unauffällig" }, { "unt:hno": true })), mod("verlauf").fields[0].o.filter(o => o[3]).map(o => o[3])],
+    ["Verlauf:\n> HNO-Vorstellung: unauffällig", ["Hinweise auf Zoster oticus?", "Uhrglasverband? Augentropfen?"]]);
+  const auf = mod("proc").fields.find(f => f.id === "aufkl").chips.map(c => c[1]).join(" ");
+  eq("N7 Aufklärung: „mit der Pat.“, kein Fallbezug", [auf.includes("mit der Pat. wird"), auf.includes("Augenast")], [true, false]);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);
