@@ -2,9 +2,9 @@
  * Zeitverlauf nach TiTrATE mit Hinweis je Auswahl, Begleitsymptome und internistische Zeichen per ja/nein,
  * vestibulärer Status (HINTS, Lagerungsproben) im NST, Untersuchungen im Verlauf (Indikationen als Hinweis),
  * Befreiungsmanöver, Zusfg-Knöpfe für häufige Diagnosen, eigener WV-Satz, ambulante Abklärung.
- * Texte wörtlich vom Nutzer (Tippfehler geglättet). Von Claude entworfen (vom Nutzer zu prüfen): TiTrATE-Hinweise,
- * Knöpfe bei Dauer und „kein Auslöser“, Sätze bei „nein“, Hörminderung/Tinnitus/Ohrdruck und Nackenschmerz,
- * Knöpfe für auffällige vestibuläre Befunde, Befreiungsmanöver-Knöpfe, Diagnose-Knöpfe in der Zusfg. */
+ * Texte wörtlich vom Nutzer (Tippfehler geglättet). Von Claude entworfen und vom Nutzer bestätigt („passt“):
+ * TiTrATE-Hinweise, Knöpfe bei Dauer und „kein Auslöser“, Sätze bei „nein“, Befundknöpfe im vestibulären Status,
+ * Befreiungsmanöver- und Diagnose-Knöpfe. */
 (function (root) {
   "use strict";
   const NMA = root.NMA;
@@ -87,7 +87,7 @@
       ["Ambulant internistisch", "Ambulant internistische Abklärung (24h-EKG, 24h-RR, US-HG, Schellong bzw. Kipptisch)", "bei unsystematischem Schwindel, unklar, multifaktoriell"],
       ["cMRT im Intervall", "cMRT inkl. TOF im Intervall"]
     ],
-    wv: "Jederzeit WV bei Bedarf (Persistenz/Zunahme/Verschlechterung der Beschwerden, Auftreten von neurologischem Defizit wie Sprach-/Sensibilitätsstörung)."
+    wv: "WV empfohlen bei Beschwerdepersistenz/Zunahme der Beschwerden oder Auftreten neuer neurologischer Symptome."
   });
   // vestibulärer Status direkt nach den Hirnnerven
   const nst = page.modules.find(m => m.id === "nst");

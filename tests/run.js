@@ -632,7 +632,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
       "bei V.a. internistische Ursache (Labor, EKG etc., Herzinfarkt?)", false, true]);
   eq("Schwindel Zusfg-Knöpfe der Vorlage", mod("zus").fields[0].chips.slice(0, 2).map(c => c[1]),
     ["Dzt. kein fokal-neurologisches Defizit, insbesondere keine cerebellären/Hirnstamm-Zeichen.", "Kein Hinweis auf zentrale Schwindelgenese."]);
-  eq("Schwindel eigener WV-Satz", T(mod("proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme/Verschlechterung der Beschwerden, Auftreten von neurologischem Defizit wie Sprach-/Sensibilitätsstörung).");
+  eq("Schwindel eigener WV-Satz", T(mod("proc"), st()), "Prozedere:\n- WV empfohlen bei Beschwerdepersistenz/Zunahme der Beschwerden oder Auftreten neuer neurologischer Symptome.");
   eq("Allgemein WV-Satz unverändert", T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
 }
 

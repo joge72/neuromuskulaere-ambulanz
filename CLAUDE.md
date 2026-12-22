@@ -117,7 +117,8 @@ bei neuen Vereinbarungen aktualisieren.
   MRA/TOF und CT + CTA ab Aortenbogen (statt cMRT/CCT + CTA, Indikationen als Hinweis), Labor- und Interne-Hinweis,
   Befreiungsmanöver (Epley/Semont/Barbecue); Zusfg-Knöpfe: Sätze der Vorlage, BPLS, Neuritis vestibularis, V.a. zentral;
   Prozedere: ambulante internistische Abklärung (zwei Zeilen der Vorlage zusammengelegt), cMRT im Intervall,
-  eigener WV-Satz (`o.wv`).
+  eigener WV-Satz (`o.wv`) vom Nutzer: „WV empfohlen bei Beschwerdepersistenz/Zunahme der Beschwerden oder Auftreten
+  neuer neurologischer Symptome.“ Entworfene Inhalte (TiTrATE-Hinweise, Knöpfe, Sätze) vom Nutzer bestätigt.
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -176,10 +177,6 @@ bei neuen Vereinbarungen aktualisieren.
 
 0e. **NFA MS-Schub prüfen lassen** (von Claude): Satz „Kein Uhthoff-Phänomen, kein Fieber/Temperaturanstieg.“,
    Harnstix als eigener Verlauf-Punkt („unauffällig“), Kachel ans Ende gestellt; Vitalparameter wie überall vor „A:“.
-
-0f. **NFA Schwindel prüfen lassen** (von Claude): TiTrATE-Hinweise, Dauer-Knöpfe, „kein Auslöser“, Sätze bei „nein“,
-   Hörminderung/Tinnitus/Ohrdruck und Nackenschmerz, Befundknöpfe im vestibulären Status, Befreiungsmanöver-Knöpfe,
-   Diagnose-Knöpfe, Verlauf-Normaltexte bei cMRT inkl. MRA/TOF und CT + CTA ab Aortenbogen, geglätteter WV-Satz.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).
