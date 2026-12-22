@@ -328,7 +328,12 @@
     });
     return { setzen, ueb };
   }
-  NMA.form = { text: formTextOf, valsText, ynText, sumText, sumSammel };
+  /* ja/nein-Listen: f.teile gliedert sie auf der Seite ({ t: Überschrift, k: [Schlüssel] }), f.einzeln muss man selbst beantworten.
+   * ynRest: was „Übrige nein“ im Teil i verneint; verneinen(k) nennt einen Grund, wenn das anderen Angaben widerspräche */
+  const ynItems = f => f.groups.flatMap(g => g.items);
+  const ynTeile = f => f.teile || [{ k: ynItems(f).map(x => x[0]) }];
+  const ynRest = (f, s, i, verneinen) => ynTeile(f)[i].k.filter(k => !s.f[`${f.id}:${k}`] && !(f.einzeln || []).includes(k) && !(verneinen && verneinen(k)));
+  NMA.form = { text: formTextOf, valsText, ynText, sumText, sumSammel, ynTeile, ynRest };
 
   /* ---------- Krankheitsbild wechseln (NFA): gleiche Angaben gehen mit, reine Funktionen ----------
    * Gleich heißt: gleicher Abschnitt, gleiches Feld, gleicher Typ. f.teil nennt das gemeinsame Feld, wenn es anders heißt
@@ -678,7 +683,7 @@
 
   function examBody(m) {
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    h += `<div class="m-tools"><button type="button" class="btn small" data-act="exnorm" data-m="${m.id}">Nicht erhobene Punkte unauffällig</button><button type="button" class="btn small" data-act="exclear" data-m="${m.id}">Status leeren</button>
+    h += `<div class="m-tools"><button type="button" class="btn small" data-act="exnorm" data-m="${m.id}">Nicht erhobene Punkte unauffällig</button><button type="button" class="btn small" data-act="${ST[m.id].weg && !Object.keys(ST[m.id].x).length ? "exwieder" : "exclear"}" data-m="${m.id}">${ST[m.id].weg && !Object.keys(ST[m.id].x).length ? "Status wiederherstellen" : "Status leeren"}</button>
       <button type="button" class="btn small" data-act="excompact" data-m="${m.id}" aria-pressed="${COMPACT}">${COMPACT ? "✓ " : ""}Kompaktansicht</button></div>${sammelBox(m)}`;
     // einzeln: Gruppe wird vom Sammelknopf nie gesetzt, sondern nur über ihren eigenen Knopf (z. B. HINTS, Lagerungsproben)
     h += `<div class="${COMPACT ? "ex-compact" : ""}">` + examGroups(m).map(g => `<div class="ex-group"><h3>${u.esc(g.title)}${g.einzeln ? `<button type="button" class="btn small" data-act="exgrp" data-m="${m.id}" data-g="${u.esc(g.title)}" data-key="${m.id}|grp|${u.esc(g.title)}">Geprüft, unauffällig</button>` : ""}</h3>${g.items.map(it => examItemHTML(m, it)).join("")}</div>`).join("") + `</div>`;
@@ -730,10 +735,7 @@
       const h = uhrHTML(m, f); if (el.innerHTML !== h) el.innerHTML = h;
     });
   }
-  /* ja/nein-Listen: f.teile gliedert sie auf der Seite ({ t: Überschrift, k: [Schlüssel] }), f.einzeln muss man selbst beantworten */
-  const ynItems = f => f.groups.flatMap(g => g.items);
-  const ynTeile = f => f.teile || [{ k: ynItems(f).map(x => x[0]) }];
-  const ynRest = (f, s, i) => ynTeile(f)[i].k.filter(k => !s.f[`${f.id}:${k}`] && !(f.einzeln || []).includes(k) && !(DEF.verneinen && DEF.verneinen(GET, k)));
+  const VERNEINEN = k => DEF.verneinen ? DEF.verneinen(GET, k) : "";
   const ynAuto = (f, s, i) => ((s.on[`#nein:${f.id}:${i}`]) || []).filter(k => s.f[`${f.id}:${k}`] === "nein");
   function formBody(m) {
     const s = ST[m.id];
@@ -779,13 +781,13 @@
         // „Übrige nein“ je Teil: setzt nur, was Pat. verneinen kann (nicht f.einzeln) und den Messwerten nicht widerspricht
         const rest = i => {
           if (!DEF.nfa) return "";
-          const offen = ynRest(f, s, i), auto = ynAuto(f, s, i);
+          const offen = ynRest(f, s, i, VERNEINEN), auto = ynAuto(f, s, i);
           if (offen.length > 1) return `<button type="button" class="btn small yn-rest" data-act="ynrest" data-m="${m.id}" data-i="${f.id}" data-v="${i}" data-key="${m.id}|rest|${f.id}|${i}">Übrige ${offen.length} nein</button>`;
           return auto.length ? `<button type="button" class="btn small yn-rest" data-act="ynzurueck" data-m="${m.id}" data-i="${f.id}" data-v="${i}" data-key="${m.id}|rest|${f.id}|${i}">${auto.length}× nein zurücknehmen</button>` : "";
         };
         return `<div class="ff ff-yn"><span class="ff-l">${u.esc(f.l)}</span>${ynTeile(f).map((t, i) =>
           `${t.t ? `<p class="yn-t">${u.esc(t.t)}</p>` : ""}<div class="yn-list">${all.filter(([k]) => t.k.includes(k)).map(zeile).join("")}</div>${rest(i)}`).join("")}
-          ${open.length ? `<p class="yn-open">Noch nicht abgefragt: ${u.esc(open.map(([k, l]) => { const g = DEF.verneinen ? DEF.verneinen(GET, k) : ""; return l + (g ? ` (${g})` : ""); }).join(", "))}</p>` : ""}</div>`;
+          ${open.length ? `<p class="yn-open">Noch nicht abgefragt: ${u.esc(open.map(([k, l]) => { const g = VERNEINEN(k); return l + (g ? ` (${g})` : ""); }).join(", "))}</p>` : ""}</div>`;
       }
       if (f.type === "sum") {
         // je Teil eine Knopfreihe; „max“ setzt alle Teile auf den Höchstwert (z. B. GCS 15)
@@ -836,7 +838,7 @@
         ${open ? `<div class="ff-in">${one(f, true)}</div>` : ""}</div>`;
     }).join("");
     // restDef: Knopf am Ende des Abschnitts, füllt alle noch leeren Zeilen mit ihrem Normaltext („Übrige keine“)
-    if (m.restDef && m.fields.some(f => f.def && !(s.f[f.id] || "").trim())) h += alle(m.restDef);
+    if (m.restDef) { const sp = m.sperren ? m.sperren(GET) : {}; h += (m.fields.some(f => f.def && !(s.f[f.id] || "").trim() && !sp[f.id]) ? `<div class="m-tools">${alle(m.restDef)}</div>` : "") + sammelBox(m); }
     return h;
   }
 
@@ -916,7 +918,7 @@
     return out;
   }
 
-  function renderOutput() {
+  function renderOutput(tippen) {
     const ta = document.getElementById("outText");
     if (!ta) return;
     // Module mit gleicher textGroup (z. B. „Scores“) stehen im Brief unter einer gemeinsamen Überschrift
@@ -945,7 +947,7 @@
     if (inc) inc.hidden = TAB === "reg";
     ta.value = TAB === "reg" && regM ? (regM.regText(ST[regM.id], CTX()) || "Noch keine Angaben.") : brief;
 
-    if (DEF.pruefen) renderPruef(DEF.pruefen(GET), offen);
+    if (DEF.pruefen) { PLATZ = offen; pruefe(!tippen); }
     refreshSammel();
     const box = document.getElementById("openBox");
     if (!MODS().some(m => m.type === "checklist" && active(m))) { box.hidden = true; } else {
@@ -971,8 +973,14 @@
   }
 
   /* „Bitte prüfen“: Widersprüche und offene Platzhalter; ein Klick springt zum Abschnitt */
-  let PRUEF = { n: 0, platz: [] };
+  let PRUEF = { n: 0, platz: [] }, PLATZ = [], PRUEF_T = 0, BEGONNEN = false;
+  function pruefe(sofort) {   // beim Tippen kurz warten („13“ von „135“ ist kein RR), beim Verlassen des Feldes und beim Kopieren sofort
+    clearTimeout(PRUEF_T); PRUEF_T = 0;
+    if (sofort) renderPruef(DEF.pruefen(GET), PLATZ); else PRUEF_T = setTimeout(() => pruefe(true), 900);
+  }
   function renderPruef(hinweise, offen) {
+    if (DIRTY) BEGONNEN = true;
+    if (!BEGONNEN) { hinweise = []; offen = []; }   // frisch geöffnete Seite: noch nichts zu prüfen
     const alle = hinweise.concat(offen.map(o => ({ t: `Platzhalter offen: ${o.p.join(", ")}`, m: o.m })));
     PRUEF = { n: hinweise.length, platz: offen.flatMap(o => o.p) };
     const box = document.getElementById("pruefBox");
@@ -1140,6 +1148,7 @@
 
   async function copyOut(btn) {
     const ta = document.getElementById("outText");
+    if (PRUEF_T) pruefe(true);
     let ok = false;
     try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (err) { }
     if (!ok) { try { ta.select(); ok = document.execCommand("copy"); } catch (err) { } }
@@ -1200,6 +1209,7 @@
       if (act === "vbnote") { document.getElementById("vbNote").hidden = true; return; }
       const m = b.dataset.m ? mod(b.dataset.m) : null, s = m ? ST[m.id] : null;
       if (!m) return;
+      if (DEF.nfa && e.detail > 1) return;   // Doppelklick in der Eile: der zweite Klick nähme den ersten sofort zurück
       const id = b.dataset.i;
       if (act.startsWith("c:") && m.onAct) {
         m.onAct(act.slice(2), b.dataset, s);
@@ -1246,7 +1256,10 @@
           if (m.sperren) { s.on["#sammel"] = true; s.on["#ueb"] = { ...s.on["#ueb"], ...r.ueb }; }
           break;
         }
-        case "exclear": s.x = {}; s.g = {}; s.note = {}; delete s.on["#sammel"]; delete s.on["#ueb"]; break;
+        case "exclear":
+          if (DEF.nfa) s.weg = { x: s.x, g: s.g, note: s.note };   // liegt direkt neben dem Sammelknopf: Fehlklick zurücknehmbar
+          s.x = {}; s.g = {}; s.note = {}; delete s.on["#sammel"]; delete s.on["#ueb"]; break;
+        case "exwieder": Object.assign(s, s.weg); delete s.weg; break;
         case "excompact": COMPACT = !COMPACT; break;
         case "exnote": s.note[id] = true; break;
         case "ftog": {
@@ -1263,7 +1276,7 @@
           break;
         }
         case "ftxt": s.on["#txt:" + id] = true; break;
-        case "ynrest": { const f = m.fields.find(x => x.id === id), i = +b.dataset.v, k = ynRest(f, s, i); k.forEach(x => { s.f[`${id}:${x}`] = "nein"; }); s.on[`#nein:${id}:${i}`] = k; break; }
+        case "ynrest": { const f = m.fields.find(x => x.id === id), i = +b.dataset.v, k = ynRest(f, s, i, VERNEINEN); k.forEach(x => { s.f[`${id}:${x}`] = "nein"; }); s.on[`#nein:${id}:${i}`] = k; break; }
         case "ynzurueck": { const f = m.fields.find(x => x.id === id), i = +b.dataset.v; ynAuto(f, s, i).forEach(x => { s.f[`${id}:${x}`] = ""; }); delete s.on[`#nein:${id}:${i}`]; break; }
         case "medadd": (s.list[id] || (s.list[id] = [])).push({ name: "", sig: "", free: "" }); break;
         case "rowadd": (s.list[id] || (s.list[id] = [])).push({}); break;
@@ -1357,8 +1370,9 @@
         r[t.dataset.mf] = t.value;
         if (t.dataset.mf === "sig") renderModule(m.id);   // „Sonstiges“ blendet ein Freitextfeld ein
       }
-      renderOutput();
+      renderOutput(true);
     });
+    document.addEventListener("change", () => { if (PRUEF_T) pruefe(true); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("blatt-offen")) blatt(false); });
     setInterval(refreshUhr, 15000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshUhr(); });

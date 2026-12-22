@@ -31,7 +31,9 @@ bei neuen Vereinbarungen aktualisieren.
 ## Arbeitsweise (wichtig)
 
 1. Änderungen zuerst auf dem Zweig `claude/skalen-checklisten`, Tests (`node tests/run.js`)
-   und Browserprüfung (Playwright), dann dem Nutzer zeigen.
+   und Browserprüfung (Playwright), dann dem Nutzer zeigen. **Nach jeder Änderung an `assets/` oder `daten/`
+   `node tests/version.js` ausführen** (setzt `?v=Prüfsumme` in allen HTML-Seiten, damit Browser nach einem Update
+   nie alte und neue Dateien mischen; der Test meldet, wenn es fehlt).
 2. **Erst nach ausdrücklichem Okay** („in main übernehmen“) per Fast-Forward nach `main` pushen.
 3. Medizinische Inhalte, die ich selbst entwerfe, kennzeichnen und vom Nutzer prüfen lassen.
 4. Texte des Nutzers wörtlich übernehmen; nur Tippfehler/Grammatik glätten und die Änderungen
@@ -79,6 +81,34 @@ bei neuen Vereinbarungen aktualisieren.
   **Verlauf** (`NMA.nfa.verlauf(o)`, auf allen Seiten gleich): im Brief „Verlauf:“ ↵ „> vBGA: unauffällig“ (Feld `line`),
   je Untersuchung Normaltext-Knöpfe (drittes Element in `o`), Hinweis am Knopf als viertes Element (`o.hinweis`);
   CCT „keine Akutpathologie“, cMRT „unauffällig“, Labor „keine Auffälligkeiten“ vom Nutzer.
+- **NFA unter Zeitdruck** (neun Verbesserungen, vom Nutzer am 22.12.2026 mit „Alle neun umsetzen“ beauftragt; nur NFA,
+  `def.nfa` über `NMA.nfa.fertig(page)`; NMA-Seiten blieben zeichengleich):
+  1. **Sammelknöpfe** („Nicht erhobene Punkte unauffällig“, „Alles unauffällig“, „Übrige 0/nein/keine“) setzen nichts,
+     was anderen Angaben widerspricht. **Harte Regel, durch Zufallstests gesichert: Kein Sammelknopf erzeugt je einen
+     Widerspruch.** `m.sperren(get)`/`f.sperren(get)` → `{ grund, hart, setze }`: hart = bleibt offen, weich = erst nach
+     „Geprüft, auch diese unauffällig“, setze = eindeutiger Befund wird übernommen (z. B. Dysarthrie aus dem NIHSS).
+     Der Grund steht danach auf der Seite. Gruppen mit `einzeln: true` (HINTS, Lagerungsproben) füllt nur ihr eigener
+     Knopf „Geprüft, unauffällig“. ABCD2 hat keinen Sammelknopf (`ohneSammel`). „Status leeren“ ist zurücknehmbar.
+  2. **„Bitte prüfen“**: Widersprüche nur auf der Seite, nie im Brief; Klick springt zum Abschnitt; beim Tippen verzögert.
+  3. **Platzhalter** ([Datum], [rechts/links] …) stehen im selben Kasten und in der Meldung nach dem Kopieren.
+  4. **„Übrige n nein“** (zurücknehmbar) und **„Übrige keine“** (`restDef`). Ersetzt die frühere Vorgabe, alles einzeln
+     anzuklicken; offen Gebliebenes wird weiter angezeigt. `f.einzeln` (Alter > 50, Papillenödem, Laktat/CK) muss man
+     selbst beantworten; `f.teile` gliedert (KI Lyse: Vorgeschichte / Messwerte und Labor).
+  5. **Stroke, Akutes zuerst** (`def.schirm`): Onset mit Uhrzeit, Datum und laufender Zeit, NIHSS, KI Lyse. Der Brief
+     behält die Reihenfolge der Vorlage (`nurBrief`: Zeile im Brief, Eingabe anderswo; `ohneBrief`: Abschnitt ohne Text).
+  6. **Krankheitsbild wechseln** im Kopf jeder Seite, ohne Neuladen und nur im Arbeitsspeicher (`NMA.wechsel.uebernehmen`):
+     gleicher Abschnitt + Feld + Typ geht mit (`teil`: gemeinsamer Name, `eigen`: bleibt, `gibt`: Text für andere Seiten,
+     `wname`: Name im Hinweis). Zusfg und Prozedere bleiben je Seite; NST geht nicht mit zwischen Punkteliste und
+     Textzeilen (N.VII, Kopfschmerz, Lumbago). Jede `nfa-….html` lädt alle Datendateien (Test prüft das);
+     Reihenfolge in `SEITEN` (daten/nfa.js) = Übersicht `nfa.html`.
+  7. **Leiste unten** unter 980 px Breite (Hinweise, Brief ansehen, Kopieren). Nach dem Kopieren keine Rückfrage beim
+     Verlassen oder Leeren, bis wieder etwas geändert wird.
+  8. **Kürzere Seiten**: Textfeld neben Knöpfen erst nach Klick auf ✎ (`offen: true` = immer da: FK, Med, Onset …),
+     ja/nein zweispaltig, `reihe` = Felder nebeneinander; größere Knöpfe bei Touch. Zweiter Klick eines Doppelklicks zählt nicht.
+  9. **Schrift lokal** (`assets/schrift.css`, SIL OFL), kein Zugriff auf Google, auf allen Seiten.
+  Bewusst nicht gebaut: ein Knopf für ganze Standardfälle (würde nicht erhobene Befunde dokumentieren).
+- `daten/nfa-regeln.js` alle Regeln und Grenzwerte dazu, ohne Oberfläche (reine Funktionen: `nst`, `nihss`, `status`,
+  `vorgeschichte`, `verneinen`, `pruefen`, `platzhalter`). Neue Regel = hier eintragen und in tests/run.js prüfen.
 - `daten/nfa-epi.js` Epi nach Vorlage des Nutzers: Bewusstsein (wach … komatös) und GCS unter den
   Vitalparametern; unter „A:“ Onset, Dauer, Reorientierung, Bekannte Epilepsie, Auslöser, Symptomatischer
   Anfall, Motorische Entäußerungen, Sezessus, Zungenbiss lateral; EKG vor FK; Med mit Hinweis
@@ -120,9 +150,11 @@ bei neuen Vereinbarungen aktualisieren.
   Prozedere: ambulante internistische Abklärung (zwei Zeilen der Vorlage zusammengelegt), cMRT im Intervall,
   eigener WV-Satz (`o.wv`) vom Nutzer: „WV empfohlen bei Beschwerdepersistenz/Zunahme der Beschwerden oder Auftreten
   neuer neurologischer Symptome.“ Entworfene Inhalte (TiTrATE-Hinweise, Knöpfe, Sätze) vom Nutzer bestätigt.
-- `daten/nfa-stroke.js` Stroke nach Vorlage auf der Basis: Bewusstsein/GCS unter der Ankunft, „A:“ mit Onset (Zeitfenster
-  im Feldnamen), Dauer, Verlauf; EKG nach den Befunden; Abschnitt **Kontraindikationen Lyse** per ja/nein (Liste der Vorlage,
-  Gruppensätze `nein`/`ja`); Abschnitt **NIHSS und ABCD2** (Feldtyp `sum` mit `kurz`: nur vollständig im Brief, Summe plus
+- `daten/nfa-stroke.js` Stroke nach Vorlage auf der Basis: zuoberst **Onset und Zeitfenster** (Abschnitt `akut`: Feldtyp
+  `zeitpunkt` mit `uhr`; reine Zeitrechnung mit den Fenstern der Vorlage, danach „überschritten, DWI-FLAIR-Mismatch?/Penumbra?“;
+  Wake-up/unklar → „zuletzt gesund gesehen“), dann NIHSS und KI Lyse; Bewusstsein/GCS unter der Ankunft, „A:“ mit Onset,
+  Dauer, Verlauf; EKG nach den Befunden; Abschnitt **Kontraindikationen Lyse** per ja/nein (Liste der Vorlage,
+  Gruppensätze `nein`/`ja`); Abschnitte **NIHSS** und **ABCD2** (Feldtyp `sum` mit `kurz`: nur vollständig im Brief, Summe plus
   auffällige Teile; `best: "min"` = Knopf „Übrige 0“) → Werte stehen in der **Zusfg** vor dem Freitext, Vorschau mit
   DAPT-Hinweis bei NIHSS ≤ 3 bzw. ABCD2 ≥ 4; Verlauf: CCT + CTA, cMRT, CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion,
   Gefäßdarstellung, Labor mit Hinweisen (Zeitfenster/Wake-up), Therapie-Knopf „Loading“; Prozedere: Aufnahme kardiovaskulär,
@@ -174,6 +206,8 @@ bei neuen Vereinbarungen aktualisieren.
 - King's-Stadium **klinisch** (Regionen aus Neurostatus/ALSFRS-R vorgeschlagen, 4A/4B nach
   Indikation); Schätzung nach Balendra nur zum Vergleich. MiToS nach Chiò 2015 aus der ALSFRS-R.
 - Register: nur einmalige Aufnahme (keine Verlaufsdaten); Registerliste in alter Reihenfolge.
+- **NFA:** Zeitdruck ist der Maßstab: wenige Klicks, aber kein Knopf darf etwas dokumentieren, was niemand erhoben hat.
+  Hinweise stehen auf der Seite, nie im Brief.
 - „Vorbrief einfügen“ liest frühere Scores, Medikamente, frühere Erkrankungen, Familien- und
   Sozialanamnese aus dem letzten Brief; nichts wird überschrieben. **Für die NFA nicht gewünscht.**
 - Das KIS hat **nur ein Feld** für den Brief: kein „Kopieren pro Abschnitt“.
@@ -207,19 +241,24 @@ bei neuen Vereinbarungen aktualisieren.
 0i. **NFA Befundbesprechung prüfen lassen** (von Claude): Liste der Befunde (EEG, cMRT, MRT WS, CCT, CTA, Labor, Liquor,
    NLG/EMG, EP, US-HG, TTE, 24h-EKG, 24h-RR, HNO, Augen, Sonstiges) und Normaltexte, Zusfg-Knopf „Befunde unauffällig“.
 
+0j. **NFA-Regeln prüfen lassen** (`daten/nfa-regeln.js`, alles von Claude): Grenzwerte für „bland“ (RR ab 180/110 oder unter 90,
+   HF ab 120 oder unter 50, SpO2 unter 92, BZ unter 70 oder über 250, Temp ab 38,0); Zuordnung NIHSS → NST (1–2 Arm/Bein = Absinken,
+   4 = KG 0, Blick 1/2 = Blickparese/Déviation conjuguée, Gesichtsfeld 2 = homonyme Hemianopsie); bei Sopor/Koma oder GCS Motor
+   unter 6 bleibt alles offen, was Mitarbeit braucht; AVS-Hinweise; Leitsymptom und bejahte Schwindel-Begleitsymptome nur nach
+   Bestätigung; Namen der Antikoagulantien; NST-Vigilanz neu „benommen“; Wortlaut „zuletzt gesund gesehen“.
+
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).
 2. Alte **DM/NDM-Registeraufnahme** (`dm-ndm-register.html`) entfernen, sobald der Nutzer zustimmt.
 3. **Paket B**: Medikamenten-Schnellwahl mit Standardsignatur; Kurzstatus-Profile
-   („vollständig“/„Verlauf kurz“); Tablet-Leiste unten, größere Kraftgrad-Knöpfe.
+   („vollständig“/„Verlauf kurz“); Tablet-Leiste unten (für die NFA fertig, für die NMA offen), größere Kraftgrad-Knöpfe.
 4. **Paket C**: Zusammenfassung aus den Daten vorschlagen; Gold-Coast-Kriterien automatisch aus
-   dem Neurostatus; offline nutzbar/Home-Bildschirm; Schrift lokal statt Google Fonts
-   (noch nicht entschieden).
+   dem Neurostatus; offline nutzbar/Home-Bildschirm (noch nicht entschieden).
 5. **ALS-Checkliste und Werkzeuge** überarbeiten (Checkliste zugeklappt; enthält u. a.
    „Palliativteam eingebunden“).
 6. **DM-Messwerte** wie bei ALS: zeilenweise mit Klick-Knöpfen (Epworth, EKG, FVC, CK, DM2 Schmerz).
 7. **NFA**: Prozedere Allgemein vom Nutzer: „Neuro ng“, „cMRT ng“. Zusfg-Knopf „Nichts“ vom Nutzer.
-   Inhalte der übrigen acht Unterseiten vom Nutzer erfragen. Bei Allgemein prüfen lassen
+   Bei Allgemein prüfen lassen
    (von Claude entworfen): Knöpfe für auffällige NST-Befunde, RF-Knöpfe (aHT, DM, HLP, Nikotin, VHF,
    Adipositas), Leitsymptom-Knöpfe (Schwindel, Kopfschmerz, Rückenschmerz, Krampfanfall, Schwäche,
    Sensibilitätsstörung, Sprachstörung, Sehstörung, Bewusstseinsstörung), SA-Knöpfe (selbstständig, lebt allein, lebt mit Angehörigen, Pflegeheim), Schnellknöpfe

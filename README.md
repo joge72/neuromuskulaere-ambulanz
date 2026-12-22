@@ -9,7 +9,7 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 | Seite | Inhalt |
 |---|---|
 | `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`), NMA oder NFA |
-| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (außer Allgemein und Epi noch in Vorbereitung) |
+| `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung, MS-Schub, TLOC (je eine Seite `nfa-….html`) |
 | `nfa-epi.html` | NFA Epi (auf Basis von Allgemein): Bewusstsein und GCS, Anfallsanamnese unter „A:“, EKG, Prozedere-Knöpfe, Aufklärung (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall) |
 | `nfa-allgemein.html` | NFA Allgemein (Basis aller NFA-Seiten): Ankunft (auch „in Begleitung …“), Vitalparameter mit RR, HF, SpO2, BZ, Temp., Leitsymptom und Onset, A (Knöpfe Sprachbarriere), Befunde; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Verlauf (Untersuchungen anklicken, je ein Textfeld mit Normaltext-Knopf; Therapie, Re-Evaluation); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
 | `nma.html` | Übersicht der Neuromuskulären Ambulanz |
@@ -33,8 +33,11 @@ daten/dm.js         Inhalte DM1 und DM2
 daten/ndm.js        Inhalte NDM
 daten/register.js   Registeraufnahme DM/NDM (Felder, Übernahme, Registerliste)
 daten/nfa.js        Inhalte NFA: gemeinsame Basis (NMA.nfa.seite) und Allgemein
-daten/nfa-epi.js    Inhalte NFA Epi
+daten/nfa-….js      Inhalte der einzelnen NFA-Seiten (jede NFA-Seite lädt alle, damit man wechseln kann)
+daten/nfa-regeln.js Regeln der NFA: was Sammelknöpfe nicht setzen dürfen, Prüfhinweise, Grenzwerte
+assets/schrift.css  Schriften, lokal ausgeliefert (Lizenz: SIL OFL, siehe assets/schrift/)
 tests/run.js        Prüfung der Rechen- und Textregeln: node tests/run.js
+tests/version.js    Versionskennung der Dateiverweise, nach jeder Änderung an assets/ oder daten/: node tests/version.js
 ```
 
 Jede Krankheitsseite ist ein einziges Werkzeug für alle Konsultationen. Abschnitte, die nicht immer gebraucht werden, öffnet man per Klick (Module mit `optional: true`, Anamnese-Felder mit `collapsible: true`). Das Gerüst kann weiterhin nach Konsultationsart trennen (`visit: "erst"`/`"verlauf"`), genutzt wird das derzeit nicht.
@@ -52,11 +55,19 @@ Die Seite läuft über GitHub Pages (Settings → Pages → Branch `main`, Ordne
 - **ALSFRS-R-Schnelleingabe**: die 12 Werte vom Bogen in ein Feld tippen (z. B. `443344444444`); beantwortete Fragen werden einzeilig angezeigt und lassen sich per Klick ändern.
 - **Registeraufnahme** (DM1, DM2, NDM): einmalig aufklappen; registerspezifische Felder ergänzen, alles andere wird aus Anamnese, Neurostatus, Messwerten, Zusammenfassung und Procedere übernommen. Rechts erscheint dann der Reiter „Registerliste“ (Format wie die bisherige DM/NDM-Registeraufnahme).
 - Der Brieftext ist schreibgeschützt; nachbearbeitet wird im Arztbrief.
-- Vor dem Schließen oder Neuladen mit Eingaben fragt die Seite nach.
+- Vor dem Schließen oder Neuladen mit Eingaben fragt die Seite nach (NFA: nicht mehr, sobald der Brief kopiert ist).
+
+### Notfallambulanz
+
+- **Wechseln** (Zeile im Kopf): Krankheitsbild ändern, ohne Eingaben zu verlieren. Ankunft, Vitalparameter, Vorgeschichte, NST und Verlauf gehen mit; Zusfg und Prozedere bleiben auf der jeweiligen Seite. Strg + Klick öffnet einen leeren Tab für den nächsten Pat.
+- **Sammelknöpfe** („Nicht erhobene Punkte unauffällig“, „Übrige 19 nein“, „Übrige keine“) lassen offen, was anderen Angaben widerspräche, und nennen den Grund. HINTS und Lagerungsproben haben einen eigenen Knopf.
+- **Bitte prüfen**: Widersprüche und offene Platzhalter stehen beim Brieftext, nie im Brief. Ein Klick springt zur Stelle.
+- **✎** öffnet das Textfeld neben den Knöpfen.
+- **Stroke**: Uhrzeit des Onsets eintragen, die Zeit läuft mit. Das Datum füllt sich selbst.
 
 ## Datenschutz
 
-Eingaben werden weder gespeichert noch an einen Server geschickt. Beide Tools starten bei jedem Aufruf leer, auch beim Zurückspringen im Browser.
+Eingaben werden weder gespeichert noch an einen Server geschickt. Alle Seiten starten bei jedem Aufruf leer, auch beim Zurückspringen im Browser. Beim Wechsel des Krankheitsbilds in der NFA bleiben die Eingaben nur im Arbeitsspeicher der offenen Seite. Es werden keine fremden Server angesprochen (auch keine Google-Schriften).
 
 ## Hinweis
 

@@ -5,7 +5,8 @@
  *   nst(get)            NST-Punkte, die „Nicht erhobene Punkte unauffällig“ nicht setzen darf
  *   nihss(get)          NIHSS-Teile, die „Übrige 0“ nicht setzen darf
  *   status.lumbago/n7   Zeilen, die „Alles unauffällig“ nicht setzen darf
- *   verneinen(get, k)   Fragen, die „Übrige nein“ nicht verneinen darf (Fieber bei Temp ab 38 °C, BZ unter 50)
+ *   verneinen(get, k)   Fragen, die „Übrige nein“ nicht verneinen darf (z. B. Donnerschlag bei „Beginn: schlagartig“)
+ *   vorgeschichte(get)  Zeilen, die „Übrige keine“ nicht füllen darf (z. B. RF bei VHF im EKG)
  *   pruefen(def, get)   Widersprüche für den Kasten „Bitte prüfen“ (nur auf der Seite, nie im Brief)
  *   platzhalter(text)   offene Platzhalter wie [Datum]
  *
@@ -37,6 +38,8 @@
   const nihssSumme = get => { const v = Object.keys(NIHSS).map(k => N(get, k)); return v.some(x => x === null) ? null : v.reduce((a, x) => a + x, 0); };
   const vital = get => { const z = k => zahl(F(get, "anamnese", "vit:" + k)); return { text: F(get, "anamnese", "vit"), sys: z("rr"), dia: z("rr2"), hf: z("hf"), spo2: z("spo2"), bz: z("bz"), temp: z("temp") }; };
   const gcs = get => { const z = k => +F(get, "anamnese", "gcs:" + k) || 0; const e = z("e"), v = z("v"), m = z("m"); return { e, v, m, summe: e && v && m ? e + v + m : null }; };
+
+  const FOKAL = ["aph", "dys", "neg", "gf", "okulo", "db", "sensG", "fac", "kaud", "avv", "kraftOE", "fnv", "diado", "pyrOE", "pv", "kraftUE", "khv", "bab", "sens"];
 
   /* ---------- Sperren für den NST ---------- */
   /* Punkte, die Mitarbeit brauchen und bei Sopor/Koma nicht prüfbar sind */
@@ -109,6 +112,10 @@
     if (ja("sens")) sperr(["sens", "sensG"], "Gefühlsstörung bejaht", false);
     if (ja("ung")) sperr(["fnv", "diado", "fein", "khv"], "Ungeschicklichkeit bejaht", false);
     if (ja("hoer")) sperr(["hoerst"], "Hörminderung bejaht", false);
+
+    // Allgemein: das Leitsymptom selbst bewusst untersuchen
+    const LEIT = { "Schwäche": ["kraftOE", "kraftUE"], "Sensibilitätsstörung": ["sens", "sensG"], "Sprachstörung": ["aph", "dys"], "Sehstörung": ["gf", "db"], "Bewusstseinsstörung": ["vig", "ori"] };
+    teile(F(get, "anamnese", "leit")).forEach(l => { if (LEIT[l]) sperr(LEIT[l], `Leitsymptom ${l}`, false); });
     return r;
   }
 
@@ -150,12 +157,39 @@
     return r;
   }
 
-  /* ---------- „Übrige nein“: was gegen die Messwerte spricht, bleibt offen ---------- */
+  /* ---------- „Übrige nein“: was anderen Angaben widerspräche, bleibt offen ----------
+   * k: Schlüssel der Frage; Ergebnis: Grund oder "" */
+  const ANTIKOAG = /eliquis|xarelto|lixiana|pradaxa|marcoumar|sintrom|apixaban|rivaroxaban|edoxaban|dabigatran|phenprocoumon|acenocoumarol|warfarin|lovenox|enoxaparin|fragmin|dalteparin|fraxiparin|nadroparin|heparin/i;
+  const antikoag = get => (ANTIKOAG.exec(F(get, "vg", "med")) || [])[0];
   function verneinen(get, k) {
-    const v = vital(get);
-    if (k === "fieber" && v.temp !== null && v.temp >= GRENZE.fieber) return `Temp ${komma(v.temp)} °C`;
-    if (k === "bz" && v.bz !== null && v.bz < GRENZE.bzLyse) return `BZ ${komma(v.bz)} mg/dl`;
-    return "";
+    const v = vital(get), A = f => teile(F(get, "anamnese", f)), hat = (f, w) => A(f).includes(w);
+    switch (k) {
+      case "fieber": return v.temp !== null && v.temp >= GRENZE.fieber ? `Temp ${komma(v.temp)} °C` : hat("trig", "Infekt") ? "Trigger Infekt" : "";
+      case "bz": return v.bz !== null && v.bz < GRENZE.bzLyse ? `BZ ${komma(v.bz)} mg/dl` : "";
+      // Kopfschmerz
+      case "donner": return hat("beginn", "schlagartig") ? "Beginn schlagartig" : "";
+      case "erst": return hat("oft", "erstmalig") ? "Wie oft: erstmalig" : "";
+      case "antikoag": return antikoag(get) ? `Medikation ${antikoag(get)}` : "";
+      // Kopfschmerz und TLOC: Aura ist angegeben
+      case "aura": return hat("prod", "Aura") || (F(get, "anamnese", "aura") && !hat("aura", "keine")) ? "Aura angegeben" : "";
+      // TLOC: dieselbe Angabe steht schon bei Prodromi, Position oder Reorientierung
+      case "dysp": return hat("prod", "Dyspnoe") ? "Prodromi Dyspnoe" : "";
+      case "herz": return hat("prod", "Palpitationen") ? "Prodromi Palpitationen" : "";
+      case "ks": return hat("prod", "KS") ? "Prodromi KS" : "";
+      case "schlaf": return hat("pos", "liegend") || hat("pos", "im Schlaf") ? "Position liegend/im Schlaf" : "";
+      case "postikt": return A("reori").some(x => /^verzögert/.test(x)) ? "Reorientierung verzögert" : "";
+      case "fokal": return FOKAL.some(id => auff(get, id).length) ? "NST auffällig" : "";
+      default: return "";
+    }
+  }
+
+  /* ---------- „Übrige keine“ bei FK–SA ---------- */
+  function vorgeschichte(get) {
+    const r = {}, A = k => teile(F(get, "anamnese", k));
+    if (A("bekannt").includes("ja")) r.fk = { grund: "Bekannte Epilepsie", hart: true };
+    if (A("ekg").includes("VHF")) r.rf = { grund: "EKG VHF", hart: true };
+    if (F(get, "abcd2", "abcd2:d2") === "1") r.rf = { grund: "ABCD2 Diabetes", hart: true };
+    return r;
   }
 
   /* ---------- Prüfhinweise ---------- */
@@ -165,7 +199,6 @@
   const liste = (a, max = 4) => a.length > max + 1 ? `${a.slice(0, max).join(", ")} und ${a.length - max} weitere` : a.join(", ");
   /* Fieberfragen der Seiten: [Abschnitt, Feld, nur Fieber (nicht „Fieber/Infekt“)] */
   const FIEBER = [["rf", "rf:fieber", true], ["anamnese", "rfl:fieber", true], ["anamnese", "pseudo:fieber", true], ["anamnese", "bsym:fieber", false], ["ursache", "neuro:fieber", false]];
-  const FOKAL = ["aph", "dys", "neg", "gf", "okulo", "db", "sensG", "fac", "kaud", "avv", "kraftOE", "fnv", "diado", "pyrOE", "pv", "kraftUE", "khv", "bab", "sens"];
 
   const allgemein = {
     vitalparameter(get) {
@@ -214,6 +247,10 @@
       const w = [punkte && `NIHSS ${summe === null ? "über 0" : summe}`, a.length && `NST auffällig: ${liste(a)}`].filter(Boolean);
       return w.length ? [[`Zusfg „kein fokal-neurologisches Defizit“, aber ${w.join("; ")}.`, "zus"]] : [];
     },
+    vorgeschichte(get) {
+      const sp = vorgeschichte(get);
+      return Object.entries(sp).filter(([k]) => F(get, "vg", k) === "keine").map(([k, r]) => [`${r.grund}, aber ${k.toUpperCase()} „keine“.`, "vg"]);
+    },
     prozedere(get) {
       const p = F(get, "proc", "proc");
       return /Entlassung nach Hause/.test(p) && /Stationäre Aufnahme/.test(p) ? [["Prozedere: Entlassung und stationäre Aufnahme zugleich.", "proc"]] : [];
@@ -222,6 +259,13 @@
 
   /* Regeln einzelner Seiten */
   const seiten = {
+    "nfa-ks"(get) {
+      const nein = k => F(get, "rf", "rf:" + k) === "nein", hat = (f, w) => teile(F(get, "anamnese", f)).includes(w), out = [];
+      if (hat("beginn", "schlagartig") && nein("donner")) out.push(["Beginn „schlagartig“, aber Donnerschlag verneint.", "rf"]);
+      if (hat("oft", "erstmalig") && nein("erst")) out.push(["Kopfschmerz „erstmalig“, aber „Erstmaliger KS“ verneint.", "rf"]);
+      if (antikoag(get) && nein("antikoag")) out.push([`Medikation „${antikoag(get)}“, aber Antikoagulation verneint.`, "rf"]);
+      return out;
+    },
     "nfa-n7"(get) {
       const S = k => F(get, "status", k), z = F(get, "zus", "zus"), out = [];
       if (teile(S("stirn")).includes("ausgespart")) out.push(["Stirnast ausgespart: spricht für eine zentrale Fazialisparese (Stroke?).", "status"]);
@@ -249,14 +293,15 @@
       const neuro = [["db", "Doppelbilder/Sehstörung"], ["spr", "Sprechstörung"], ["schl", "Schluckstörung"], ["mot", "motorische Schwäche"], ["sens", "Gefühlsstörung"], ["ung", "Ungeschicklichkeit"], ["anf", "Krampfanfälle"]]
         .filter(([k]) => F(get, "anamnese", "bsym:" + k) === "ja").map(x => x[1]);
       if (/Kein Hinweis auf zentrale Schwindelgenese/.test(z) && neuro.length) out.push([`Zusfg „kein Hinweis auf zentrale Schwindelgenese“, aber bejaht: ${neuro.join(", ")}.`, "zus"]);
-      // Seiten: Lagerungsprobe, Befreiungsmanöver und Diagnose müssen zusammenpassen
-      const lag = auff(get, "lag"), ls = SEITE[seite("lag")];
+      // Seiten: Dix-Hallpike, Epley/Semont und posteriorer BPLS müssen zusammenpassen. Für den horizontalen Bogengang gilt das
+      // nicht: Bei apogeotropem Nystagmus ist die Gegenseite betroffen, ein Hinweis wäre dort falscher Alarm.
+      const dh = auff(get, "lag").includes("dh"), ls = SEITE[seite("lag")], andere = x => dh && ls && ls !== "beidseits" && ls !== x;
       const bpls = /BPLS des (posterioren|horizontalen) Bogengangs (rechts|links)/.exec(z);
       if (bpls && normal(get, "lag")) out.push(["Zusfg BPLS, aber Lagerungsproben negativ.", "zus"]);
       if (bpls && !da("lag")) out.push(["Zusfg BPLS, aber keine Lagerungsprobe dokumentiert.", "nst"]);
-      if (bpls && lag.length && ls && ls !== "beidseits" && ls !== bpls[2]) out.push([`Zusfg BPLS ${bpls[2]}, aber Lagerungsprobe ${ls} positiv.`, "zus"]);
-      const man = (/Manöver (rechts|links)/.exec(F(get, "verlauf", "unt:befr")) || [])[1];
-      if (man && lag.length && ls && ls !== "beidseits" && ls !== man) out.push([`Befreiungsmanöver ${man}, aber Lagerungsprobe ${ls} positiv.`, "verlauf"]);
+      if (bpls && bpls[1] === "posterioren" && andere(bpls[2])) out.push([`Zusfg BPLS ${bpls[2]}, aber Dix-Hallpike ${ls} positiv.`, "zus"]);
+      const man = /(Epley|Semont)-Manöver (rechts|links)/.exec(F(get, "verlauf", "unt:befr"));
+      if (man && andere(man[2])) out.push([`${man[1]}-Manöver ${man[2]}, aber Dix-Hallpike ${ls} positiv.`, "verlauf"]);
       const neu = (/Neuritis vestibularis (rechts|links)/.exec(z) || [])[1], ks = SEITE[seite("kit")];
       if (neu && normal(get, "kit")) out.push(["Zusfg Neuritis vestibularis, aber KIT unauffällig.", "zus"]);
       if (neu && auff(get, "kit").length && ks && ks !== neu) out.push([`Zusfg Neuritis vestibularis ${neu}, aber KIT ${ks} pathologisch.`, "zus"]);
@@ -279,8 +324,11 @@
       if (A("d2") === "0" && teile(F(get, "vg", "rf")).includes("DM")) out.push(["RF „DM“, aber ABCD2 Diabetes 0.", "abcd2"]);
       return out;
     },
-    "nfa-tloc"(get) {
-      const A = k => teile(F(get, "anamnese", k)), U = k => F(get, "ursache", k), out = [];
+    "nfa-tloc"(get, def) {
+      const A = k => teile(F(get, "anamnese", k)), U = k => F(get, "ursache", k), out = [], name = nstNamen(def);
+      const fokal = FOKAL.filter(id => name[id] && auff(get, id).length).map(id => name[id]);
+      if (U("neuro:fokal") === "nein" && fokal.length) out.push([`Fokal-neurologische Defizite verneint, aber NST auffällig: ${liste(fokal)}.`, "ursache"]);
+      if (A("trig").includes("Infekt") && U("neuro:fieber") === "nein") out.push(["Trigger „Infekt“, aber Fieber/Infekt verneint.", "ursache"]);
       if (A("reori").includes("sofort") && U("neuro:postikt") === "ja") out.push(["Reorientierung „sofort“, aber postiktale Desorientiertheit bejaht.", "ursache"]);
       if (A("reori").some(x => /^verzögert/.test(x)) && U("neuro:postikt") === "nein") out.push(["Reorientierung „verzögert“, aber postiktale Desorientiertheit verneint.", "ursache"]);
       [["Aura", "neuro:aura", "prodromale Aura"], ["Dyspnoe", "intern:dysp", "Dyspnoe"], ["Palpitationen", "intern:herz", "Herzrasen"]]
@@ -315,5 +363,5 @@
     return Object.entries(z).map(([k, n]) => k + (n > 1 ? ` (${n}×)` : ""));
   }
 
-  NMA.regeln = { GRENZE, MITARBEIT, nst, nihss, status, verneinen, pruefen, platzhalter, punktName, nihssSumme, NIHSS };
+  NMA.regeln = { GRENZE, MITARBEIT, nst, nihss, status, verneinen, vorgeschichte, pruefen, platzhalter, punktName, nihssSumme, NIHSS };
 })(typeof window !== "undefined" ? window : globalThis);

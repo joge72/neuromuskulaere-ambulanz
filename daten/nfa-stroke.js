@@ -24,7 +24,7 @@
 
   /* ---------- Onset und Zeitfenster (zuoberst auf der Seite) ----------
    * Reine Zeitrechnung mit den Zeitfenstern der Vorlage (Lyse < 4,5 h, Thrombektomie < 6 h), keine Empfehlung. */
-  const FENSTER = [["Lyse", 270, "4,5 h"], ["Thrombektomie", 360, "6 h"]];   // Minuten
+  const FENSTER = [["Lyse", 270, "4,5 h", "DWI-FLAIR-Mismatch?"], ["Thrombektomie", 360, "6 h", "Penumbra?"]];   // Minuten; danach zählt laut Vorlage das Mismatch
   const UNKLAR = /Wake-up|unklar/;
   const INNERHALB = "Innerhalb Zeitfenster: CT + CTA bei großem Defizit, MRT falls unklar.";
   const AUSSERHALB = "Wake-up/außerhalb Zeitfenster: CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion.";
@@ -41,7 +41,7 @@
     if (min < -15) return [{ t: "Der Zeitpunkt liegt in der Zukunft: Uhrzeit und Datum prüfen.", k: "warn" }];
     const seit = Math.max(0, min), drin = seit < FENSTER[0][1] && !unklar;
     return [{ t: unklar ? `Zuletzt gesund vor ${spanne(seit)}` : `Seit Onset ${spanne(seit)}` }]
-      .concat(FENSTER.map(([l, grenze, h]) => { const rest = grenze - seit; return rest > 0 ? { t: `${l} (< ${h}): noch ${spanne(rest)}`, k: rest <= 60 ? "warn" : "ok" } : { t: `${l} (< ${h}): abgelaufen`, k: "aus" }; }))
+      .concat(FENSTER.map(([l, grenze, h, danach]) => { const rest = grenze - seit; return rest > 0 ? { t: `${l} (< ${h}): noch ${spanne(rest)}`, k: rest <= 60 ? "warn" : "ok" } : { t: `${l} (< ${h}): überschritten, ${danach}`, k: "aus" }; }))
       .concat({ t: drin ? INNERHALB : AUSSERHALB, k: "hin" });
   }
   const akut = { type: "form", id: "akut", title: "Onset und Zeitfenster", short: "Onset", kind: "Akut", ohneBrief: true, fields: [

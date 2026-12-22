@@ -10,7 +10,7 @@
 
   const AREA = { href: "nfa.html", label: "Notfallambulanz" };
   /* Regeln für Sammelknöpfe und Prüfhinweise stehen in daten/nfa-regeln.js; fehlt die Datei, gelten keine */
-  const REGELN = () => NMA.regeln || { nst: () => ({}), nihss: () => ({}), status: { lumbago: () => ({}), n7: () => ({}) }, verneinen: () => "", pruefen: () => [], platzhalter: () => [] };
+  const REGELN = () => NMA.regeln || { nst: () => ({}), nihss: () => ({}), status: { lumbago: () => ({}), n7: () => ({}) }, vorgeschichte: () => ({}), verneinen: () => "", pruefen: () => [], platzhalter: () => [] };
   /* Vitalwerte (Zahlenfelder), auch für Seiten mit eigener Briefform */
   const VITAL = () => [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "bpm" }, { k: "spo2", l: "SpO2", unit: "%" },
     { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp", unit: "°C", dec: true }];
@@ -74,7 +74,7 @@
     /* ---------- Vorgeschichte: je eine Zeile ---------- */
     const kurz = (id, def, chips) => ({ id, type: "area", l: id === "fk" ? "FK" : id.charAt(0).toUpperCase() + id.slice(1), rows: 1, inline: true, def, defLabel: def, chips });
     const vorgeschichte = {
-      type: "form", id: "vg", title: "FK, RF, Med, All, Met, SS, SA", short: "FK–SA", kind: "Anamnese", tight: true, restDef: "Übrige keine",
+      type: "form", id: "vg", title: "FK, RF, Med, All, Met, SS, SA", short: "FK–SA", kind: "Anamnese", tight: true, restDef: "Übrige keine", sperren: get => REGELN().vorgeschichte(get),
       fields: [
         { ...kurz("fk", "keine"), l: "FK", offen: true },   // offen: Textfeld immer sichtbar, hier wird meist getippt
         { ...kurz("rf", "keine", ["aHT", "DM", "HLP", "Nikotin", "VHF", "Adipositas"]), l: "RF" },

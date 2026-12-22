@@ -683,7 +683,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const uhr = (s, j) => P.uhr(s, j).map(x => x.t + (x.k ? ` [${x.k}]` : ""));
   eq("Zeitfenster: innerhalb", uhr(Z("09:30", "2026-12-22"), um(11, 40)).slice(0, 3), ["Seit Onset 2 h 10 min", "Lyse (< 4,5 h): noch 2 h 20 min [ok]", "Thrombektomie (< 6 h): noch 3 h 50 min [ok]"]);
   eq("Zeitfenster: letzte Stunde als Warnung", uhr(Z("09:30", "2026-12-22"), um(13, 10))[1], "Lyse (< 4,5 h): noch 50 min [warn]");
-  eq("Zeitfenster: genau 4,5 h ist abgelaufen", uhr(Z("09:30", "2026-12-22"), um(14, 0)).slice(1), ["Lyse (< 4,5 h): abgelaufen [aus]", "Thrombektomie (< 6 h): noch 1 h 30 min [ok]", "Wake-up/außerhalb Zeitfenster: CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion. [hin]"]);
+  eq("Zeitfenster: genau 4,5 h ist überschritten, dann zählt das Mismatch", uhr(Z("09:30", "2026-12-22"), um(14, 0)).slice(1), ["Lyse (< 4,5 h): überschritten, DWI-FLAIR-Mismatch? [aus]", "Thrombektomie (< 6 h): noch 1 h 30 min [ok]", "Wake-up/außerhalb Zeitfenster: CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion. [hin]"]);
   eq("Zeitfenster: Wake-up zählt ab zuletzt gesund", uhr(Z("23:00", "2026-12-21", "Wake-up"), um(7, 0))[0], "Zuletzt gesund vor 8 h 0 min");
   eq("Zeitfenster: Tage", uhr(Z("08:00", "2026-12-19"), um(10, 0))[0], "Seit Onset 3 Tage 2 h");
   eq("Zeitfenster: Zukunft", uhr(Z("18:00", "2026-12-22"), um(10, 0)), ["Der Zeitpunkt liegt in der Zukunft: Uhrzeit und Datum prüfen. [warn]"]);
@@ -743,6 +743,8 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     return o;
   };
 
+  const BLAND0 = "bland, siehe Triageblatt, insbesondere kein Fieber";
+
   /* --- 1. Sammelknopf im NST --- */
   eq("Sammelknopf ohne Auffälligkeiten: alles normal wie bisher", (() => { const p = auf("nfaAllgemein"); p.sammel(); return [Object.keys(p.S.nst.x).length, Object.values(p.S.nst.x).every(x => x.sel[0] === "n"), p.hin()]; })(), [38, true, []]);
   {
@@ -793,6 +795,31 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     eq("… und er setzt trotzdem etwas", gesetzt > 20000, true);
   }
 
+  /* Dieselbe Regel für „Übrige nein“ und „Übrige keine“: beliebige Knöpfe und Werte, dann die Sammelknöpfe */
+  {
+    let z = 4711; const rnd = () => { z |= 0; z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const von = a => a[Math.floor(rnd() * a.length)], fehler = []; let verneint = 0, gefuellt = 0;
+    for (let i = 0; i < 2400; i++) {
+      const key = von(["nfaKs", "nfaTloc", "nfaLumbago", "nfaMs", "nfaSchwindel", "nfaN7", "nfaStroke", "nfaEpi"]), p = auf(key);
+      p.P.modules.filter(m => m.type === "form" && !["zus", "proc", "verlauf"].includes(m.id)).forEach(m => m.fields.forEach(f => {
+        const chips = Array.isArray(f.chips) ? f.chips.map(c => Array.isArray(c) ? c[1] : c) : [], F = p.S[m.id].f;
+        if (m.id !== "vg" && chips.length && rnd() < .5) F[f.id] = rnd() < .3 ? `${von(chips)}, ${von(chips)}` : von(chips);
+        if (f.type === "choice" && rnd() < .4) F[f.id] = von(f.o);
+        if (f.type === "yn") f.groups.flatMap(g => g.items).forEach(([k]) => { if (rnd() < .1) F[`${f.id}:${k}`] = "ja"; });
+        if (f.type === "sum") f.parts.forEach(t => { if (rnd() < .2) F[`${f.id}:${t.k}`] = String(von(t.o)[0]); });
+      }));
+      const an = p.S.anamnese.f, bland = rnd() < .5; if (bland) an.vit = BLAND0; if (rnd() < .4) an["vit:temp"] = von(["36,5", "38,4", "39,1"]); if (rnd() < .3) an["vit:bz"] = von(["45", "110"]);
+      if (rnd() < .3) p.S.vg.f.med = von(["Eliquis 5 mg 1-0-1", "Ramipril 5 mg", "Marcoumar lt. Pass"]);
+      if (p.M("nst") && p.M("nst").type === "exam") p.M("nst").groups.forEach(g => g.items.forEach(it => { if (rnd() < .06) p.nst({ [it.id]: von(it.o)[0] }); }));
+      const alt = p.hin();
+      p.P.modules.filter(m => m.type === "form").forEach(m => m.fields.filter(f => f.type === "yn").forEach(f => form.ynTeile(f).forEach((_, t) => form.ynRest(f, p.S[m.id], t, k => p.P.verneinen(p.get, k)).forEach(k => { p.S[m.id].f[`${f.id}:${k}`] = "nein"; verneint++; }))));
+      const vg = p.M("vg"), sp = vg.sperren ? vg.sperren(p.get) : {}; vg.fields.filter(f => f.def && !(p.S.vg.f[f.id] || "").trim() && !sp[f.id]).forEach(f => { p.S.vg.f[f.id] = f.def; gefuellt++; });
+      const neu = p.hin().filter(t => !alt.includes(t)); if (neu.length) fehler.push([key, neu[0], JSON.stringify(an)]);
+    }
+    eq("„Übrige nein“ und „Übrige keine“ erzeugen nie einen Widerspruch (2400 Fälle)", fehler.slice(0, 3), []);
+    eq("… und sie nehmen trotzdem Arbeit ab", [verneint > 15000, gefuellt > 8000], [true, true]);
+  }
+
   /* --- Status in Textzeilen: „Alles unauffällig“ --- */
   eq("Lumbago: Reithose bejaht sperrt „Reithose frei“", auf("nfaLumbago").setze({ anamnese: { "rfl:reit": "ja" } }).M("nst").sperren(id => ({ anamnese: { f: { "rfl:reit": "ja", schw: "Fußheber rechts" } } })[id]), { sensib: { grund: "Reithosenhypästhesie bejaht", hart: true }, ue: { grund: "Schwäche angegeben", hart: false } });
   eq("Lumbago: ohne Angaben oder „keine“ keine Sperre", data.nfaLumbago.modules.find(m => m.id === "nst").sperren(id => ({ anamnese: { f: { schw: "keine", sens: "keine" } } })[id]), {});
@@ -834,7 +861,8 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Schwindel: „nicht zentral“ trotz Skew und bejahtem Symptom", sw({ "bsym:db": "ja" }, { skew: "ja" }, { zus: { zus: "Kein Hinweis auf zentrale Schwindelgenese." } }), ["Zusfg „kein Hinweis auf zentrale Schwindelgenese“, aber zentrales Zeichen: Skew Deviation.", "Zusfg „kein Hinweis auf zentrale Schwindelgenese“, aber bejaht: Doppelbilder/Sehstörung."]);
   const bpls = (seite, lag, man = "") => sw({ zeit: "episodisch getriggert" }, lag ? { lag } : {}, { zus: { zus: `BPLS des posterioren Bogengangs ${seite}.` }, verlauf: { "unt:befr": man } });
   eq("Schwindel: BPLS stimmig, falsche Seite, negativ, nicht geprüft", [bpls("rechts", ["dh", "re"], "Epley-Manöver rechts, Beschwerden gebessert"), bpls("links", ["dh", "re"], "Epley-Manöver links"), bpls("rechts", "n"), bpls("rechts", null)],
-    [[], ["Zusfg BPLS links, aber Lagerungsprobe rechts positiv.", "Befreiungsmanöver links, aber Lagerungsprobe rechts positiv."], ["Zusfg BPLS, aber Lagerungsproben negativ."], ["Zusfg BPLS, aber keine Lagerungsprobe dokumentiert."]]);
+    [[], ["Zusfg BPLS links, aber Dix-Hallpike rechts positiv.", "Epley-Manöver links, aber Dix-Hallpike rechts positiv."], ["Zusfg BPLS, aber Lagerungsproben negativ."], ["Zusfg BPLS, aber keine Lagerungsprobe dokumentiert."]]);
+  eq("Schwindel: horizontaler Bogengang ohne Seitenhinweis (apogeotrop)", sw({ zeit: "episodisch getriggert" }, { lag: ["sr", "re"] }, { zus: { zus: "BPLS des horizontalen Bogengangs links." }, verlauf: { "unt:befr": "Barbecue-Manöver links" } }), []);
   /* Lumbago, Stroke, TLOC, Befundbesprechung */
   eq("Lumbago: Reithose", auf("nfaLumbago").setze({ anamnese: { "rfl:reit": "ja" }, nst: { sensib: "für feine Berührung stgl unauffällig, kein sensibles Niveau, Reithose frei." }, zus: { zus: "Dzt. kein sensomotorisches Defizit." } }).hin(),
     ["Reithosenhypästhesie bejaht, aber im NST „Reithose frei“.", "Zusfg „kein sensomotorisches Defizit“, aber angegeben: Reithosenhypästhesie."]);
@@ -855,6 +883,12 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const ynF = (k, m, id) => data[k].modules.find(x => x.id === m).fields.find(f => f.id === id);
   eq("„Übrige nein“ lässt Alter, Papillenödem und Laborwerte offen", [ynF("nfaKs", "rf", "rf").einzeln, ynF("nfaTloc", "ursache", "neuro").einzeln, ynF("nfaStroke", "ki", "ki").teile[1].k], [["alter", "papille"], ["lak"], ["rr", "bz", "inr", "koag", "thrombo"]]);
   eq("„Übrige nein“ verneint Fieber nicht bei Temp ab 38", [R.verneinen(() => ({ f: { "vit:temp": "38,0" } }), "fieber"), R.verneinen(() => ({ f: { "vit:temp": "37,9" } }), "fieber"), R.verneinen(() => ({ f: { "vit:bz": "49" } }), "bz"), R.verneinen(() => ({ f: { "vit:temp": "39" } }), "trauma")], ["Temp 38 °C", "", "BZ 49 mg/dl", ""]);
+  const nicht = (key, an, k, extra = {}) => auf(key).setze({ anamnese: an, ...extra }).P.verneinen(id => auf(key).setze({ anamnese: an, ...extra }).S[id], k);
+  eq("Kopfschmerz: „Übrige nein“ verneint Donnerschlag nicht bei schlagartigem Beginn", [nicht("nfaKs", { beginn: "gestern, schlagartig" }, "donner"), nicht("nfaKs", { beginn: "langsam (Stunden bis Tage)" }, "donner")], ["Beginn schlagartig", ""]);
+  eq("Kopfschmerz: erstmalig, Antikoagulation, Aura bleiben offen, wenn angegeben", [nicht("nfaKs", { oft: "erstmalig" }, "erst"), nicht("nfaKs", {}, "antikoag", { vg: { med: "Eliquis 5 mg" } }), nicht("nfaKs", { aura: "visuell" }, "aura"), nicht("nfaKs", { aura: "keine" }, "aura")], ["Wie oft: erstmalig", "Medikation Eliquis", "Aura angegeben", ""]);
+  eq("Kopfschmerz: Widerspruch wird auch angezeigt, wenn von Hand verneint", auf("nfaKs").setze({ anamnese: { beginn: "schlagartig" }, rf: { "rf:donner": "nein", "rf:antikoag": "nein" }, vg: { med: "Marcoumar" } }).hin(), ["Beginn „schlagartig“, aber Donnerschlag verneint.", "Medikation „Marcoumar“, aber Antikoagulation verneint."]);
+  eq("„Übrige keine“ füllt FK nicht bei bekannter Epilepsie und RF nicht bei VHF", [Object.keys(R.vorgeschichte(id => ({ anamnese: { f: { bekannt: "ja" } } })[id])), Object.keys(R.vorgeschichte(id => ({ anamnese: { f: { ekg: "VHF" } } })[id]))], [["fk"], ["rf"]]);
+  eq("Leitsymptom bleibt beim Sammelknopf zur bewussten Prüfung offen", (() => { const p = auf("nfaAllgemein").setze({ anamnese: { leit: "Schwäche" } }); p.sammel(); const vor = [p.S.nst.x.kraftOE, p.S.nst.x.kraftUE]; p.sammel("exsoft"); return [vor, p.S.nst.x.kraftOE.sel]; })(), [[undefined, undefined], ["n"]]);
   eq("„Übrige keine“ auf allen Seiten mit Vorgeschichte", Object.keys(data).filter(k => k.startsWith("nfa") && data[k].modules).filter(k => { const m = data[k].modules.find(x => x.id === "vg"); return m && !m.restDef; }), []);
 
   /* --- 6. Krankheitsbild wechseln --- */
