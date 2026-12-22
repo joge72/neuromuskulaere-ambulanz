@@ -153,7 +153,7 @@ bei neuen Vereinbarungen aktualisieren.
 
 0d. **NFA Lumbago prüfen lassen** (von Claude): Knöpfe bei Auslöser, Schmerzen, Schwäche, Sensibilitätsstörung;
    Restharn-Normaltext; Infusion und Restharn im Verlauf statt Prozedere; Reihenfolge FK–SS (Vorlage: Med, All, Met, FK, SS);
-   Lasègue fehlt im NST der Vorlage (nachfragen).
+   Lasègue in der UE-Zeile auf Wunsch des Nutzers ergänzt.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

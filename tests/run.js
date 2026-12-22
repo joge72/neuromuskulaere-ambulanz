@@ -570,6 +570,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Lumbago A: Trauma ja, Rest der Gruppe verneint", T(mod("anamnese"), st({ ...nein, "rfl:trauma": "ja", "rfl:reit": "" })),
     "A:\nKeine Mastdarm-/Blasenfunktionsstörung.\nFieber und Infekt verneint.\nTrauma angegeben.");
   const nst = T(mod("nst"), st(Object.fromEntries(mod("nst").fields.map(f => [f.id, f.def])))).split("\n");
+  eq("Lumbago UE mit Lasègue (Nutzer)", nst[5], "UE: Trophik, Tonus, Kraft stgl unauffällig, PV kein Absinken, MER stgl mlh, KHV bds unauffällig, Lasègue bds neg, Babinski bds neg");
   eq("Lumbago NST nach Vorlage", [nst[0], nst[1], nst[3].slice(0, 25), nst.length], ["NST: Wach, orientiert, kooperativ.", "HWS frei beweglich, kein Meningismus", "HN: GF fp unauffällig, PE", 9]);
   const ther = mod("verlauf").fields[0].o.find(o => o[0] === "ther")[2][0];
   eq("Lumbago Verlauf: Restharn und Infusion", T(mod("verlauf"), st({ "unt:restharn": "kein relevanter Restharn", "unt:ther": ther[1] }, { "unt:restharn": true, "unt:ther": true })),

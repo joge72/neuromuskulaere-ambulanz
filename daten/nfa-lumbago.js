@@ -33,7 +33,7 @@
       st("spr", "Sprache, Neglect", "Keine Aphasie, keine Dysarthrie, kein Neglect", { nolabel: true, rows: 1 }),
       st("hn", "HN", "GF fp unauffällig, PERRLA+ mw. Augenmotilität frei, keine DB, kein path. Nystagmus. V+VII stgl innerviert. Fingerreiben bds gehört. kaudale HN unauffällig."),
       st("oe", "OE", "Trophik, Tonus, Kraft stgl unauffällig. AVV keine Pronation/Absinken, MER stgl mlh, FNV bds zielsicher, Eudiadochokinese bds, Feinmotilität unauffällig, Knips/Trömner bds neg."),
-      st("ue", "UE", "Trophik, Tonus, Kraft stgl unauffällig, PV kein Absinken, MER stgl mlh, KHV bds unauffällig, Babinski bds neg"),
+      st("ue", "UE", "Trophik, Tonus, Kraft stgl unauffällig, PV kein Absinken, MER stgl mlh, KHV bds unauffällig, Lasègue bds neg, Babinski bds neg"),
       st("sensib", "Sensibilität", "für feine Berührung stgl unauffällig, kein sensibles Niveau, Reithose frei. Miktio/Defäkatio anamnestisch unauff."),
       st("gang", "Bewegungsfähigkeit", "Gangbild schmerzgehemmt, Romberg/UTV keine gerichtete Zug-/Falltendenz, Strichgang sicher\nZehenballen-/Fersengang demonstrierbar.", { rows: 3 })
     ] };
