@@ -194,7 +194,23 @@
     }).filter(Boolean);
   }
 
-  NMA.exam = { mrcSum, mrcSumOf, gridText, examItemText, briefGrid, briefItem, briefLines, REFLEX, MRC };
+  /* Sammelknopf: Was wird gesetzt? Rein, damit prüfbar ist, dass nie ein Widerspruch entsteht.
+   * x: bisherige Punkte; sperren: { id: { grund, hart, setze: { o, side } } }
+   * art „exnorm“: alle Gruppen außer „einzeln“ · „exgrp“: nur die genannte Gruppe · „exsoft“: weich Gesperrtes, vom Nutzer bestätigt
+   * Ergebnis: { setzen: { id: Punkt }, ueb: { id: Grund der Übernahme } } */
+  function sammel(groups, x, sperren, art, gruppe) {
+    const setzen = {}, ueb = {}, neu = (sel, side) => ({ sel: [sel], side: side || "", note: "" });
+    const dabei = g => art === "exgrp" ? g.title === gruppe : !g.einzeln || (art === "exsoft" && g.items.some(it => x[it.id]));
+    groups.filter(dabei).forEach(g => g.items.filter(it => !it.grid && !it.sumOf && !x[it.id]).forEach(it => {
+      const r = sperren[it.id];
+      if (art === "exsoft") { if (r && !r.hart) setzen[it.id] = neu("n"); }
+      else if (!r) setzen[it.id] = neu("n");
+      else if (r.setze) { setzen[it.id] = neu(r.setze.o, r.setze.side); ueb[it.id] = r.grund; }
+    }));
+    return { setzen, ueb };
+  }
+
+  NMA.exam = { mrcSum, mrcSumOf, gridText, examItemText, briefGrid, briefItem, briefLines, sammel, REFLEX, MRC };
 
   /* ---------- Formular: Brieftext (reine Funktion, auch für Tests) ---------- */
   // vals: kleine Zahlenfelder, im Brief „RR 160/90 mmHg, HF 88/min, …“ (pair: zwei Werte mit „/“, sep: Abstand zur Einheit)
@@ -302,7 +318,86 @@
     // tight: Angaben ohne Leerzeile untereinander
     return out.join(m.tight ? "\n" : "\n\n");
   }
-  NMA.form = { text: formTextOf, valsText, ynText, sumText };
+  /* „Übrige 0“: { Teil: Wert }, ueb: { Teil: Grund } */
+  function sumSammel(f, s, sperren) {
+    const setzen = {}, ueb = {};
+    f.parts.filter(p => !s.f[`${f.id}:${p.k}`]).forEach(p => {
+      const r = sperren[p.k];
+      if (!r) setzen[p.k] = String(Math.min(...p.o.map(o => o[0])));
+      else if (r.setze !== null && r.setze !== undefined) { setzen[p.k] = String(r.setze); ueb[p.k] = r.grund; }
+    });
+    return { setzen, ueb };
+  }
+  NMA.form = { text: formTextOf, valsText, ynText, sumText, sumSammel };
+
+  /* ---------- Krankheitsbild wechseln (NFA): gleiche Angaben gehen mit, reine Funktionen ----------
+   * Gleich heißt: gleicher Abschnitt, gleiches Feld, gleicher Typ. f.teil nennt das gemeinsame Feld, wenn es anders heißt
+   * (Eigenanamnese = A), f.eigen bleibt auf der Seite, f.gibt(s) liefert den Text für die anderen Seiten (Onset mit Uhrzeit).
+   * Zusfg und Prozedere gehören zum Krankheitsbild und gehen nicht mit. Der Topf sammelt alles Gemeinsame, auch was eine
+   * Seite dazwischen nicht kennt. Alles nur im Arbeitsspeicher, nichts wird gespeichert. */
+  const SEITENEIGEN = ["zus", "proc"];
+  const kopie = x => x === undefined ? null : JSON.parse(JSON.stringify(x));
+  /* gemeinsame Angaben eines Abschnitts: [{ key, name, typ, voll, wert }] */
+  function angaben(m, s) {
+    if (!s) return [];
+    if (m.type === "exam") return m.groups.flatMap(g => g.items.map(it => ({ key: `${m.id}.x.${it.id}`, name: it.l, typ: "exam", voll: !!s.x[it.id], wert: kopie(s.x[it.id]) })));
+    return (m.fields || []).filter(f => !f.nurBrief).flatMap(f => {
+      const key = f.eigen ? `${m.id}.${f.id}!` : f.teil || `${m.id}.${f.id}`, name = f.wname !== undefined ? f.wname : String(f.l);   // wname: Name im Hinweis nach dem Wechsel („“ = nicht nennen)
+      if (f.type === "picks") return f.o.map(([k, l]) => { const on = !!s.on[`${f.id}:${k}`], v = s.f[`${f.id}:${k}`] || ""; return { key: `${key}:${k}`, name: l, typ: "pick", voll: on, wert: { on, v } }; });
+      const teile = [""].concat((f.vals || []).flatMap(v => v.pair ? [`:${v.k}`, `:${v.k}2`] : [`:${v.k}`]), (f.parts || []).map(p => `:${p.k}`),
+        f.type === "yn" ? f.groups.flatMap(g => g.items).map(([k]) => `:${k}`) : [], f.type === "zeitpunkt" ? [":d"] : []);
+      const v = Object.fromEntries(teile.map(t => [t, s.f[f.id + t] || ""]));
+      if (f.gibt) v[""] = f.gibt(s);
+      const on = !!s.on[f.id];
+      return [{ key, name, typ: f.type, voll: on || Object.values(v).some(x => String(x).trim()), wert: { on, v } }];
+    });
+  }
+  /* gibt zurück, was übernommen wurde und was auf der alten Seite bleibt */
+  function uebernehmen(defA, stA, defB, stB, topf) {
+    defA.modules.filter(m => !SEITENEIGEN.includes(m.id)).forEach(m => angaben(m, stA[m.id]).forEach(a => { topf[a.key] = a; }));
+    const da = new Set();
+    defB.modules.filter(m => !SEITENEIGEN.includes(m.id)).forEach(m => {
+      const s = stB[m.id];
+      if (m.type === "exam") { m.groups.forEach(g => g.items.forEach(it => { const a = topf[`${m.id}.x.${it.id}`]; if (!a || a.typ !== "exam") return; if (a.wert) s.x[it.id] = kopie(a.wert); else delete s.x[it.id]; da.add(a.key); })); return; }
+      (m.fields || []).filter(f => !f.nurBrief && !f.eigen).forEach(f => {
+        const key = f.teil || `${m.id}.${f.id}`;
+        if (f.type === "picks") { f.o.forEach(([k]) => { const a = topf[`${key}:${k}`]; if (!a) return; if (a.wert.on) s.on[`${f.id}:${k}`] = true; else delete s.on[`${f.id}:${k}`]; s.f[`${f.id}:${k}`] = a.wert.v; da.add(a.key); }); return; }
+        const a = topf[key];
+        if (!a || a.typ !== f.type || (f.type === "choice" && a.wert.v[""] && !f.o.includes(a.wert.v[""]))) return;
+        da.add(a.key);
+        if (f.gibt && a.wert.v[""] === f.gibt(s)) return;   // steht hier schon, nur anders eingegeben
+        Object.entries(a.wert.v).forEach(([t, v]) => { s.f[f.id + t] = v; });
+        if (a.wert.on) s.on[f.id] = true; else delete s.on[f.id];
+      });
+    });
+    const ja = [], nein = [];
+    defA.modules.forEach(m => {
+      const name = m.short || m.title, voll = angaben(m, stA[m.id]).filter(a => a.voll);
+      const mit = SEITENEIGEN.includes(m.id) ? [] : voll.filter(a => da.has(a.key)), ohne = voll.filter(a => !mit.includes(a));
+      if (mit.length) ja.push(name);
+      if (ohne.length) nein.push(...(mit.length && ohne.length <= 4 ? ohne.map(a => a.name).filter(Boolean) : [name]));
+    });
+    return { ja: [...new Set(ja)], nein: [...new Set(nein)] };
+  }
+  NMA.wechsel = { uebernehmen, angaben };
+
+  /* ---------- Zeitpunkt aus Uhrzeit und Datum (z. B. Onset), reine Funktionen ---------- */
+  const isoTag = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  NMA.zeit = {
+    /* Datum zu einer Uhrzeit ohne Tagesangabe: die letzte vergangene („23:00“ um 01:30 Uhr war gestern); bis 15 min voraus gilt als heute (Uhren gehen verschieden) */
+    datumZu(zeit, jetzt) {
+      const m = /^(\d{1,2}):(\d{2})/.exec(zeit || ""); if (!m) return "";
+      const t = new Date(jetzt); t.setHours(+m[1], +m[2], 0, 0);
+      if (t - jetzt > 15 * 60000) t.setDate(t.getDate() - 1);
+      return isoTag(t);
+    },
+    /* Zeitpunkt als Date oder null; id: Feld vom Typ „zeitpunkt“ */
+    lese(s, id) {
+      const z = /^(\d{1,2}):(\d{2})/.exec(s.f[id] || ""), d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.f[id + ":d"] || "");
+      return z && d ? new Date(+d[1], +d[2] - 1, +d[3], +z[1], +z[2]) : null;
+    },
+    text: (s, id) => s.f[id] && s.f[id + ":d"] ? `${u.fmtD(s.f[id + ":d"])}, ${s.f[id]} Uhr` : ""
+  };
 
   /* ---------- Vorbrief: einen früheren Brief dieser Seiten zurücklesen ----------
    * Liest das feste Ausgabeformat der Seiten: „ALSFRSR vom …“, „MRC-Sum am …“, Medikamentenliste,
@@ -376,6 +471,7 @@
 
   /* ---------- Zustand ---------- */
   let DEF = null, ST = {}, INC = {}, appendOpen = false, VISIT = null;
+  const GET = id => ST[id];   // Zustand eines Abschnitts, für Regeln und berechnete Texte
   const blank = m => ({ f: {}, i: {}, c: {}, na: {}, v: {}, on: {}, txt: {}, x: {}, g: {}, list: {}, exp: {}, note: {} });
   let DIRTY = false, COMPACT = true, TAB = "brief";   // Kompaktansicht des Neurostatus ist Standard   // DIRTY: es gibt Eingaben (Nachfrage vor dem Verlassen der Seite)
   const mod = id => DEF.modules.find(m => m.id === id);
@@ -386,6 +482,11 @@
     if (!o) return a;
     const ix = m => { const i = o.indexOf(m.id); return i < 0 ? 999 : i; };
     return a.slice().sort((x, y) => ix(x) - ix(y));
+  };
+  /* Reihenfolge auf der Seite: def.schirm nennt Abschnitte, die zuerst kommen (z. B. Akutes bei Stroke); der Brief behält die Reihenfolge der Module */
+  const SCHIRM = () => {
+    const a = MODS(), o = DEF.schirm || [];
+    return o.map(id => a.find(m => m.id === id)).filter(Boolean).concat(a.filter(m => !o.includes(m.id)));
   };
   const VISITS = { erst: "Erstvorstellung", verlauf: "Verlaufskontrolle" };
 
@@ -506,6 +607,38 @@
     return `<div class="links">${m.items.map(l => `<a class="lk" href="${u.esc(l.href)}"><b>${u.esc(l.title)}</b><span>${u.esc(l.desc || "")}</span></a>`).join("")}</div>`;
   }
 
+  /* ---------- Sammelknöpfe („Nicht erhobene Punkte unauffällig“, „Alles unauffällig“, „Übrige 0“) ----------
+   * m.sperren(get) bzw. f.sperren(get) nennt, was nicht gesetzt werden darf: { Schlüssel: { grund, hart, setze } }.
+   * Was offen blieb oder übernommen wurde, steht danach mit Grund auf der Seite (nie im Brief). */
+  const kurzListe = (a, max = 6) => a.length > max + 1 ? `${a.slice(0, max).join(", ")} und ${a.length - max} weitere` : a.join(", ");
+  function sammelHinweis(s, marke, sperren, punkte, bestaetigen) {   // punkte: [[Schlüssel, Name, gesetzt?], …]
+    if (!s.on["#sammel" + marke]) return "";
+    const hart = {}, weich = {}, ueb = s.on["#ueb" + marke] || {};
+    punkte.forEach(([k, name, gesetzt]) => { const r = sperren[k]; if (!r || gesetzt) return; const z = r.hart ? hart : weich; (z[r.grund] || (z[r.grund] = [])).push(name); });
+    const zeilen = o => `<ul>${Object.entries(o).map(([g, a]) => `<li>${u.esc(g)}: ${u.esc(kurzListe(a))}</li>`).join("")}</ul>`;
+    const da = punkte.filter(([k, , gesetzt]) => gesetzt && ueb[k]).map(([k, name]) => `${name} (${ueb[k]})`);
+    const h = (Object.keys(hart).length ? `<b>Offen gelassen, weil auffällig dokumentiert</b>${zeilen(hart)}` : "")
+      + (Object.keys(weich).length ? `<b>Offen gelassen, bitte bewusst prüfen</b>${zeilen(weich)}${bestaetigen}` : "")
+      + (da.length ? `<b>Übernommen</b><ul><li>${u.esc(kurzListe(da))}</li></ul>` : "");
+    return h ? `<div class="sammel">${h}</div>` : "";
+  }
+  /* Hinweise der Sammelknöpfe hängen von anderen Abschnitten ab und werden bei jeder Änderung aufgefrischt */
+  function sammelHTML(m, f) {
+    const s = ST[m.id];
+    if (f) return sammelHinweis(s, ":" + f.id, f.sperren(GET), f.parts.map(p => [p.k, p.l, !!s.f[`${f.id}:${p.k}`]]), "");
+    const ok = act => `<button type="button" class="btn small" data-act="${act}" data-m="${m.id}" data-key="${m.id}|${act}">Geprüft, auch diese unauffällig</button>`;
+    if (m.type === "form") return sammelHinweis(s, "", m.sperren(GET), m.fields.filter(x => x.def).map(x => [x.id, x.tl || x.l, !!(s.f[x.id] || "").trim()]), ok("fdefsoft"));
+    const punkte = examGroups(m).filter(g => !g.einzeln || g.items.some(it => s.x[it.id])).flatMap(g => g.items.map(it => [it.id, it.l + (g.prefix && /^(Trophik|Tonus|Kraft|MER)$/.test(it.l) ? " " + g.prefix : ""), !!s.x[it.id]]));
+    return sammelHinweis(s, "", m.sperren(GET), punkte, ok("exsoft"));
+  }
+  function refreshSammel() {
+    document.querySelectorAll("[data-sammel]").forEach(el => {
+      const m = mod(el.dataset.sammel), f = el.dataset.feld ? m.fields.find(x => x.id === el.dataset.feld) : null, h = sammelHTML(m, f);
+      if (el.innerHTML !== h) el.innerHTML = h;
+    });
+  }
+  const sammelBox = (m, f) => (f || m).sperren ? `<div data-sammel="${m.id}"${f ? ` data-feld="${f.id}"` : ""}>${sammelHTML(m, f)}</div>` : "";
+
   /* ---------- Neurostatus ---------- */
   const examGroups = m => m.groups.filter(vis).map(g => ({ ...g, items: g.items.filter(vis) })).filter(g => g.items.length);
   function examItemHTML(m, it) {
@@ -546,8 +679,9 @@
   function examBody(m) {
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
     h += `<div class="m-tools"><button type="button" class="btn small" data-act="exnorm" data-m="${m.id}">Nicht erhobene Punkte unauffällig</button><button type="button" class="btn small" data-act="exclear" data-m="${m.id}">Status leeren</button>
-      <button type="button" class="btn small" data-act="excompact" data-m="${m.id}" aria-pressed="${COMPACT}">${COMPACT ? "✓ " : ""}Kompaktansicht</button></div>`;
-    h += `<div class="${COMPACT ? "ex-compact" : ""}">` + examGroups(m).map(g => `<div class="ex-group"><h3>${u.esc(g.title)}</h3>${g.items.map(it => examItemHTML(m, it)).join("")}</div>`).join("") + `</div>`;
+      <button type="button" class="btn small" data-act="excompact" data-m="${m.id}" aria-pressed="${COMPACT}">${COMPACT ? "✓ " : ""}Kompaktansicht</button></div>${sammelBox(m)}`;
+    // einzeln: Gruppe wird vom Sammelknopf nie gesetzt, sondern nur über ihren eigenen Knopf (z. B. HINTS, Lagerungsproben)
+    h += `<div class="${COMPACT ? "ex-compact" : ""}">` + examGroups(m).map(g => `<div class="ex-group"><h3>${u.esc(g.title)}${g.einzeln ? `<button type="button" class="btn small" data-act="exgrp" data-m="${m.id}" data-g="${u.esc(g.title)}" data-key="${m.id}|grp|${u.esc(g.title)}">Geprüft, unauffällig</button>` : ""}</h3>${g.items.map(it => examItemHTML(m, it)).join("")}</div>`).join("") + `</div>`;
     return h;
   }
 
@@ -577,15 +711,35 @@
   }
 
   /* ---------- Formular: Textfelder, aufklappbare Felder, Vorschlags-Knöpfe, Befundauswahl ---------- */
-  const area = (m, key, label, val, rows) => `<textarea id="${m.id}-${key}" rows="${rows || 2}" data-m="${m.id}" data-f="${u.esc(key)}" data-key="${m.id}|f|${u.esc(key)}" aria-label="${u.esc(label)}">${u.esc(val || "")}</textarea>`;
+  const area = (m, key, label, val, rows) => `<textarea id="${m.id}-${key}" rows="${rows || 2}"${DEF.nfa ? ` style="--z:${Math.min(rows || 2, 2)}"` : ""} data-m="${m.id}" data-f="${u.esc(key)}" data-key="${m.id}|f|${u.esc(key)}" aria-label="${u.esc(label)}">${u.esc(val || "")}</textarea>`;
 
   /* Einträge eines Feldes mit Knöpfen, durch Komma getrennt („akut“ ist nicht in „nicht akut“ enthalten) */
   const items = t => String(t || "").split(/,\s*/).map(x => x.trim()).filter(Boolean);
-  const hasItem = (t, v) => items(t).includes(v);
+  /* Stelle, an der ein Eintrag beginnt; Einträge können selbst Kommas enthalten („rund, isokor, mittelweit“), −1 = nicht da */
+  const itemAt = (a, w) => a.findIndex((_, i) => w.every((x, j) => a[i + j] === x));
+  const hasItem = (t, v) => itemAt(items(t), items(v)) >= 0;
+  const ohneItem = (t, v) => { const a = items(t), w = items(v), i = itemAt(a, w); if (i >= 0) a.splice(i, w.length); return a.join(", "); };
+  /* NFA: Textfelder neben Knöpfen bleiben zu, solange nur Knopftexte darin stehen; der Stift öffnet sie (f.offen: immer offen) */
+  const nurKnoepfe = (val, werte) => !werte.reduce((t, w) => hasItem(t, w) ? ohneItem(t, w) : t, val).trim();
+  /* laufende Anzeige eines Zeitpunkts: f.uhr(Zustand, jetzt) liefert [{ t: Text, k: "ok"|"warn"|"aus"|"" }] */
+  const uhrHTML = (m, f) => f.uhr(ST[m.id], new Date()).map(x => `<span${x.k ? ` class="${x.k}"` : ""}>${u.esc(x.t)}</span>`).join("");
+  function refreshUhr() {
+    document.querySelectorAll("[data-uhr]").forEach(el => {
+      const [mi, fi] = el.dataset.uhr.split("|"), m = mod(mi), f = m && m.fields.find(x => x.id === fi);
+      if (!f) return;
+      const h = uhrHTML(m, f); if (el.innerHTML !== h) el.innerHTML = h;
+    });
+  }
+  /* ja/nein-Listen: f.teile gliedert sie auf der Seite ({ t: Überschrift, k: [Schlüssel] }), f.einzeln muss man selbst beantworten */
+  const ynItems = f => f.groups.flatMap(g => g.items);
+  const ynTeile = f => f.teile || [{ k: ynItems(f).map(x => x[0]) }];
+  const ynRest = (f, s, i) => ynTeile(f)[i].k.filter(k => !s.f[`${f.id}:${k}`] && !(f.einzeln || []).includes(k) && !(DEF.verneinen && DEF.verneinen(GET, k)));
+  const ynAuto = (f, s, i) => ((s.on[`#nein:${f.id}:${i}`]) || []).filter(k => s.f[`${f.id}:${k}`] === "nein");
   function formBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
-    if (m.allDef) h += `<div class="m-tools"><button type="button" class="btn small" data-act="fdefall" data-m="${m.id}" data-key="${m.id}|defall">${u.esc(m.allDef)}</button></div>`;
+    const alle = l => `<button type="button" class="btn small" data-act="fdefall" data-m="${m.id}" data-key="${m.id}|defall">${u.esc(l)}</button>`;
+    if (m.allDef) h += `<div class="m-tools">${alle(m.allDef)}</div>${sammelBox(m)}`;
     const one = (f, noLab) => {
       const val = s.f[f.id] || "";
       if (f.type === "toggle") {
@@ -605,6 +759,13 @@
           </div>`).join("")}
           <button type="button" class="btn small" data-act="medadd" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|medadd|${f.id}">+ Medikament</button></div>`;
       }
+      if (f.type === "zeitpunkt") {
+        // Uhrzeit und Datum; das Datum füllt sich selbst (letzte vergangene Uhrzeit) und lässt sich ändern. uhr: laufende Anzeige
+        const l = typeof f.l === "function" ? f.l(s) : f.l;
+        return `<div class="ff ff-inline ff-zeit"><label class="ff-l" for="${m.id}-${f.id}">${u.esc(l)}</label>
+          <div class="zeit"><input type="time" id="${m.id}-${f.id}" data-m="${m.id}" data-f="${f.id}" data-key="${m.id}|f|${f.id}" value="${u.esc(val)}"><span>Uhr</span><input type="date" data-m="${m.id}" data-f="${f.id}:d" data-key="${m.id}|f|${f.id}:d" value="${u.esc(s.f[f.id + ":d"] || "")}" aria-label="${u.esc(l)}: Datum"></div>
+          ${f.uhr ? `<div class="uhr" data-uhr="${m.id}|${f.id}">${uhrHTML(m, f)}</div>` : ""}</div>`;
+      }
       if (f.type === "choice") {
         // Auswahl per Knopf, ein zweiter Klick hebt sie wieder auf
         return `<div class="ff ff-choice${f.inline ? " ff-inline" : ""}">${noLab ? "" : `<span class="ff-l">${u.esc(f.l)}</span>`}<span class="seg" role="group" aria-label="${u.esc(f.l)}">${f.o.map(o =>
@@ -612,17 +773,26 @@
       }
       if (f.type === "yn") {
         // je Symptom ja/nein; alle müssen abgefragt werden, offene stehen darunter
-        const all = f.groups.flatMap(g => g.items), open = all.filter(([k]) => !s.f[`${f.id}:${k}`]);
-        return `<div class="ff ff-yn"><span class="ff-l">${u.esc(f.l)}</span>${all.map(([k, l]) => `<div class="sum-row"><span class="sum-l">${u.esc(l)}</span><span class="seg" role="group" aria-label="${u.esc(l)}">${["ja", "nein"].map(v =>
-          `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}:${k}" data-v="${v}" data-key="${m.id}|f|${f.id}:${k}|${v}" aria-pressed="${s.f[f.id + ":" + k] === v}">${v}</button>`).join("")}</span></div>`).join("")}
-          ${open.length ? `<p class="yn-open">Noch nicht abgefragt: ${u.esc(open.map(o => o[1]).join(", "))}</p>` : ""}</div>`;
+        const all = ynItems(f), open = all.filter(([k]) => !s.f[`${f.id}:${k}`]);
+        const zeile = ([k, l]) => `<div class="sum-row"><span class="sum-l">${u.esc(l)}</span><span class="seg" role="group" aria-label="${u.esc(l)}">${["ja", "nein"].map(v =>
+          `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}:${k}" data-v="${v}" data-key="${m.id}|f|${f.id}:${k}|${v}" aria-pressed="${s.f[f.id + ":" + k] === v}">${v}</button>`).join("")}</span></div>`;
+        // „Übrige nein“ je Teil: setzt nur, was Pat. verneinen kann (nicht f.einzeln) und den Messwerten nicht widerspricht
+        const rest = i => {
+          if (!DEF.nfa) return "";
+          const offen = ynRest(f, s, i), auto = ynAuto(f, s, i);
+          if (offen.length > 1) return `<button type="button" class="btn small yn-rest" data-act="ynrest" data-m="${m.id}" data-i="${f.id}" data-v="${i}" data-key="${m.id}|rest|${f.id}|${i}">Übrige ${offen.length} nein</button>`;
+          return auto.length ? `<button type="button" class="btn small yn-rest" data-act="ynzurueck" data-m="${m.id}" data-i="${f.id}" data-v="${i}" data-key="${m.id}|rest|${f.id}|${i}">${auto.length}× nein zurücknehmen</button>` : "";
+        };
+        return `<div class="ff ff-yn"><span class="ff-l">${u.esc(f.l)}</span>${ynTeile(f).map((t, i) =>
+          `${t.t ? `<p class="yn-t">${u.esc(t.t)}</p>` : ""}<div class="yn-list">${all.filter(([k]) => t.k.includes(k)).map(zeile).join("")}</div>${rest(i)}`).join("")}
+          ${open.length ? `<p class="yn-open">Noch nicht abgefragt: ${u.esc(open.map(([k, l]) => { const g = DEF.verneinen ? DEF.verneinen(GET, k) : ""; return l + (g ? ` (${g})` : ""); }).join(", "))}</p>` : ""}</div>`;
       }
       if (f.type === "sum") {
         // je Teil eine Knopfreihe; „max“ setzt alle Teile auf den Höchstwert (z. B. GCS 15)
         const got = f.parts.map(p => s.f[`${f.id}:${p.k}`]), all = got.every(Boolean), max = f.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0);
         return `<div class="ff ff-sum${f.lang ? " lang" : ""}"><div class="sum-head"><span class="ff-l">${u.esc(f.l)}</span>${all ? `<b class="sum-v">${got.reduce((a, x) => a + +x, 0)}</b>` : ""}
-          ${f.best === "min" ? `<button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all}">Übrige 0</button>${all ? "" : `<span class="sum-open">${got.filter(Boolean).length} von ${f.parts.length} erhoben</span>`}`
-            : `<button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all && got.reduce((a, x) => a + +x, 0) === max}">${max}</button>`}</div>
+          ${f.best === "min" ? `${f.ohneSammel ? "" : `<button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all}">Übrige 0</button>`}${all ? "" : `<span class="sum-open">${got.filter(Boolean).length} von ${f.parts.length} erhoben</span>`}`
+            : `<button type="button" class="chip nrm-btn" data-act="summax" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|max|${f.id}" aria-pressed="${all && got.reduce((a, x) => a + +x, 0) === max}">${max}</button>`}</div>${f.sperren ? sammelBox(m, f) : ""}
           ${f.parts.map(p => `<div class="sum-row"><span class="sum-l">${u.esc(p.l)}</span><span class="seg" role="group" aria-label="${u.esc(f.l)} ${u.esc(p.l)}">${p.o.map(([n, lab]) =>
             `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}:${p.k}" data-v="${n}" data-key="${m.id}|f|${f.id}:${p.k}|${n}" aria-pressed="${s.f[f.id + ":" + p.k] === String(n)}" title="${u.esc(lab)}"><b>${n}</b> ${u.esc(lab)}</button>`).join("")}</span></div>`).join("")}</div>`;
       }
@@ -638,8 +808,11 @@
       // lastChip: feste letzte Zeile (z. B. „Jederzeit WV bei Bedarf …“), standardmäßig an
       const lastBtn = f.lastChip ? `<button type="button" class="chip pick" data-act="flast" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|last|${f.id}" aria-pressed="${!s.on["nolast:" + f.id]}" title="${u.esc(f.lastChip[1])}">${u.esc(f.lastChip[0])}</button>` : "";
       const chipList = typeof f.chips === "function" ? f.chips(id => ST[id]) : (f.chips || []);
+      const zu = DEF.nfa && !f.offen && !f.chipLines && (chipList.length > 0 || !!f.def) && !s.on["#txt:" + f.id]
+        && nurKnoepfe(val, [f.def].concat(chipList.map(c => Array.isArray(c) ? c[1] : c)).filter(Boolean));
+      const stift = zu ? `<button type="button" class="note-btn" data-act="ftxt" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|txt|${f.id}" title="Text eingeben oder ändern" aria-label="${u.esc(f.l)}: Text eingeben oder ändern">✎</button>` : "";
       const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${chipList.map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief, Hinweis]
-        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? (v.includes("\n") ? val.includes((f.chipPrefix ?? "- ") + v) : val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v)) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}</div>` : "";
+        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? (v.includes("\n") ? val.includes((f.chipPrefix ?? "- ") + v) : val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v)) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}${stift}</div>` : "";
       // Hinweise zu Knöpfen (nur zur Information, nicht im Brief), sichtbar auch am Tablet
       const hints = chipList.filter(c => Array.isArray(c) && c[2]);
       const pv = f.vorschau ? f.vorschau(id => ST[id]) : "";   // vorschau: berechneter Brieftext (z. B. Red Flags), über dem Textfeld
@@ -648,15 +821,22 @@
       const vals = f.vals ? `<div class="vals">${f.vals.map(c => {
         const inp = (k, ph) => `<input type="text" inputmode="${c.dec ? "decimal" : "numeric"}" data-m="${m.id}" data-f="${f.id}:${k}" data-key="${m.id}|f|${f.id}:${k}" value="${u.esc(s.f[f.id + ":" + k] || "")}"${ph ? ` placeholder="${ph}"` : ""} aria-label="${u.esc(c.l)}${ph ? " " + ph : ""}">`;
         return `<span class="val"><b>${u.esc(c.l)}</b>${c.pair ? inp(c.k, "sys") + "/" + inp(c.k + "2", "dia") : inp(c.k)}<span>${u.esc(c.unit)}</span></span>`; }).join("")}</div>` : "";
-      return `<div class="ff${f.inline ? " ff-inline" : ""}">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${hintBox}${area(m, f.id, f.l, val, f.rows)}${vals}</div>`;
+      const lab = f.nolabelUi || noLab ? "" : zu ? `<span class="ff-l">${u.esc(f.l)}</span>` : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`;
+      return `<div class="ff${f.inline ? " ff-inline" : ""}${zu ? " zu" : ""}">${lab}${chips}${hintBox}${zu ? "" : area(m, f.id, f.l, val, f.rows)}${vals}</div>`;
     };
     // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)
-    h += m.fields.filter(vis).filter(f => !f.when || f.when(s)).map(f => {   // when: Feld nur unter Bedingung zeigen
+    // nurBrief: wird anderswo eingegeben; when: Feld nur unter Bedingung zeigen
+    // reihe: aufeinanderfolgende kurze Felder stehen nebeneinander (z. B. Pat. kommt, Ankunft, In Begleitung)
+    const felder = m.fields.filter(vis).filter(f => !f.nurBrief && (!f.when || f.when(s)));
+    h += felder.map((f, i) => {
+      if (f.reihe) return `${i && felder[i - 1].reihe ? "" : `<div class="ff-reihe">`}${one(f, false)}${felder[i + 1] && felder[i + 1].reihe ? "" : "</div>"}`;
       if (!f.collapsible) return one(f, false);
       const open = !!s.on["open:" + f.id];
       return `<div class="ff ff-coll"><button type="button" class="btn small${open ? " primary" : ""}" data-act="fopen" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|o|${f.id}" aria-pressed="${open}" aria-expanded="${open}">${open ? "✓ " : "+ "}${u.esc(f.l)}</button>
         ${open ? `<div class="ff-in">${one(f, true)}</div>` : ""}</div>`;
     }).join("");
+    // restDef: Knopf am Ende des Abschnitts, füllt alle noch leeren Zeilen mit ihrem Normaltext („Übrige keine“)
+    if (m.restDef && m.fields.some(f => f.def && !(s.f[f.id] || "").trim())) h += alle(m.restDef);
     return h;
   }
 
@@ -664,7 +844,7 @@
 
   function formCount(m) {
     const s = ST[m.id];
-    return m.fields.filter(vis).filter(f => !(f.collapsible && !s.on["open:" + f.id])).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
+    return m.fields.filter(vis).filter(f => !f.nurBrief).filter(f => !(f.collapsible && !s.on["open:" + f.id])).filter(f => f.type === "meds" ? (s.list[f.id] || []).some(r => r.name.trim()) : f.type === "picks"
       ? f.o.some(([k]) => (s.f[f.id + ":" + k] || "").trim())
       : f.type === "sum" ? f.parts.some(p => s.f[`${f.id}:${p.k}`])
       : f.type === "yn" ? f.groups.some(g => g.items.some(([k]) => s.f[`${f.id}:${k}`]))
@@ -740,11 +920,12 @@
     const ta = document.getElementById("outText");
     if (!ta) return;
     // Module mit gleicher textGroup (z. B. „Scores“) stehen im Brief unter einer gemeinsamen Überschrift
-    const blocks = [];
+    const blocks = [], offen = [];   // offen: Abschnitte mit Platzhaltern wie [Datum]
     let lastGroup = null;
     MODS().filter(m => m.type !== "links" && INC[m.id] !== false && active(m)).forEach(m => {
       const t = moduleText(m);
       if (!t) return;
+      if (DEF.platzhalter) { const p = DEF.platzhalter(t); if (p.length) offen.push({ m: m.id, p }); }
       if (m.textGroup && m.textGroup === lastGroup) blocks[blocks.length - 1] += "\n" + t;
       else blocks.push(m.textGroup ? `${m.textGroup}:\n${t}` : t);
       lastGroup = m.textGroup || null;
@@ -764,6 +945,8 @@
     if (inc) inc.hidden = TAB === "reg";
     ta.value = TAB === "reg" && regM ? (regM.regText(ST[regM.id], CTX()) || "Noch keine Angaben.") : brief;
 
+    if (DEF.pruefen) renderPruef(DEF.pruefen(GET), offen);
+    refreshSammel();
     const box = document.getElementById("openBox");
     if (!MODS().some(m => m.type === "checklist" && active(m))) { box.hidden = true; } else {
       box.hidden = false;
@@ -787,6 +970,30 @@
     });
   }
 
+  /* „Bitte prüfen“: Widersprüche und offene Platzhalter; ein Klick springt zum Abschnitt */
+  let PRUEF = { n: 0, platz: [] };
+  function renderPruef(hinweise, offen) {
+    const alle = hinweise.concat(offen.map(o => ({ t: `Platzhalter offen: ${o.p.join(", ")}`, m: o.m })));
+    PRUEF = { n: hinweise.length, platz: offen.flatMap(o => o.p) };
+    const box = document.getElementById("pruefBox");
+    if (box) {
+      const h = alle.length ? `<b>Bitte prüfen (${alle.length})</b><ul>${alle.map(x => `<li><button type="button" data-act="spring" data-v="${u.esc(x.m)}">${u.esc(x.t)}</button></li>`).join("")}</ul>` : "";
+      if (box.innerHTML !== h) box.innerHTML = h;
+      box.hidden = !alle.length;
+    }
+    document.querySelectorAll(".pruef-n").forEach(el => { el.hidden = !alle.length; el.textContent = `${alle.length} prüfen`; });
+    meldung("");   // nach jeder Änderung gilt die letzte Kopier-Meldung nicht mehr
+  }
+  /* schmale Fenster: Der Brief liegt als Blatt über der Seite und wird über die Leiste geöffnet */
+  function blatt(auf) {
+    document.body.classList.toggle("blatt-offen", auf);
+    const k = document.getElementById("blattBtn");
+    if (k) { k.setAttribute("aria-expanded", String(auf)); k.textContent = auf ? "Brief schließen" : "Brief ansehen"; }
+  }
+  function meldung(t, warn) {
+    document.querySelectorAll("[data-meldung]").forEach(el => { el.textContent = t; el.hidden = !t; el.classList.toggle("warn", !!warn); });
+  }
+
   function refreshDeps(changed) {
     MODS().filter(x => x.deps && x.id !== changed).forEach(x => x.type === "custom" || x.type === "form" ? (active(x) && renderModule(x.id)) : refreshResult(x.id));
   }
@@ -796,11 +1003,37 @@
     if (r) r.innerHTML = resultHTML(mod(id));
   }
 
+  /* ---------- Krankheitsbild wechseln, ohne neu zu laden ----------
+   * AKTE hält die Eingaben aller besuchten Seiten, nur im Arbeitsspeicher: Neuladen oder Schließen löscht alles. */
+  const AKTE = { seiten: {}, topf: {} };
+  const frisch = def => { const st = {}; def.modules.forEach(m => { st[m.id] = blank(m); if (m.init) m.init(st[m.id], u); m._f0 = { ...st[m.id].f }; }); return st; };
+  const seiten = () => DEF && DEF.wechsel ? DEF.wechsel() : [];   // [{ id, title, href, def }]
+  function wechseln(id, ausVerlauf) {
+    const ziel = seiten().find(x => x.id === id && x.def);
+    if (!ziel || id === DEF.id) return !!ziel;
+    const von = DEF;
+    AKTE.seiten[von.id] = { st: ST, inc: INC };
+    const alt = AKTE.seiten[id] || { st: frisch(ziel.def), inc: {} };
+    const r = uebernehmen(von, ST, ziel.def, alt.st, AKTE.topf);
+    DEF = ziel.def; ST = alt.st; INC = alt.inc; NMA.defs[DEF.id] = DEF;
+    document.title = DEF.title + " · neurojg";
+    // Adresse mitführen, damit Neuladen und „Zurück“ zur richtigen Seite gehören (bei lokal geöffneten Dateien nicht möglich)
+    if (!ausVerlauf) try { history.pushState({ nfa: id }, "", ziel.href); } catch (e) { }
+    renderShell();
+    window.scrollTo(0, 0);
+    const note = document.getElementById("vbNote");
+    if (note && (r.ja.length || r.nein.length)) {
+      note.innerHTML = `<div class="vb-note-in"><span>${r.ja.length ? `<b>Übernommen aus ${u.esc(von.title)}:</b> ${u.esc(r.ja.join(", "))}.` : `<b>Nichts übernommen.</b>`}${r.nein.length ? ` <span class="hint">Bleibt unter ${u.esc(von.title)}: ${u.esc(r.nein.join(", "))}.</span>` : ""}</span><button type="button" class="btn small" data-act="vbnote">OK</button></div>`;
+      note.hidden = false;
+    }
+    return true;
+  }
+
   /* ---------- Seitenaufbau ---------- */
   NMA.page = function (def) {
     DEF = def;
     NMA.defs[def.id] = def;
-    def.modules.forEach(m => { ST[m.id] = blank(m); if (m.init) m.init(ST[m.id], u); m._f0 = { ...ST[m.id].f }; });
+    ST = frisch(def);
     const usesVisit = def.visits !== false && def.modules.some(m => m.visit || (m.groups || m.items || m.fields || []).some(x => x.visit || (x.items || []).some(y => y.visit)));
     VISIT = usesVisit ? null : "alle";
     document.title = def.title + " · neurojg";
@@ -821,7 +1054,8 @@
       <header class="top"><div class="top-in pad">
         <div><div class="crumbs">${crumbs}</div><h1>${u.esc(def.title)}</h1>${def.lead ? `<p>${def.lead}</p>` : ""}</div>
         <div class="top-actions">${VISIT && VISIT !== "alle" ? visitSwitch() : ""}${VISIT && def.modules.some(m => m.id === "anam") ? `<button class="btn" type="button" data-act="vbopen" aria-expanded="false">Vorbrief einfügen</button>` : ""}${VISIT ? `<button class="btn" type="button" data-act="print">Drucken</button><button class="btn" type="button" data-act="reset">Alles leeren</button>` : ""}</div>
-      </div></header>
+      </div>${seiten().length ? `<nav class="wechsel pad" aria-label="Krankheitsbild wechseln, Eingaben bleiben erhalten"><span class="wechsel-l">Wechseln, Eingaben bleiben:</span>${seiten().map(x => x.id === def.id
+        ? `<span class="wechsel-a" aria-current="page">${u.esc(x.title)}</span>` : `<a class="wechsel-a" href="${u.esc(x.href)}"${x.def ? ` data-act="wechsel" data-v="${u.esc(x.id)}"` : ""}>${u.esc(x.title)}</a>`).join("")}</nav>` : ""}</header>
       <div class="vb pad" id="vbPanel" hidden><div class="vb-in">
         <label for="vbText"><b>Vorbrief einfügen</b> <span class="hint">Übernimmt frühere Scores, Medikamente, frühere Erkrankungen, Familien- und Sozialanamnese. Nichts wird überschrieben oder gespeichert.</span></label>
         <textarea id="vbText" rows="6" spellcheck="false"></textarea>
@@ -837,16 +1071,19 @@
         </div>`;
       return;
     }
-    const mods = MODS();
-    const outMods = mods.filter(m => m.type !== "links" && !(m.type === "custom" && !m.text));
+    const mods = SCHIRM();
+    const outMods = MODS().filter(m => m.type !== "links" && !(m.type === "custom" && !m.text) && !m.ohneBrief);   // ohneBrief: hat keinen eigenen Text im Brief
+    document.body.classList.toggle("nfa", !!def.nfa);
+    document.body.classList.remove("blatt-offen");
     document.body.innerHTML = header + `
       <nav class="sec" aria-label="Abschnitte"><div class="in pad">${mods.map(m => `<a href="#m-${m.id}" data-nav="${m.id}">${u.esc(m.short || m.title)}<span class="n"></span></a>`).join("")}</div></nav>
       <div class="wrap pad">
         <main>${mods.map(m => (m.heading ? `<h2 class="sec-h">${u.esc(m.heading)}</h2>` : "") + `<section class="m" id="m-${m.id}"></section>`).join("")}</main>
-        <aside class="out-col">
+        <aside class="out-col"${def.nfa ? ` id="blatt"` : ""}>
           <div class="out">
             <div class="out-tabs" id="outTabs" role="tablist" hidden><button type="button" role="tab" data-act="tab" data-tab="brief" aria-selected="true">Arztbrief</button><button type="button" role="tab" data-act="tab" data-tab="reg" aria-selected="false">Registerliste</button></div>
-            <div class="out-head"><b id="outTitle">Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>
+            <div class="out-head"><b id="outTitle">Text für den Arztbrief</b><button class="btn primary small" type="button" data-act="copy">Kopieren</button></div>${def.nfa ? `
+            <p class="out-msg" data-meldung role="status" hidden></p><div class="pruef" id="pruefBox" hidden></div>` : ""}
             <div class="out-inc" id="outInc">${outMods.map(m => `<label><input type="checkbox" data-inc="${m.id}"${INC[m.id] === false ? "" : " checked"}>${u.esc(m.short || m.title)}</label>`).join("")}
               ${mods.some(m => m.type === "checklist") ? `<label><input type="checkbox" id="appendOpen"${appendOpen ? " checked" : ""}>offene Punkte anhängen</label>` : ""}</div>
             <textarea id="outText" aria-label="Text für den Arztbrief" spellcheck="false" readonly></textarea>
@@ -854,7 +1091,12 @@
           <div class="open-box" id="openBox" hidden></div>
         </aside>
         <footer class="note">${def.footer || ""} Dokumentationshilfe, kein Medizinprodukt und kein Diagnoseinstrument. Eingaben werden weder gespeichert noch übertragen: Beim Neuladen oder Schließen der Seite ist alles leer; die Seite fragt vorher nach.</footer>
-      </div>`;
+      </div>${def.nfa ? `
+      <div class="blatt-hg" data-act="blatt"></div>
+      <div class="leiste"><p class="out-msg" data-meldung hidden></p><div class="leiste-in">
+        <button type="button" class="btn pruef-n" data-act="blatt" hidden></button>
+        <button type="button" class="btn" data-act="blatt" id="blattBtn" aria-expanded="false" aria-controls="blatt">Brief ansehen</button>
+        <button type="button" class="btn primary" data-act="copy">Kopieren</button></div></div>` : ""}`;
     mods.forEach(m => renderModule(m.id));
     renderOutput();
   }
@@ -903,6 +1145,11 @@
     if (!ok) { try { ta.select(); ok = document.execCommand("copy"); } catch (err) { } }
     btn.textContent = ok ? "Kopiert" : "Text markiert";
     setTimeout(() => { btn.textContent = "Kopieren"; }, 1800);
+    if (!DEF.nfa) return;
+    if (ok) DIRTY = false;   // kopiert: keine Rückfrage beim Verlassen, bis wieder etwas geändert wird
+    // offene Platzhalter und Prüfhinweise beim Kopieren nennen, damit sie nicht unbemerkt ins KIS gelangen
+    const rest = [PRUEF.platz.length ? `Noch offen: ${[...new Set(PRUEF.platz)].join(", ")}.` : "", PRUEF.n ? `${PRUEF.n} ${PRUEF.n > 1 ? "Hinweise" : "Hinweis"} prüfen.` : ""].filter(Boolean).join(" ");
+    meldung(`${ok ? "Kopiert." : "Text markiert, bitte mit Strg+C kopieren."}${rest ? " " + rest : ""}`, !!rest || !ok);
   }
 
   function bind() {
@@ -911,10 +1158,24 @@
       if (!b) return;
       const act = b.dataset.act;
       if (act === "visit") { VISIT = b.dataset.v; renderShell(); window.scrollTo(0, 0); return; }
+      if (act === "wechsel") {
+        // Strg/Umschalt + Klick öffnet wie gewohnt einen neuen Tab (z. B. für den nächsten Pat.)
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+        if (wechseln(b.dataset.v)) e.preventDefault();
+        return;
+      }
       if (act === "copy") { copyOut(b); return; }
       if (act === "tab") { TAB = b.dataset.tab; renderOutput(); return; }
       if (act === "print") { window.print(); return; }
-      if (act === "reset") { if (confirm("Alle Eingaben auf dieser Seite löschen?")) { DIRTY = false; location.reload(); } return; }
+      if (act === "blatt") { blatt(!document.body.classList.contains("blatt-offen")); return; }
+      if (act === "spring") { blatt(false); const z = document.getElementById("m-" + b.dataset.v); if (z) z.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      if (act === "reset") {
+        // NFA: nach dem Kopieren ohne Rückfrage, damit der nächste Pat. sofort beginnen kann
+        if ((DEF.nfa && !DIRTY) || confirm(DEF.nfa ? "Alle Eingaben löschen, auch auf den anderen NFA-Seiten?" : "Alle Eingaben auf dieser Seite löschen?")) {
+          DIRTY = false; if (DEF.nfa) history.scrollRestoration = "manual"; location.reload();
+        }
+        return;
+      }
       if (act === "vbopen" || act === "vbclose") {
         const panel = document.getElementById("vbPanel"), open = act === "vbopen" && panel.hidden;
         panel.hidden = !open;
@@ -978,13 +1239,14 @@
           if (g[c] === b.dataset.v) delete g[c]; else g[c] = b.dataset.v;
           break;
         }
-        case "exnorm":
-          examGroups(m).forEach(gr => gr.items.forEach(it => {
-            if (it.grid) { const g = s.g[it.id] || (s.g[it.id] = {}); cells(it).forEach(c => { if (g[c] === undefined) g[c] = gridNormal(it); }); }
-            else if (!it.sumOf && !s.x[it.id]) s.x[it.id] = { sel: ["n"], side: "", note: "" };
-          }));
+        case "exnorm": case "exgrp": case "exsoft": {
+          const r = sammel(examGroups(m), s.x, m.sperren ? m.sperren(GET) : {}, act, b.dataset.g);
+          Object.assign(s.x, r.setzen);
+          if (act === "exnorm") examGroups(m).forEach(gr => gr.items.filter(it => it.grid).forEach(it => { const g = s.g[it.id] || (s.g[it.id] = {}); cells(it).forEach(c => { if (g[c] === undefined) g[c] = gridNormal(it); }); }));
+          if (m.sperren) { s.on["#sammel"] = true; s.on["#ueb"] = { ...s.on["#ueb"], ...r.ueb }; }
           break;
-        case "exclear": s.x = {}; s.g = {}; s.note = {}; break;
+        }
+        case "exclear": s.x = {}; s.g = {}; s.note = {}; delete s.on["#sammel"]; delete s.on["#ueb"]; break;
         case "excompact": COMPACT = !COMPACT; break;
         case "exnote": s.note[id] = true; break;
         case "ftog": {
@@ -1000,23 +1262,35 @@
           else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ". " + f.def : f.def;
           break;
         }
+        case "ftxt": s.on["#txt:" + id] = true; break;
+        case "ynrest": { const f = m.fields.find(x => x.id === id), i = +b.dataset.v, k = ynRest(f, s, i); k.forEach(x => { s.f[`${id}:${x}`] = "nein"; }); s.on[`#nein:${id}:${i}`] = k; break; }
+        case "ynzurueck": { const f = m.fields.find(x => x.id === id), i = +b.dataset.v; ynAuto(f, s, i).forEach(x => { s.f[`${id}:${x}`] = ""; }); delete s.on[`#nein:${id}:${i}`]; break; }
         case "medadd": (s.list[id] || (s.list[id] = [])).push({ name: "", sig: "", free: "" }); break;
         case "rowadd": (s.list[id] || (s.list[id] = [])).push({}); break;
         case "rowdel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
-        case "fdefall": m.fields.forEach(f => { if (f.def && !(s.f[f.id] || "").trim()) s.f[f.id] = f.def; }); break;
+        case "fdefall": case "fdefsoft": {
+          const sp = m.sperren ? m.sperren(GET) : {};
+          m.fields.forEach(f => { const r = sp[f.id]; if (f.def && !(s.f[f.id] || "").trim() && (act === "fdefall" ? !r : r && !r.hart)) s.f[f.id] = f.def; });
+          if (m.sperren) s.on["#sammel"] = true;
+          break;
+        }
         case "summax": {
           const f = m.fields.find(x => x.id === id);
           // best "min" (z. B. NIHSS): nicht erhobene Teile auf 0; sonst alle Teile auf den Höchstwert (GCS 15)
-          if (f.best === "min") f.parts.forEach(p => { if (!s.f[`${id}:${p.k}`]) s.f[`${id}:${p.k}`] = String(Math.min(...p.o.map(o => o[0]))); });
+          if (f.best === "min") {
+            const r = sumSammel(f, s, f.sperren ? f.sperren(GET) : {});
+            Object.entries(r.setzen).forEach(([k, v]) => { s.f[`${id}:${k}`] = v; });
+            if (f.sperren) { s.on["#sammel:" + id] = true; s.on["#ueb:" + id] = { ...s.on["#ueb:" + id], ...r.ueb }; }
+          }
           else f.parts.forEach(p => { s.f[`${id}:${p.k}`] = String(Math.max(...p.o.map(o => o[0]))); });
           break;
         }
         case "fsub": {
           // Normaltext einer Untersuchung einfügen bzw. wieder entfernen
           const cur = (s.f[id] || "").trim(), v = b.dataset.v;
-          s.f[id] = hasItem(cur, v) ? items(cur).filter(x => x !== v).join(", ") : (cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v);
+          s.f[id] = hasItem(cur, v) ? ohneItem(cur, v) : (cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v);
           break;
         }
         case "flast": s.on["nolast:" + id] ? delete s.on["nolast:" + id] : (s.on["nolast:" + id] = true); break;
@@ -1039,14 +1313,15 @@
             s.f[id] = lines.join("\n");
             break;
           }
-          if (hasItem(cur, v)) s.f[id] = items(cur).filter(x => x !== v).join(", ");
+          if (hasItem(cur, v)) s.f[id] = ohneItem(cur, v);
           else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v;
           break;
         }
         default: return;
       }
-      if (!["iexp", "mopen", "fopen", "excompact", "exnote"].includes(act)) DIRTY = true;
+      if (!["iexp", "mopen", "fopen", "excompact", "exnote", "ftxt"].includes(act)) DIRTY = true;
       renderModule(m.id); refreshDeps(m.id); renderOutput();
+      if (act === "ftxt") { const t = document.getElementById(`${m.id}-${id}`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
       if (act === "medadd") { const ins = document.querySelectorAll(`[data-med="${id}"][data-mf="name"]`); if (ins.length) ins[ins.length - 1].focus(); }
       if (act === "rowadd") { const ins = document.querySelectorAll(`[data-m="${m.id}"][data-row="${id}"][data-rf]`); const n = (s.list[id] || []).length - 1; const first = [...ins].find(x => +x.dataset.idx === n); if (first) first.focus(); }
       if (act === "exnote") { const inp = document.querySelector(`[data-m="${m.id}"][data-xi="${id}"]`); if (inp) inp.focus(); }
@@ -1060,6 +1335,14 @@
       DIRTY = true;
       if (t.dataset.f) {
         s.f[t.dataset.f] = t.value;
+        const zp = m.fields && m.fields.find(x => x.type === "zeitpunkt" && t.dataset.f.split(":")[0] === x.id);
+        if (zp) {
+          // Datum automatisch, bis es von Hand geändert wird
+          const d = zp.id + ":d", hand = "#hand:" + zp.id;
+          if (t.dataset.f === d) s.on[hand] = !!t.value;
+          else if (!s.on[hand]) { s.f[d] = NMA.zeit.datumZu(t.value, new Date()); const el = document.querySelector(`[data-m="${m.id}"][data-f="${d}"]`); if (el) el.value = s.f[d]; }
+          refreshUhr();
+        }
         const f = m.fields && m.fields.find(x => x.id === t.dataset.f);
         if (f && f.onInput && f.onInput(s, t.value, u)) renderModule(m.id); else refreshResult(m.id);
         refreshDeps(m.id);
@@ -1075,6 +1358,14 @@
         if (t.dataset.mf === "sig") renderModule(m.id);   // „Sonstiges“ blendet ein Freitextfeld ein
       }
       renderOutput();
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("blatt-offen")) blatt(false); });
+    setInterval(refreshUhr, 15000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshUhr(); });
+    // „Zurück“/„Vor“ zwischen Krankheitsbildern: ebenfalls ohne Neuladen
+    window.addEventListener("popstate", () => {
+      const datei = location.pathname.split("/").pop(), ziel = seiten().find(x => x.href === datei);
+      if (ziel && ziel.id !== DEF.id && !wechseln(ziel.id, true)) location.reload();
     });
     // Beim Zurückspringen aus dem Browser-Cache nicht den alten Stand zeigen
     window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });

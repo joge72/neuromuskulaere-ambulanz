@@ -347,3 +347,107 @@ table.grid tbody th{font-weight:400}
   .ff-sum.lang .seg{width:100%}
   .ff-sum.lang .seg button{text-align:left;flex:1 1 auto}
 }
+
+/* ---------- NFA: Arbeiten unter Zeitdruck ---------- */
+/* Sammelknöpfe: was offen blieb oder übernommen wurde */
+.sammel{margin:0 0 12px;padding:9px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:.86rem}
+.sammel b{display:block}
+.sammel ul{margin:2px 0 8px;padding-left:18px}
+.sammel ul:last-child{margin-bottom:0}
+.sammel .btn{color:var(--ink);margin-bottom:8px}
+.ex-group h3 .btn{margin-left:10px;text-transform:none;letter-spacing:0;font-weight:400;vertical-align:middle}
+/* ja/nein-Listen: Teile und „Übrige nein“ */
+.yn-t{margin:12px 0 4px;font-size:.84rem;font-weight:700;color:var(--ink)}
+.yn-rest{margin-top:8px}
+/* Kasten „Bitte prüfen“ und Meldung nach dem Kopieren */
+.out-msg{margin:0;padding:8px 14px;font-size:.86rem;background:var(--ok-soft);color:var(--ok);border-bottom:1px solid var(--line)}
+.out-msg.warn,.pruef{background:var(--warn-soft);color:var(--warn)}
+.pruef{padding:9px 14px;font-size:.86rem;border-bottom:1px solid var(--line)}
+.pruef ul{margin:2px 0 0;padding:0;list-style:none}
+.pruef li button{display:block;width:100%;padding:3px 0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+/* Zeitpunkt mit laufender Anzeige (Onset) */
+.zeit{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;grid-column:2}
+.zeit input{font:inherit;font-size:1.05rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.zeit input:focus{border-color:var(--accent);outline:none}
+.zeit span{color:var(--muted);font-size:.9rem;margin-left:-4px}
+.uhr{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.uhr:empty{display:none}
+.uhr span{padding:6px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:.92rem}
+.uhr span:first-child{font-weight:700}
+.uhr .ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.uhr .warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.uhr .aus{color:var(--muted)}
+.uhr .hin{flex:1 1 100%;padding:0 2px;border:0;background:none;color:var(--muted);font-size:.86rem}
+/* Krankheitsbild wechseln */
+.wechsel{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:thin;padding-bottom:9px;font-size:.86rem;white-space:nowrap}
+.wechsel-l{color:var(--muted);margin-right:6px}
+.wechsel-a{padding:4px 9px;border-radius:7px;text-decoration:none;color:var(--accent)}
+.wechsel-a:hover{background:var(--accent-soft)}
+.wechsel-a[aria-current]{background:var(--accent-soft);color:var(--ink);font-weight:700}
+@media (max-width:640px){.wechsel-l{display:none}}
+.nfa .vb-note{margin-bottom:10px}
+/* Textfelder erst bei Bedarf (Stift); wachsen mit dem Text */
+.ff.zu .ff-chips{margin-bottom:0}
+.ff.zu .note-btn{padding:3px 9px}
+@supports (field-sizing:content){.nfa .ff textarea{field-sizing:content;min-height:calc(var(--z,2) * 1.45em + 16px)}}   /* sonst gilt weiter die feste Zeilenzahl */
+/* Kurze Wege: Ankunft in einer Zeile, schlanke Abschnittsköpfe, engere Abstände */
+.ff-reihe{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 20px;margin-bottom:12px}
+.ff-reihe .ff:has(textarea){flex:1 1 220px}
+.nfa section.m{margin-bottom:12px}
+.nfa .m-head{padding:9px 18px}
+.nfa .m-head .kind{display:none}
+.nfa .m-body{padding:12px 18px 6px}
+.nfa .ff{margin-bottom:10px}
+.nfa .ff-reihe .ff{margin-bottom:0}
+.nfa .m-tools{margin-bottom:8px}
+.nfa #m-nst .ff-inline,.nfa #m-status .ff-inline,.nfa #m-akut .ff-inline{grid-template-columns:10em 1fr}   /* Knöpfe bündig */
+.nfa .ff-choice.ff-inline .ff-l{grid-row:auto}
+.nfa .ff-inline.zu .ff-l{margin-top:4px}
+.nfa .ex-compact .ex-group h3{margin:7px 0 2px}
+/* ja/nein-Fragen zweispaltig, Lesefolge spaltenweise von oben nach unten */
+.nfa .yn-list{columns:2 290px;column-gap:28px}
+.nfa .ff-yn .sum-row{break-inside:avoid;margin:0;padding:3px 0;border-bottom:1px dashed var(--line)}
+.nfa .ff-yn .sum-l{flex:1 1 auto;width:auto}
+.nfa .ff-yn .seg{flex:none}
+/* Brieftext: Spalte bleibt in der Fensterhöhe, damit „Kopieren“ und Prüfhinweise immer zu sehen sind */
+@media (min-width:981px){
+  .nfa .out{display:flex;flex-direction:column;max-height:calc(100vh - 76px)}
+  .nfa .out textarea{flex:1 1 auto;min-height:140px}
+  .nfa .pruef{overflow-y:auto;max-height:34vh}
+  .nfa .out > *{flex-shrink:0}
+  .nfa .out textarea{flex-shrink:1}
+}
+/* schmale Fenster (halber Bildschirm neben dem KIS, Tablet, Handy): feste Leiste, Brief als Blatt darüber */
+.leiste,.blatt-hg{display:none}
+@media (max-width:980px){
+  .nfa{padding-bottom:76px}
+  .leiste{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgb(0 0 0 / .10);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .leiste-in{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));max-width:1320px;margin:0 auto}
+  .leiste .btn{min-height:42px;padding:8px 16px;font-size:.95rem}
+  .leiste .btn.primary{min-width:132px;text-align:center}
+  .leiste .pruef-n{margin-right:auto;background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:700}
+  .leiste .out-msg{border-bottom:1px solid var(--line)}
+  .nfa aside.out-col{display:none}
+  .nfa.blatt-offen aside.out-col{display:block;position:fixed;z-index:25;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 90px);overflow-y:auto;padding:0 max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px))}
+  .nfa.blatt-offen .out{box-shadow:0 -6px 28px rgb(0 0 0 / .22);max-width:760px;margin:0 auto}
+  .nfa .out-head [data-act="copy"],.nfa .out .out-msg{display:none}
+  .nfa.blatt-offen .blatt-hg{display:block;position:fixed;inset:0;z-index:20;background:rgb(0 0 0 / .35)}
+}
+/* Bedienung mit dem Finger: größere Knöpfe */
+@media (pointer:coarse){
+  .nfa .chip{min-height:38px;padding:6px 13px;font-size:.92rem}
+  .nfa .ex-compact .chip,.nfa .ex-compact .seg.sm button{min-height:34px;padding:4px 12px;font-size:.88rem}
+  .nfa .ex-compact .ex-row{padding:2px 8px}
+  .nfa .seg button,.nfa .ff-sum .seg button{min-height:40px;padding:7px 14px;font-size:.92rem}
+  .nfa .note-btn{min-width:42px;min-height:38px}
+  .nfa .ex-compact .note-btn{min-height:34px}
+  .nfa .btn.small{min-height:40px;padding:8px 14px;font-size:.9rem}
+  .nfa nav.sec a{min-height:40px;padding:8px 13px}
+  .nfa .ff-chips{gap:7px}
+  .nfa .ex-o,.nfa .ex-compact .ex-o{gap:6px}
+  .nfa .val input,.nfa .zeit input{min-height:42px}
+  .nfa .pruef li button{padding:9px 0}
+  .nfa .ex-compact .ex-l{padding-top:7px}
+  .nfa .wechsel-a{padding:10px 12px}
+}
+@media print{.leiste,.blatt-hg,.pruef,.sammel,.wechsel{display:none!important}}

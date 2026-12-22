@@ -15,18 +15,18 @@
     { items: [["fieber", "Fieber"], ["infekt", "Infekt"], ["trauma", "Trauma"]], nein: "Kein Fieber/Infekt/Trauma." }] };
   yn.text = s => NMA.form.ynText(yn, s);
   const a = [
-    zeile("onset", "Onset", { nolabel: true, chips: ["kein akuter Onset", "akuter Onset"] }),
+    zeile("onset", "Onset", { nolabel: true, eigen: true, chips: ["kein akuter Onset", "akuter Onset"] }),
     zeile("seit", "Seit"),
     zeile("ausl", "Auslöser", { chips: ["kein Auslöser", "Heben", "Bücken", "Drehbewegung"] }),
     zeile("schm", "Schmerzen", { chips: ["lumbal", "ausstrahlend ins Bein rechts", "ausstrahlend ins Bein links", "bis unter das Knie"] }),
-    zeile("schw", "Schwäche", { chips: ["keine"] }),
-    zeile("sens", "Sensibilitätsstörung", { chips: ["keine"] }),
+    zeile("schw", "Schwäche", { offen: true, chips: ["keine"] }),
+    zeile("sens", "Sensibilitätsstörung", { offen: true, chips: ["keine"] }),
     yn
   ];
 
   /* ---------- NST: Normaltexte der Vorlage, Zeile für Zeile ---------- */
   const st = (id, l, def, x = {}) => ({ id, type: "area", l, rows: 2, inline: true, def, ...x });
-  const nst = { type: "form", id: "nst", title: "NST", short: "NST", kind: "Befund", tight: true, allDef: "Alles unauffällig",
+  const nst = { type: "form", id: "nst", title: "NST", short: "NST", kind: "Befund", tight: true, allDef: "Alles unauffällig", sperren: get => NMA.nfa.regeln().status.lumbago(get),
     fields: [
       st("bew", "NST", "Wach, orientiert, kooperativ.", { rows: 1 }),
       st("hws", "HWS, Meningismus", "HWS frei beweglich, kein Meningismus", { nolabel: true, rows: 1 }),

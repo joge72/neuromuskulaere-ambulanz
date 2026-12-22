@@ -12,7 +12,7 @@
 
   /* Anamnese: Zeilen unter „A:“ */
   const a = [
-    zeile("onset", "Onset", { head: "A", chips: ["akut", "nicht akut"] }),
+    zeile("onset", "Onset", { head: "A", offen: true, chips: ["akut", "nicht akut"] }),
     zeile("begleit", "Begleitsymptome", { head: "A", chips: ["Kopfschmerz", "Fieber", "Krampfanfälle", "Trauma"] })
   ];
 

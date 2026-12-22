@@ -36,10 +36,12 @@
     yn
   ];
 
-  /* ---------- Vestibulärer Status: zwei Zeilen nach den Hirnnerven ---------- */
+  /* ---------- Vestibulärer Status: zwei Zeilen nach den Hirnnerven ----------
+   * einzeln: Der Sammelknopf des NST füllt diese Gruppen nie, denn sie werden nicht bei jedem geprüft, und ein
+   * unauffälliger KIT ist beim AVS ein zentrales Zeichen. Jede Gruppe hat einen eigenen Knopf „Geprüft, unauffällig“. */
   const S = true;
   const vestibulaer = [
-    { title: "Vestibulär (HINTS)", prefix: "", join: ", ", items: [
+    { title: "Vestibulär (HINTS)", prefix: "", join: ", ", einzeln: true, items: [
       { id: "kit", l: "KIT", norm: "KIT neg bds", nl: "neg", abn: "KIT {} {s}", side: S, o: [["path", "pathologisch"]] },
       { id: "vors", l: "VOR-Suppression", norm: "VOR Suppression oB", nl: "oB", abn: "VOR-Suppression {}", o: [["gest", "gestört"]] },
       { id: "sakk", l: "Sakkaden", norm: "Sakkaden: regelrecht", nl: "regelrecht", abn: "Sakkaden: {}", o: [["hypo", "hypometrisch"], ["hyper", "hypermetrisch"], ["verl", "verlangsamt"]] },
@@ -49,7 +51,7 @@
       { id: "skew", l: "Skew Deviation", norm: "keine Skew Deviation", nl: "keine", abn: "{}", o: [["ja", "Skew Deviation"]] },
       { id: "hoerst", l: "Hörstörung", norm: "keine Hörstörung", nl: "keine", abn: "{} {s}", side: S, o: [["ja", "Hörminderung"]] }
     ]},
-    { title: "Lagerungsproben", prefix: "", join: ", ", items: [
+    { title: "Lagerungsproben", prefix: "", join: ", ", einzeln: true, items: [
       { id: "lag", l: "Dix-Hallpike, Supine roll", norm: "Dix Hallpike und Supine roll neg (kein Ny und keine Beschwerden provozierbar)", nl: "neg", abn: "{} {s}", side: S,
         o: [["dh", "Dix-Hallpike positiv"], ["sr", "Supine roll positiv"]] }
     ]}

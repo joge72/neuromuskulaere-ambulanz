@@ -9,15 +9,17 @@
   NMA.data = NMA.data || {};
 
   const AREA = { href: "nfa.html", label: "Notfallambulanz" };
+  /* Regeln für Sammelknöpfe und Prüfhinweise stehen in daten/nfa-regeln.js; fehlt die Datei, gelten keine */
+  const REGELN = () => NMA.regeln || { nst: () => ({}), nihss: () => ({}), status: { lumbago: () => ({}), n7: () => ({}) }, verneinen: () => "", pruefen: () => [], platzhalter: () => [] };
   /* Vitalwerte (Zahlenfelder), auch für Seiten mit eigener Briefform */
   const VITAL = () => [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "bpm" }, { k: "spo2", l: "SpO2", unit: "%" },
     { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp", unit: "°C", dec: true }];
 
   /* Ankunft und Vitalparameter: auf allen NFA-Seiten gleich (Wunsch des Nutzers) */
   const ANKUNFT = () => [
-    { id: "kommt", type: "choice", l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
-    { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig", "alleine von zuhause"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
-    { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
+    { id: "kommt", type: "choice", reihe: true, l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
+    { id: "mit", type: "choice", reihe: true, l: "Ankunft", o: ["mit Rettung", "selbstständig", "alleine von zuhause"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
+    { id: "begl", type: "toggle", reihe: true, l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
     { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "bland, siehe Triageblatt, insbesondere kein Fieber", defLabel: "bland",
       chips: ["stabil"], vals: VITAL() }];
 
@@ -62,7 +64,7 @@
         ...ANKUNFT(),
         { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
           chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
-        { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
+        { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, offen: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
         { id: "a", type: "area", l: "A", head: "A", nolabel: true, rows: 4, chipLines: true, chipPrefix: "",
           chips: [["Absolute Sprachbarriere", "Absolute Sprachbarriere."], ["Relative Sprachbarriere", "Relative Sprachbarriere."]] },
         { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 }
@@ -72,11 +74,11 @@
     /* ---------- Vorgeschichte: je eine Zeile ---------- */
     const kurz = (id, def, chips) => ({ id, type: "area", l: id === "fk" ? "FK" : id.charAt(0).toUpperCase() + id.slice(1), rows: 1, inline: true, def, defLabel: def, chips });
     const vorgeschichte = {
-      type: "form", id: "vg", title: "FK, RF, Med, All, Met, SS, SA", short: "FK–SA", kind: "Anamnese", tight: true,
+      type: "form", id: "vg", title: "FK, RF, Med, All, Met, SS, SA", short: "FK–SA", kind: "Anamnese", tight: true, restDef: "Übrige keine",
       fields: [
-        { ...kurz("fk", "keine"), l: "FK" },
+        { ...kurz("fk", "keine"), l: "FK", offen: true },   // offen: Textfeld immer sichtbar, hier wird meist getippt
         { ...kurz("rf", "keine", ["aHT", "DM", "HLP", "Nikotin", "VHF", "Adipositas"]), l: "RF" },
-        kurz("med", "keine"),
+        { ...kurz("med", "keine"), offen: true },
         { ...kurz("all", "keine bekannt"), l: "All" },
         kurz("met", "keine"),   // Metalle (MRT)
         { ...kurz("ss", "nein"), l: "SS" },   // Schwangerschaft
@@ -87,10 +89,11 @@
     /* ---------- Neurostatus (NST) im Briefstil: eine Zeile je Gruppe, Befunde durch Komma getrennt ---------- */
     const S = true;   // Seitenangabe möglich
     const nst = {
+      sperren: get => REGELN().nst(get),   // was der Sammelknopf nicht „unauffällig“ setzen darf
       type: "exam", style: "brief", id: "nst", title: "NST", short: "NST", textTitle: "NST", titleInline: true,
       groups: [
         { title: "Bewusstsein", prefix: "", join: ", ", items: [
-          { id: "vig", l: "Vigilanz", norm: "wach", nl: "wach", abn: "{}", o: [["somn", "somnolent"], ["sop", "soporös"], ["kom", "komatös"]] },
+          { id: "vig", l: "Vigilanz", norm: "wach", nl: "wach", abn: "{}", o: [["ben", "benommen"], ["somn", "somnolent"], ["sop", "soporös"], ["kom", "komatös"]] },
           { id: "ori", l: "Orientierung", norm: "orientiert allseits", nl: "allseits", abn: "{} desorientiert", o: [["zeit", "zeitlich"], ["ort", "örtlich"], ["sit", "situativ"], ["pers", "zur Person"]] },
           { id: "koop", l: "Kooperation", norm: "kooperativ", nl: "kooperativ", abn: "{}", o: [["eing", "eingeschränkt kooperativ"], ["nicht", "nicht kooperativ"], ["agit", "agitiert"]] }
         ]},
@@ -172,8 +175,23 @@
    *   o.verlauf: weitere Untersuchungen im Verlauf [Schlüssel, Name, Normaltexte], vor Therapie/Re-Evaluation
    *   o.zus, o.proc: weitere Knöpfe [Knopfname, Text], vor den allgemeinen
    *   o.wvAus:   „Jederzeit WV bei Bedarf …“ startet abgewählt */
+  /* Alle NFA-Seiten in der Reihenfolge der Übersicht (nfa.html). Jede nfa-….html lädt alle Datendateien, damit man das
+   * Krankheitsbild wechseln kann, ohne die Eingaben zu verlieren. */
+  const SEITEN = [["nfa-allgemein", "Allgemein", "nfaAllgemein"], ["nfa-epi", "Epi", "nfaEpi"], ["nfa-n7", "N.VII", "nfaN7"], ["nfa-koma", "Koma", "nfaKoma"], ["nfa-ks", "Kopfschmerz", "nfaKs"],
+    ["nfa-lumbago", "Lumbago", "nfaLumbago"], ["nfa-schwindel", "Schwindel", "nfaSchwindel"], ["nfa-stroke", "Stroke", "nfaStroke"], ["nfa-bb", "Befundbesprechung", "nfaBb"], ["nfa-ms", "MS-Schub", "nfaMs"], ["nfa-tloc", "TLOC", "nfaTloc"]];
+
+  /* Was alle NFA-Seiten gemeinsam haben, auch die mit eigener Briefform (N.VII, Kopfschmerz) */
+  const FERTIG = page => {
+    page.nfa = true;
+    page.wechsel = () => SEITEN.map(([id, title, key]) => ({ id, title, href: id + ".html", def: NMA.data[key] }));
+    page.verneinen = (get, k) => REGELN().verneinen(get, k);
+    page.pruefen = get => REGELN().pruefen(page, get);
+    page.platzhalter = t => REGELN().platzhalter(t);
+    return page;
+  };
+
   NMA.nfa = {
-    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF, bewusstsein: BEWUSSTSEIN, prozedere: PROZEDERE,
+    area: AREA, vital: VITAL, ankunft: ANKUNFT, verlauf: VERLAUF, bewusstsein: BEWUSSTSEIN, prozedere: PROZEDERE, fertig: FERTIG, regeln: REGELN, seiten: SEITEN,
     seite(o) {
       const modules = basis(o), ohne = o.ohne || [];
       modules.forEach(m => {
@@ -188,6 +206,9 @@
         if (!m) throw new Error(`NFA ${o.id}: Feld „${ref}“ nicht gefunden`);
         m.fields.splice(m.fields.findIndex(y => y.id === ref) + 1, 0, f);
       });
+      // Überschrift der Vorgeschichte nennt nur, was die Seite abfragt („FK, Med, All, Met, SS“, kurz „FK–SS“)
+      const vg = modules.find(m => m.id === "vg");
+      if (vg) { const n = vg.fields.map(f => f.tl || f.l); vg.title = n.join(", "); vg.short = `${n[0]}–${n[n.length - 1]}`; }
       // eigene Abschnitte; mehrere nach demselben Abschnitt bleiben in ihrer Reihenfolge
       const nach = {};
       (o.extra || []).forEach(([ref, m]) => {
@@ -196,7 +217,7 @@
         modules.splice(i + 1, 0, m);
         nach[ref] = m.id;
       });
-      return { id: o.id, title: o.title, area: AREA, visits: false, modules };
+      return FERTIG({ id: o.id, title: o.title, area: AREA, visits: false, modules });
     }
   };
 

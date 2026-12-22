@@ -18,9 +18,9 @@
   const EA = "Eigenanamnese";
   const frage = (id, l, chips, x = {}) => ({ id, type: "area", l, rows: 1, inline: true, head: EA, chips, ...x, tl: "- " + (x.tl || l) });
   const eigen = [
-    { id: "ea", type: "area", l: "Eigenanamnese (Freitext)", rows: 3, head: EA, nolabel: true },
+    { id: "ea", type: "area", l: "Eigenanamnese (Freitext)", rows: 3, teil: "anamnese.a", head: EA, nolabel: true },
     frage("typen", "Wie viele KS-Typen", ["1", "2", "mehr als 2"]),
-    frage("beginn", "Beginn (wann, wie schnell)", ["schlagartig", "rasch (Minuten)", "langsam (Stunden bis Tage)"], { tl: "Beginn" }),
+    frage("beginn", "Beginn (wann, wie schnell)", ["schlagartig", "rasch (Minuten)", "langsam (Stunden bis Tage)"], { tl: "Beginn", offen: true }),
     frage("oft", "Wie oft", ["erstmalig", "täglich", "mehrmals pro Woche", "mehrmals pro Monat", "seltener"]),
     frage("dauer", "Wie lange anhaltend", ["Minuten", "Stunden", "Tage", "durchgehend"]),
     frage("wo", "Wo", ["holozephal", "frontal", "temporal", "okzipital", "retroorbital", "einseitig rechts", "einseitig links"]),
@@ -66,16 +66,17 @@
     ["antikoag", "Antikoagulation", "Antikoagulation"],
     ["augen", "Augenschmerzen", "Augenschmerzen"]
   ];
-  const RFELD = { id: "rf", type: "yn", l: "Red Flags (alle abfragen)", silent: true, groups: [{ items: RF }] };
-  const redflags = { type: "form", id: "rf", title: "Red Flags", short: "Red Flags", kind: "Anamnese",
+  // einzeln: Alter und Papillenödem kann niemand verneinen, „Übrige nein“ lässt sie offen
+  const RFELD = { id: "rf", type: "yn", l: "Red Flags (alle abfragen)", silent: true, einzeln: ["alter", "papille"], groups: [{ items: RF }] };
+  const redflags = { type: "form", id: "rf", title: "Red Flags", short: "Red Flags", kind: "Anamnese", ohneBrief: true,
     intro: "Aus anderen Abschnitten übernommen: Tumorerkrankung (Frühere Erkrankungen), kranioautonome Zeichen (Anamnese), Meningismus, Vigilanz, Augenrötung und fokales Defizit (Status, Normaltext = negativ).",
     fields: [RFELD] };
 
   /* ---------- Frühere Erkrankungen, Medikation, Allergien, Metalle ---------- */
-  const vorgeschichte = { type: "form", id: "vg", title: "Frühere Erkrankungen, Medikation, Allergien, Metalle", short: "Vorgeschichte", kind: "Anamnese", colon: false,
+  const vorgeschichte = { type: "form", id: "vg", title: "Frühere Erkrankungen, Medikation, Allergien, Metalle", short: "Vorgeschichte", kind: "Anamnese", colon: false, restDef: "Übrige keine, Tumor verneint",
     fields: [
-      { id: "fk", type: "area", l: "Frühere Erkrankungen", rows: 2, def: "Tumorerkrankung verneint", defLabel: "Tumorerkrankung verneint" },
-      { id: "med", type: "area", l: "Dauermedikation", rows: 2, def: "keine", defLabel: "keine" },
+      { id: "fk", type: "area", l: "Frühere Erkrankungen", rows: 1, offen: true, def: "Tumorerkrankung verneint", defLabel: "Tumorerkrankung verneint" },
+      { id: "med", type: "area", l: "Dauermedikation", rows: 1, offen: true, def: "keine", defLabel: "keine" },
       { id: "all", type: "area", l: "Allergien", rows: 1, def: "keine", defLabel: "keine" },
       { id: "met", type: "area", l: "Metalle", rows: 1, def: "keine", defLabel: "keine" }
     ] };
@@ -108,7 +109,7 @@
   /* ---------- Red Flags für die Zusammenfassung ---------- */
   // Übernommene Red Flags: nein, wenn die Quelle den Normaltext enthält; leer = offen; sonst prüfen
   const herkunft = [
-    ["tumor", "Tumorerkrankung", get => g(get("vg"), "fk"), "Tumorerkrankung verneint"],
+    ["tumor", "Tumorerkrankung", get => { const t = g(get("vg"), "fk"); return t === "keine" ? "Tumorerkrankung verneint" : t; }, "Tumorerkrankung verneint"],   // „FK: keine“ kommt von anderen NFA-Seiten mit
     ["fokal", "neurologisches fokales Defizit", get => {   // alle Statuszeilen mit Normaltext = kein fokales Defizit
       const st = get("status"), ks = ["hn", "oe", "ue", "gang", "sens", "sprache"];
       return ks.some(k => !g(st, k)) ? "" : ks.every(k => g(st, k) === STATUS[k]) ? "ok" : "x"; }, "ok"],
@@ -140,7 +141,7 @@
       vorschau: rfVorschau,
       text: (s, get) => [rfSatz(get), g(s, "zus")].filter(Boolean).join("\n") }] };
 
-  NMA.data.nfaKs = { id: "nfa-ks", title: "Kopfschmerz", area: NMA.nfa.area, visits: false,
-    modules: [anamnese, redflags, vorgeschichte, status, NMA.nfa.verlauf(), zus, NMA.nfa.prozedere()] };
+  NMA.data.nfaKs = NMA.nfa.fertig({ id: "nfa-ks", title: "Kopfschmerz", area: NMA.nfa.area, visits: false,
+    modules: [anamnese, redflags, vorgeschichte, status, NMA.nfa.verlauf(), zus, NMA.nfa.prozedere()] });
   NMA.nfa.ksRedFlags = rfSatz;   // für Tests
 })(typeof window !== "undefined" ? window : globalThis);

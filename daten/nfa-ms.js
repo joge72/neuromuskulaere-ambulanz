@@ -13,7 +13,7 @@
       nein: "Kein Uhthoff-Phänomen, kein Fieber/Temperaturanstieg." }] };
   yn.text = s => NMA.form.ynText(yn, s);
   const a = [
-    zeile("beginn", "Beginn", { nolabel: true, chips: ["Kein akuter Beginn", "Akuter Beginn"] }),
+    zeile("beginn", "Beginn", { nolabel: true, eigen: true, chips: ["Kein akuter Beginn", "Akuter Beginn"] }),
     zeile("onset", "Onset"),
     yn
   ];

@@ -16,14 +16,14 @@
     { items: [["tin", "Tinnitus"], ["hoer", "Hörminderung"], ["ot", "Otalgie"]] }] };
   const anamnese = { type: "form", id: "anamnese", title: "Anamnese", short: "Anamnese", colon: false,
     fields: NMA.nfa.ankunft().map(f => f.id === "vit" ? { ...f, inline: false } : f).concat([
-      { id: "ea", type: "area", l: "Eigenanamnese", rows: 3,
+      { id: "ea", type: "area", l: "Eigenanamnese", rows: 3, teil: "anamnese.a",
         text: s => [(s.f.ea || "").trim(), NMA.form.ynText(SYMPT, s)].filter(Boolean).join("\n") },
       SYMPT]) };
 
-  const vorgeschichte = { type: "form", id: "vg", title: "Frühere Erkrankungen, Medikation, Allergien, Metalle", short: "Vorgeschichte", kind: "Anamnese", colon: false,
+  const vorgeschichte = { type: "form", id: "vg", title: "Frühere Erkrankungen, Medikation, Allergien, Metalle", short: "Vorgeschichte", kind: "Anamnese", colon: false, restDef: "Übrige keine",
     fields: [
-      { id: "fk", type: "area", l: "Frühere Erkrankungen", rows: 2, def: "keine", defLabel: "keine" },
-      { id: "med", type: "area", l: "Dauermedikation", rows: 2, def: "keine", defLabel: "keine" },
+      { id: "fk", type: "area", l: "Frühere Erkrankungen", rows: 1, offen: true, def: "keine", defLabel: "keine" },
+      { id: "med", type: "area", l: "Dauermedikation", rows: 1, offen: true, def: "keine", defLabel: "keine" },
       { id: "all", type: "area", l: "Allergien", rows: 1, def: "keine", defLabel: "keine" },
       { id: "met", type: "area", l: "Metalle", rows: 1, def: "keine", defLabel: "keine" }
     ] };
@@ -40,7 +40,7 @@
     const zeilen = seite === "rechts" ? [betroffen, "links: unauffällig"] : seite === "links" ? ["rechts: unauffällig", betroffen] : [betroffen];
     return "VII:\n" + zeilen.join("\n");
   };
-  const status = { type: "form", id: "status", title: H, short: "Status", kind: "Befund", colon: false, allDef: "Alles unauffällig",
+  const status = { type: "form", id: "status", title: H, short: "Status", kind: "Befund", colon: false, allDef: "Alles unauffällig", sperren: get => NMA.nfa.regeln().status.n7(get),
     fields: [
       zeile("bew", "Bewusstsein", "Pat. wach, kooperativ, bei klarem Bewusstsein, allseits gut orientiert", { nolabel: true, rows: 1 }),
       zeile("caput", "Caput", "HWS frei beweglich, kein Meningismus. Keine Schwellung an den Wangen (grobklinisch keine Hinweise auf Parotisschwellung). Keine Bläschen retroaurikulär oder an der Ohrmuschel"),
@@ -87,6 +87,6 @@
         ["Schlaganfall", "Es wurde ebenso besprochen, dass ein Schlaganfall nicht sicher ausgeschlossen werden kann ohne Bildgebung, angesichts der langsam progredienten Genese aber unwahrscheinlich. Sollten jedoch andere Beschwerden auftreten (Visusverlust, Extremitätenlähmung, Sprachstörung etc.): sofort ein Krankenhaus aufsuchen."]])
     ] };
 
-  NMA.data.nfaN7 = { id: "nfa-n7", title: "N.VII", area: NMA.nfa.area, visits: false,
-    modules: [anamnese, vorgeschichte, status, verlauf, zus, proc] };
+  NMA.data.nfaN7 = NMA.nfa.fertig({ id: "nfa-n7", title: "N.VII", area: NMA.nfa.area, visits: false,
+    modules: [anamnese, vorgeschichte, status, verlauf, zus, proc] });
 })(typeof window !== "undefined" ? window : globalThis);

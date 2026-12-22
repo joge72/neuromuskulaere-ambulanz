@@ -6,6 +6,7 @@ require("../daten/als.js");
 require("../daten/register.js");
 require("../daten/dm.js");
 require("../daten/ndm.js");
+require("../daten/nfa-regeln.js");
 require("../daten/nfa.js");
 require("../daten/nfa-epi.js");
 require("../daten/nfa-n7.js");
@@ -641,32 +642,52 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
 
 /* NFA Stroke */
 {
-  const { form } = globalThis.NMA, P = data.nfaStroke, T = form.text;
+  const { form, zeit } = globalThis.NMA, P = data.nfaStroke, T = form.text;
   const mod = id => P.modules.find(m => m.id === id);
-  const neu = () => { const S = {}; P.modules.forEach(m => { S[m.id] = { f: {}, on: {}, list: {} }; if (m.init) m.init(S[m.id]); }); return S; };
-  eq("Stroke Abschnitte", P.modules.map(m => m.id), ["anamnese", "vg", "ki", "nst", "scores", "verlauf", "zus", "proc"]);
+  const neu = () => { const S = {}; P.modules.forEach(m => { S[m.id] = { f: {}, on: {}, list: {}, x: {} }; if (m.init) m.init(S[m.id]); }); return S; };
+  eq("Stroke Abschnitte (Reihenfolge im Brief)", P.modules.map(m => m.id), ["akut", "anamnese", "vg", "ki", "nst", "nihss", "abcd2", "verlauf", "zus", "proc"]);
+  eq("Stroke: Akutes zuerst auf der Seite", P.schirm, ["akut", "nihss", "ki"]);
   eq("Stroke Anamnese-Reihenfolge wie Vorlage", mod("anamnese").fields.map(f => f.id), ["kommt", "mit", "begl", "bew", "gcs", "vit", "a", "onset", "dauer", "verl", "bef", "ekg"]);
-  const [N, A] = mod("scores").fields, S = neu(), get = id => S[id];
+  const N = mod("nihss").fields[0], A = mod("abcd2").fields[0], S = neu(), get = id => S[id];
   eq("NIHSS: 15 Teile, Höchstwert 42", [N.parts.length, N.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0)], [15, 42]);
+  eq("NIHSS-Teile und Regeln verwenden dieselben Schlüssel und Namen", N.parts.map(p => [p.k, p.tl]).sort(), Object.entries(globalThis.NMA.regeln.NIHSS).sort());
   eq("ABCD2: Höchstwert 7", A.parts.reduce((a, p) => a + Math.max(...p.o.map(o => o[0])), 0), 7);
-  N.parts.slice(0, 14).forEach(p => { S.scores.f["nihss:" + p.k] = "0"; });
-  eq("NIHSS unvollständig: nicht im Brief", form.sumText(N, S.scores), "");
-  S.scores.f["nihss:11"] = "0"; S.scores.f["nihss:9"] = "2"; S.scores.f["nihss:5r"] = "1";
-  eq("NIHSS vollständig: Summe und auffällige Teile", form.sumText(N, S.scores), "3 (Arm rechts 1, Sprache 2)");
+  eq("ABCD2 ohne Sammelknopf", A.ohneSammel, true);
+  N.parts.slice(0, 14).forEach(p => { S.nihss.f["nihss:" + p.k] = "0"; });
+  eq("NIHSS unvollständig: nicht im Brief", form.sumText(N, S.nihss), "");
+  S.nihss.f["nihss:11"] = "0"; S.nihss.f["nihss:9"] = "2"; S.nihss.f["nihss:5r"] = "1";
+  eq("NIHSS vollständig: Summe und auffällige Teile", form.sumText(N, S.nihss), "3 (Arm rechts 1, Sprache 2)");
   S.zus.f.zus = "Minor Stroke.";
   eq("Stroke Zusfg: Score vor dem Text", T(mod("zus"), S.zus, () => true, get), "Zusfg:\nNIHSS: 3 (Arm rechts 1, Sprache 2)\nMinor Stroke.");
   eq("Stroke Zusfg-Vorschau: DAPT-Hinweis bei NIHSS bis 3", mod("zus").fields[0].vorschau(get).split("\n")[1].startsWith("Minor Stroke (NIHSS bis 3)"), true);
-  A.parts.forEach(p => { S.scores.f["abcd2:" + p.k] = "0"; }); S.scores.f["abcd2:c"] = "2";
+  A.parts.forEach(p => { S.abcd2.f["abcd2:" + p.k] = "0"; }); S.abcd2.f["abcd2:c"] = "2";
   eq("ABCD2 im Brief", T(mod("zus"), S.zus, () => true, get).split("\n")[2], "ABCD2-Score: 2 (Klinik 2)");
   const K = mod("ki").fields[0], kn = {};
   K.groups[0].items.forEach(([k]) => { kn["ki:" + k] = "nein"; });
   eq("Stroke KI Lyse: Thrombozyten und BZ ergänzt, DOAK nicht", [K.groups[0].items.length, K.groups[0].items.slice(-2).map(i => i[1]), K.groups[0].items.some(i => /DOAK/.test(i[1]))], [14, ["Thrombozyten < 100.000", "BZ < 50 mg/dl"], false]);
+  eq("Stroke KI Lyse: jede Frage steht genau in einem Teil", K.teile.flatMap(t => t.k).sort(), K.groups[0].items.map(x => x[0]).sort());
   eq("Stroke KI Lyse: alle nein", T(mod("ki"), { f: kn, on: {}, list: {} }), "Keine Kontraindikation für eine Lyse.");
   eq("Stroke KI Lyse: INR ja", T(mod("ki"), { f: { ...kn, "ki:inr": "ja" }, on: {}, list: {} }).split("\n")[1], "Kontraindikation für eine Lyse: INR > 1,7.");
   const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
   eq("Stroke Verlauf-Hinweise", [h("ccta"), h("cmrt"), h("ctp"), h("labor")], ["innerhalb Zeitfenster: bei großem Defizit", "innerhalb Zeitfenster: falls unklar", "Wake-up/außerhalb Zeitfenster Lyse, Intervention", "Labor 330 + BGA (Krea), BG"]);
   eq("Stroke WV-Satz der Vorlage", T(mod("proc"), S.proc).startsWith("Prozedere:\n- Bei Aggravierung/Wiederauftreten der Symptomatik"), true);
   eq("Epi GCS weiter mit Höchstwert-Knopf", data.nfaEpi.modules[0].fields.find(f => f.id === "gcs").best, undefined);
+  /* Onset: Datum, Brieftext, Zeitfenster */
+  const um = (h, m, tag = 22) => new Date(2026, 11, tag, h, m), Z = (z, d, onset = "") => ({ f: { zeit: z, "zeit:d": d, onset }, on: {} });
+  eq("Onset: Datum zur Uhrzeit", [zeit.datumZu("09:30", um(11, 40)), zeit.datumZu("23:00", um(1, 30)), zeit.datumZu("01:40", um(1, 30)), zeit.datumZu("", um(1, 30))], ["2026-12-22", "2026-12-21", "2026-12-22", ""]);
+  eq("Onset im Brief", [Z("09:30", "2026-12-22"), Z("", "", "Wake-up"), Z("23:00", "2026-12-21", "Wake-up"), Z("09:30", "2026-12-22", "beim Frühstück"), Z("", "")].map(P.onsetText),
+    ["22.12.2026, 09:30 Uhr", "Wake-up", "Wake-up, zuletzt gesund gesehen 21.12.2026, 23:00 Uhr", "22.12.2026, 09:30 Uhr, beim Frühstück", ""]);
+  const O = neu(); O.akut = Z("09:30", "2026-12-22"); O.anamnese.f.dauer = "anhaltend";
+  eq("Onset steht im Brief unter A an der Stelle der Vorlage", T(mod("anamnese"), O.anamnese, () => true, id => O[id]), "A:\nOnset: 22.12.2026, 09:30 Uhr\nDauer: anhaltend");
+  eq("Abschnitt Onset hat keinen eigenen Brieftext", T(mod("akut"), O.akut), "");
+  const uhr = (s, j) => P.uhr(s, j).map(x => x.t + (x.k ? ` [${x.k}]` : ""));
+  eq("Zeitfenster: innerhalb", uhr(Z("09:30", "2026-12-22"), um(11, 40)).slice(0, 3), ["Seit Onset 2 h 10 min", "Lyse (< 4,5 h): noch 2 h 20 min [ok]", "Thrombektomie (< 6 h): noch 3 h 50 min [ok]"]);
+  eq("Zeitfenster: letzte Stunde als Warnung", uhr(Z("09:30", "2026-12-22"), um(13, 10))[1], "Lyse (< 4,5 h): noch 50 min [warn]");
+  eq("Zeitfenster: genau 4,5 h ist abgelaufen", uhr(Z("09:30", "2026-12-22"), um(14, 0)).slice(1), ["Lyse (< 4,5 h): abgelaufen [aus]", "Thrombektomie (< 6 h): noch 1 h 30 min [ok]", "Wake-up/außerhalb Zeitfenster: CT + CTA + CTP, cMRT-Kurzprotokoll + Perfusion. [hin]"]);
+  eq("Zeitfenster: Wake-up zählt ab zuletzt gesund", uhr(Z("23:00", "2026-12-21", "Wake-up"), um(7, 0))[0], "Zuletzt gesund vor 8 h 0 min");
+  eq("Zeitfenster: Tage", uhr(Z("08:00", "2026-12-19"), um(10, 0))[0], "Seit Onset 3 Tage 2 h");
+  eq("Zeitfenster: Zukunft", uhr(Z("18:00", "2026-12-22"), um(10, 0)), ["Der Zeitpunkt liegt in der Zukunft: Uhrzeit und Datum prüfen. [warn]"]);
+  eq("Zeitfenster: ohne Uhrzeit keine Anzeige, Wake-up mit Hinweis", [P.uhr(Z("", ""), um(10, 0)).length, P.uhr(Z("", "", "Wake-up"), um(10, 0)).length], [0, 1]);
 }
 
 /* NFA TLOC */
@@ -704,6 +725,163 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("BB Überschriften Zsfg und Proc", [T(mod("zus"), st({ zus: "Die vorliegenden Befunde sind unauffällig." })), T(mod("proc"), st())],
     ["Zsfg:\nDie vorliegenden Befunde sind unauffällig.", "Proc:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."]);
   eq("Allgemein weiter Zusfg/Prozedere", T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()).split("\n")[0], "Prozedere:");
+}
+
+/* NFA: Regeln für Sammelknöpfe und Prüfhinweise (daten/nfa-regeln.js) */
+{
+  const { exam: X, form, regeln: R } = globalThis.NMA;
+  /* leere Seite mit Zustand; setze({ Abschnitt: { Feld: Wert } }), nst({ Punkt: "n" | Befund | [Befund, Seite] }) */
+  const auf = key => {
+    const P = data[key], S = {};
+    P.modules.forEach(m => { S[m.id] = { f: {}, i: {}, on: {}, list: {}, x: {}, g: {}, txt: {}, note: {} }; if (m.init) m.init(S[m.id], u); });
+    const get = id => S[id], M = id => P.modules.find(m => m.id === id);
+    const o = { P, S, get, M,
+      setze(x) { Object.entries(x).forEach(([m, f]) => Object.assign(S[m].f, f)); return o; },
+      nst(x) { Object.entries(x).forEach(([k, v]) => { S.nst.x[k] = { sel: [Array.isArray(v) ? v[0] : v], side: Array.isArray(v) ? v[1] : "", note: "" }; }); return o; },
+      sammel(art = "exnorm", gruppe) { const r = X.sammel(M("nst").groups, S.nst.x, M("nst").sperren(get), art, gruppe); Object.assign(S.nst.x, r.setzen); return r; },
+      hin: () => P.pruefen(get).map(x => x.t), brief: () => X.briefLines(M("nst").groups, S.nst).join("\n") };
+    return o;
+  };
+
+  /* --- 1. Sammelknopf im NST --- */
+  eq("Sammelknopf ohne Auffälligkeiten: alles normal wie bisher", (() => { const p = auf("nfaAllgemein"); p.sammel(); return [Object.keys(p.S.nst.x).length, Object.values(p.S.nst.x).every(x => x.sel[0] === "n"), p.hin()]; })(), [38, true, []]);
+  {
+    const p = auf("nfaKoma").setze({ anamnese: { bew: "komatös" }, koma: { pup: "anisokor re > li", bab: "rechts positiv" } }); p.sammel();
+    eq("Koma: Sammelknopf schreibt nicht „Wach, orientiert“", p.brief().split("\n"), ["Komatös.", "HWS frei beweglich, kein Meningismus.", "OE: Trophik stgl unauff, Tonus stgl unauff, MER stgl mlh, Knips/Trömner bds neg.", "UE: Trophik stgl unauff, Tonus stgl unauff, MER stgl mlh, Babinski positiv re."]);
+    eq("Koma: keine Widersprüche nach dem Sammelknopf", p.hin(), []);
+  }
+  {
+    const p = auf("nfaStroke").setze({ nihss: { "nihss:5l": "3", "nihss:9": "2", "nihss:10": "1", "nihss:6r": "4", "nihss:2": "2" } }), r = p.sammel(), x = p.S.nst.x;
+    eq("Stroke: Aphasie, AVV, Kraft OE und Gang bleiben offen", ["aph", "avv", "kraftOE", "gangbild", "strich"].map(k => x[k]), Array(5).fill(undefined));
+    eq("Stroke: eindeutige NIHSS-Befunde übernommen", [x.dys.sel, x.okulo.sel, [x.kraftUE.sel, x.kraftUE.side], r.ueb.dys], [["ja"], ["dev"], [["0"], "re"], "NIHSS Dysarthrie 1"]);
+    eq("Stroke: Unbetroffenes wird normal gesetzt", [x.vig.sel, x.gf.sel, x.pup.sel, x.trophOE.sel], Array(4).fill(["n"]));
+    p.sammel("exsoft");
+    eq("Stroke: Bestätigung setzt nur weich Gesperrtes", [x.fnv.sel, x.aph, x.kraftOE], [["n"], undefined, undefined]);
+  }
+  {
+    const p = auf("nfaSchwindel").setze({ anamnese: { "bsym:db": "ja" } }); p.sammel(); const x = p.S.nst.x;
+    eq("Schwindel: Sammelknopf füllt HINTS und Lagerungsproben nie", ["kit", "vors", "sakk", "folge", "spny", "skew", "hoerst", "lag"].filter(k => x[k]), []);
+    eq("Schwindel: bejahte Doppelbilder bleiben zur bewussten Prüfung offen", ["db", "okulo", "gf"].filter(k => x[k]), []);
+    p.sammel("exgrp", "Lagerungsproben");
+    eq("Schwindel: eigener Knopf der Gruppe", [x.lag.sel, x.kit], [["n"], undefined]);
+  }
+  eq("Benommen: Vigilanz übernommen, Orientierung offen", (() => { const p = auf("nfaEpi").setze({ anamnese: { bew: "benommen" } }); p.sammel(); return [p.brief().split("\n")[0], p.S.nst.x.ori]; })(), ["Benommen.", undefined]);
+  eq("GCS Verbal 4: nicht „orientiert allseits“", (() => { const p = auf("nfaTloc").setze({ anamnese: { "gcs:e": "4", "gcs:v": "4", "gcs:m": "6" } }); p.sammel(); return [p.S.nst.x.ori, p.S.nst.x.vig.sel, p.S.nst.x.aph.sel]; })(), [undefined, ["n"], ["n"]]);
+
+  /* Harte Regel: Kein Sammelknopf erzeugt je einen Widerspruch (2000 Zufallsfälle, fester Startwert) */
+  {
+    let z = 20261222; const rnd = () => { z |= 0; z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const von = a => a[Math.floor(rnd() * a.length)], vielleicht = (p, fn) => { if (rnd() < p) fn(); };
+    let fehler = [], gesetzt = 0;
+    for (let i = 0; i < 2000; i++) {
+      const key = von(["nfaEpi", "nfaKoma", "nfaStroke", "nfaTloc", "nfaSchwindel"]), p = auf(key), an = p.S.anamnese.f;
+      const felder = id => (p.M(id) ? p.M(id).fields : []);
+      if (felder("anamnese").some(f => f.id === "bew")) { vielleicht(.6, () => { an.bew = von(["wach", "benommen", "somnolent", "soporös", "komatös"]); }); [["e", 4], ["v", 5], ["m", 6]].forEach(([k, max]) => vielleicht(.5, () => { an["gcs:" + k] = String(1 + Math.floor(rnd() * max)); })); }
+      felder("koma").filter(f => f.chips).forEach(f => vielleicht(.4, () => { p.S.koma.f[f.id] = von(f.chips); }));
+      felder("anamnese").filter(f => f.id === "bsym" && f.type === "yn").forEach(f => f.groups.flatMap(g => g.items).forEach(([k]) => vielleicht(.3, () => { an["bsym:" + k] = von(["ja", "nein"]); })));
+      const N = felder("nihss")[0], ni = () => { if (N) N.parts.forEach(t => vielleicht(.35, () => { p.S.nihss.f["nihss:" + t.k] = String(von(t.o)[0]); })); };
+      const vorher = () => p.M("nst").groups.filter(g => !g.einzeln).forEach(g => g.items.forEach(it => vielleicht(.08, () => { p.nst({ [it.id]: [von(it.o)[0], it.side ? von(["re", "li", "bds"]) : ""] }); })));
+      let alt;   // Hinweise vor dem Knopfdruck: Widersprüche in den Eingaben selbst sind erlaubt
+      if (rnd() < .5) { ni(); vorher(); alt = p.hin(); p.sammel(); }   // erst NIHSS, dann NST-Sammelknopf
+      else if (N) { vorher(); ni(); alt = p.hin(); const r = form.sumSammel(N, p.S.nihss, N.sperren(p.get)); Object.entries(r.setzen).forEach(([k, v]) => { p.S.nihss.f["nihss:" + k] = v; }); }   // erst NST, dann „Übrige 0“
+      else { alt = p.hin(); p.sammel(); }
+      gesetzt += Object.keys(p.S.nst.x).length;
+      const neu = p.hin().filter(t => !alt.includes(t) && !/^AVS: HINTS unvollständig/.test(t));   // das ist eine Erinnerung, kein Widerspruch
+      if (neu.length) fehler.push([key, neu[0], JSON.stringify(an)]);
+    }
+    eq("Kein Sammelknopf erzeugt je einen Widerspruch (2000 Fälle)", fehler.slice(0, 3), []);
+    eq("… und er setzt trotzdem etwas", gesetzt > 20000, true);
+  }
+
+  /* --- Status in Textzeilen: „Alles unauffällig“ --- */
+  eq("Lumbago: Reithose bejaht sperrt „Reithose frei“", auf("nfaLumbago").setze({ anamnese: { "rfl:reit": "ja" } }).M("nst").sperren(id => ({ anamnese: { f: { "rfl:reit": "ja", schw: "Fußheber rechts" } } })[id]), { sensib: { grund: "Reithosenhypästhesie bejaht", hart: true }, ue: { grund: "Schwäche angegeben", hart: false } });
+  eq("Lumbago: ohne Angaben oder „keine“ keine Sperre", data.nfaLumbago.modules.find(m => m.id === "nst").sperren(id => ({ anamnese: { f: { schw: "keine", sens: "keine" } } })[id]), {});
+  eq("N.VII: Doppelbilder bejaht lässt Hirnnerven offen", Object.keys(data.nfaN7.modules.find(m => m.id === "status").sperren(id => ({ anamnese: { f: { "sym:db": "ja" } } })[id])), ["hn"]);
+
+  /* --- 2. Prüfhinweise --- */
+  const BLAND = "bland, siehe Triageblatt, insbesondere kein Fieber", V = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k === "vit" ? "vit" : "vit:" + k, v]));
+  const vit = f => auf("nfaAllgemein").setze({ anamnese: V(f) }).hin();
+  eq("Vital: Fieber trotz „kein Fieber“", vit({ vit: BLAND, temp: "39,2" }), ["Temp 39,2 °C, aber „insbesondere kein Fieber“."]);
+  eq("Vital: 37,9 ist kein Widerspruch, 38 schon", [vit({ vit: BLAND, temp: "37,9" }), vit({ vit: BLAND, temp: "38" }).length], [[], 1]);
+  eq("Vital: „bland“ bei RR 210/120 und SpO2 88", vit({ vit: BLAND, rr: "210", rr2: "120", spo2: "88" }), ["Vitalparameter „bland“, aber RR 210/120, SpO2 88 %."]);
+  eq("Vital: „stabil“ bei HF 130", vit({ vit: "stabil", hf: "130" }), ["Vitalparameter „stabil“, aber HF 130."]);
+  eq("Vital: normale Werte, kein Hinweis", vit({ vit: BLAND, rr: "135", rr2: "80", hf: "72", spo2: "98", bz: "105", temp: "36,6" }), []);
+  eq("Vital: auffällige Werte ohne „bland“ sind kein Widerspruch", vit({ rr: "210", rr2: "120", temp: "39" }), []);
+  eq("Vital: Tippfehler", [vit({ temp: "392" }), vit({ rr: "80", rr2: "130" })], [["Temp 392 °C: Tippfehler?"], ["RR 80/130: Werte vertauscht?"]]);
+  eq("Fieber verneint bei Temp 38,5 (Lumbago, KS, MS, Schwindel, TLOC)", [["nfaLumbago", "anamnese", "rfl:fieber"], ["nfaKs", "rf", "rf:fieber"], ["nfaMs", "anamnese", "pseudo:fieber"], ["nfaSchwindel", "anamnese", "bsym:fieber"], ["nfaTloc", "ursache", "neuro:fieber"]]
+    .map(([p, m, k]) => { const o = auf(p); o.setze({ [m]: { [k]: "nein" } }).setze({ anamnese: { "vit:temp": "38,5" } }); return o.hin(); }), Array(5).fill(["Temp 38,5 °C, aber Fieber verneint."]));
+  eq("Fieber bejaht, Vitalparameter „kein Fieber“", auf("nfaKs").setze({ rf: { "rf:fieber": "ja" }, anamnese: { vit: BLAND } }).hin(), ["Fieber bejaht, aber „insbesondere kein Fieber“ bei den Vitalparametern."]);
+  eq("„Fieber/Infekt“ bejaht ist kein Widerspruch zu „kein Fieber“", auf("nfaSchwindel").setze({ anamnese: { vit: BLAND, "bsym:fieber": "ja" } }).hin(), []);
+  const bw = (bew, e, v, m) => auf("nfaEpi").setze({ anamnese: { bew, "gcs:e": e, "gcs:v": v, "gcs:m": m } }).hin();
+  eq("Bewusstsein gegen GCS", [bw("wach", "2", "5", "6"), bw("komatös", "3", "4", "5"), bw("somnolent", "4", "5", "6"), bw("wach", "4", "5", "6"), bw("komatös", "1", "1", "2")],
+    [["Pat. wach, aber GCS Eyes 2."], ["Pat. komatös, aber GCS 12."], ["Pat. somnolent, aber GCS 15."], [], []]);
+  eq("NST normal trotz NIHSS", auf("nfaStroke").setze({ nihss: { "nihss:9": "2" } }).nst({ aph: "n" }).hin(), ["NIHSS Sprache 2, aber im NST unauffällig: Aphasie."]);
+  eq("NIHSS 0 trotz NST-Befund", auf("nfaStroke").setze({ nihss: { "nihss:9": "0" } }).nst({ aph: "mot" }).hin(), ["NIHSS Sprache 0, aber im NST auffällig: Aphasie."]);
+  eq("Zusfg „kein fokales Defizit“ trotz Befund", auf("nfaAllgemein").setze({ zus: { zus: "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf." } }).nst({ kraftOE: ["4", "li"], merOE: ["gest", "li"] }).hin(), ["Zusfg „kein fokal-neurologisches Defizit“, aber NST auffällig: Kraft OE."]);
+  eq("Entlassung und stationäre Aufnahme", auf("nfaAllgemein").setze({ proc: { proc: "- Entlassung nach Hause.\n- Stationäre Aufnahme." } }).hin(), ["Prozedere: Entlassung und stationäre Aufnahme zugleich."]);
+  /* N.VII */
+  const n7 = (st, zus = "") => auf("nfaN7").setze({ status: st, zus: { zus } }).hin();
+  eq("N.VII: Stirnast ausgespart", n7({ seite: "links", stirn: "ausgespart" }), ["Stirnast ausgespart: spricht für eine zentrale Fazialisparese (Stroke?)."]);
+  eq("N.VII: Seite und Grad der Zusfg", n7({ seite: "rechts", hb: "IV", stirn: "paretisch" }, "Periphere Facialisparese links (House-Brackmann III)"), ["Zusfg „links“, aber im Status VII rechts betroffen.", "Zusfg House-Brackmann III, aber im Status IV."]);
+  eq("N.VII: stimmiger Fall ohne Hinweis", n7({ seite: "links", hb: "III", stirn: "paretisch", nlf: "verstrichen" }, "Periphere Facialisparese links (House-Brackmann III)"), []);
+  /* Schwindel */
+  const sw = (an, nst, f = {}) => auf("nfaSchwindel").setze({ anamnese: an, ...f }).nst(nst).hin(), AVS = { zeit: "akut anhaltend (AVS)" };
+  eq("Schwindel: AVS mit unauffälligem KIT", sw(AVS, { kit: "n", spny: "l", skew: "n" }), ["AVS mit unauffälligem KIT: zentrales Zeichen (cMRT inkl. MRA/TOF?)."]);
+  eq("Schwindel: AVS ohne Nystagmus", sw(AVS, { kit: "n", spny: "n", skew: "n" }), ["AVS ohne Spontannystagmus: HINTS dann nicht aussagekräftig."]);
+  eq("Schwindel: HINTS unvollständig erst nach Beginn der Untersuchung", [sw(AVS, {}), sw(AVS, { gangbild: "n" })], [[], ["AVS: HINTS unvollständig, es fehlt KIT, Spontannystagmus, Skew."]]);
+  eq("Schwindel: Neuritis vestibularis links, stimmig", sw(AVS, { kit: ["path", "li"], spny: "r", skew: "n" }, { zus: { zus: "V.a. Neuritis vestibularis links." } }), []);
+  eq("Schwindel: Neuritis auf der falschen Seite", sw(AVS, { kit: ["path", "li"], spny: "r", skew: "n" }, { zus: { zus: "V.a. Neuritis vestibularis rechts." } }), ["Zusfg Neuritis vestibularis rechts, aber KIT links pathologisch."]);
+  eq("Schwindel: „nicht zentral“ trotz Skew und bejahtem Symptom", sw({ "bsym:db": "ja" }, { skew: "ja" }, { zus: { zus: "Kein Hinweis auf zentrale Schwindelgenese." } }), ["Zusfg „kein Hinweis auf zentrale Schwindelgenese“, aber zentrales Zeichen: Skew Deviation.", "Zusfg „kein Hinweis auf zentrale Schwindelgenese“, aber bejaht: Doppelbilder/Sehstörung."]);
+  const bpls = (seite, lag, man = "") => sw({ zeit: "episodisch getriggert" }, lag ? { lag } : {}, { zus: { zus: `BPLS des posterioren Bogengangs ${seite}.` }, verlauf: { "unt:befr": man } });
+  eq("Schwindel: BPLS stimmig, falsche Seite, negativ, nicht geprüft", [bpls("rechts", ["dh", "re"], "Epley-Manöver rechts, Beschwerden gebessert"), bpls("links", ["dh", "re"], "Epley-Manöver links"), bpls("rechts", "n"), bpls("rechts", null)],
+    [[], ["Zusfg BPLS links, aber Lagerungsprobe rechts positiv.", "Befreiungsmanöver links, aber Lagerungsprobe rechts positiv."], ["Zusfg BPLS, aber Lagerungsproben negativ."], ["Zusfg BPLS, aber keine Lagerungsprobe dokumentiert."]]);
+  /* Lumbago, Stroke, TLOC, Befundbesprechung */
+  eq("Lumbago: Reithose", auf("nfaLumbago").setze({ anamnese: { "rfl:reit": "ja" }, nst: { sensib: "für feine Berührung stgl unauffällig, kein sensibles Niveau, Reithose frei." }, zus: { zus: "Dzt. kein sensomotorisches Defizit." } }).hin(),
+    ["Reithosenhypästhesie bejaht, aber im NST „Reithose frei“.", "Zusfg „kein sensomotorisches Defizit“, aber angegeben: Reithosenhypästhesie."]);
+  const nihssAlle = (o = {}) => Object.fromEntries(Object.keys(R.NIHSS).map(k => ["nihss:" + k, String(o[k] || 0)]));
+  eq("Stroke: DAPT nur bis NIHSS 3", [auf("nfaStroke").setze({ nihss: nihssAlle({ 9: 2 }), verlauf: { "unt:ther": "Loading 300 mg" } }).hin(), auf("nfaStroke").setze({ nihss: nihssAlle({ 9: 2, "5l": 3 }), verlauf: { "unt:ther": "Loading 300 mg" } }).hin()], [[], ["Loading gewählt, aber NIHSS 5 (Schema: bis 3)."]]);
+  eq("Stroke: BZ 45 bei verneinter KI, RR und DM gegen ABCD2", auf("nfaStroke").setze({ anamnese: { "vit:bz": "45", "vit:rr": "160", "vit:rr2": "90" }, ki: { "ki:bz": "nein" }, abcd2: { "abcd2:b": "0", "abcd2:d2": "0" }, vg: { rf: "aHT, DM" } }).hin(),
+    ["BZ 45 mg/dl, aber „BZ < 50 mg/dl“ verneint.", "RR 160/90, aber ABCD2 Blutdruck 0.", "RF „DM“, aber ABCD2 Diabetes 0."]);
+  eq("TLOC: Reorientierung und Prodromi", auf("nfaTloc").setze({ anamnese: { reori: "sofort", prod: "Schwitzen, Dyspnoe" }, ursache: { "neuro:postikt": "ja", "intern:dysp": "nein" } }).hin(), ["Reorientierung „sofort“, aber postiktale Desorientiertheit bejaht.", "Prodromi „Dyspnoe“, aber Dyspnoe verneint."]);
+  eq("Befundbesprechung: eigener Text trotz „unauffällig“", (() => { const p = auf("nfaBb"); p.S.befunde.on = { "bef:eeg": true, "bef:cmrt": true }; p.setze({ befunde: { "bef:eeg": "unauffällig", "bef:cmrt": "Mikroangiopathie" }, zus: { zus: "Die vorliegenden Befunde sind unauffällig." } }); return p.hin(); })(), ["Zusfg „Befunde unauffällig“, aber eigener Text bei: cMRT."]);
+  eq("Leere Seiten: nirgends ein Hinweis", Object.keys(data).filter(k => k.startsWith("nfa") && data[k].pruefen).filter(k => auf(k).hin().length), []);
+  eq("Alle Hinweise springen zu einem vorhandenen Abschnitt", ["nfaStroke", "nfaKs", "nfaTloc"].flatMap(k => { const o = auf(k); o.setze({ anamnese: { vit: BLAND, "vit:temp": "39", "vit:bz": "45" } }); if (k === "nfaStroke") o.setze({ ki: { "ki:bz": "nein" } }); return o.P.pruefen(o.get).filter(h => !o.M(h.m)); }), []);
+
+  /* --- 3. Platzhalter --- */
+  eq("Platzhalter erkennen, zählen, benennen", R.platzhalter("Periphere Facialisparese [rechts/links] (House-Brackmann [ ])\n- Blut am [Datum]\n- NLG am [Datum]\nHemifazial rechts: [XY], sonst"), ["[rechts/links]", "House-Brackmann [ ]", "[Datum] (2×)", "[XY]"]);
+  eq("Platzhalter: vollständiger Brief ohne Meldung", R.platzhalter("NIHSS: 2 (Sprache 2)\n- am 23.12. an der Akutambulanz"), []);
+
+  /* --- 4. „Übrige nein“ --- */
+  const ynF = (k, m, id) => data[k].modules.find(x => x.id === m).fields.find(f => f.id === id);
+  eq("„Übrige nein“ lässt Alter, Papillenödem und Laborwerte offen", [ynF("nfaKs", "rf", "rf").einzeln, ynF("nfaTloc", "ursache", "neuro").einzeln, ynF("nfaStroke", "ki", "ki").teile[1].k], [["alter", "papille"], ["lak"], ["rr", "bz", "inr", "koag", "thrombo"]]);
+  eq("„Übrige nein“ verneint Fieber nicht bei Temp ab 38", [R.verneinen(() => ({ f: { "vit:temp": "38,0" } }), "fieber"), R.verneinen(() => ({ f: { "vit:temp": "37,9" } }), "fieber"), R.verneinen(() => ({ f: { "vit:bz": "49" } }), "bz"), R.verneinen(() => ({ f: { "vit:temp": "39" } }), "trauma")], ["Temp 38 °C", "", "BZ 49 mg/dl", ""]);
+  eq("„Übrige keine“ auf allen Seiten mit Vorgeschichte", Object.keys(data).filter(k => k.startsWith("nfa") && data[k].modules).filter(k => { const m = data[k].modules.find(x => x.id === "vg"); return m && !m.restDef; }), []);
+
+  /* --- 6. Krankheitsbild wechseln --- */
+  const W = globalThis.NMA.wechsel;
+  {
+    const a = auf("nfaAllgemein"), b = auf("nfaStroke"), topf = {};
+    a.setze({ anamnese: { kommt: "liegend", mit: "mit Rettung", vit: "stabil", "vit:rr": "190", "vit:rr2": "100", leit: "Sprachstörung", onset: "vor 1 Stunde", a: "Text A" }, vg: { med: "Eliquis", rf: "aHT" }, proc: { proc: "- Stationäre Aufnahme." }, verlauf: { "unt:labor": "keine Auffälligkeiten", "unt:cmrt": "unauffällig" } }).nst({ aph: "mot", kraftOE: ["4", "re"] });
+    a.S.verlauf.on = { "unt:labor": true, "unt:cmrt": true };
+    const r = W.uebernehmen(a.P, a.S, b.P, b.S, topf);
+    eq("Wechsel: gemeinsame Angaben gehen mit", [b.S.anamnese.f.kommt, b.S.anamnese.f["vit:rr2"], b.S.akut.f.onset, b.S.anamnese.f.a, b.S.vg.f.med, b.S.nst.x.kraftOE.side, b.S.verlauf.f["unt:labor"], b.S.verlauf.on["unt:labor"]], ["liegend", "100", "vor 1 Stunde", "Text A", "Eliquis", "re", "keine Auffälligkeiten", true]);
+    eq("Wechsel: Zusfg und Prozedere bleiben", [b.S.proc.f.proc, b.S.zus.f.zus], [undefined, undefined]);
+    eq("Wechsel: Hinweis nennt, was mitging und was blieb", r, { ja: ["Anamnese", "FK–SA", "NST", "Verlauf"], nein: ["Leitsymptom", "Prozedere"] });
+    a.S.nst.x.aph.sel.push("sens"); eq("Wechsel: Zustände sind unabhängig (Kopie)", b.S.nst.x.aph.sel, ["mot"]);
+    b.S.vg.f.med = "Eliquis, Bisoprolol"; delete b.S.nst.x.kraftOE; b.S.akut.f.zeit = "08:15"; b.S.akut.f["zeit:d"] = "2026-12-22"; b.S.anamnese.f["vit:rr2"] = "";
+    W.uebernehmen(b.P, b.S, a.P, a.S, topf);
+    eq("Wechsel zurück: der neuere Stand gilt, auch Gelöschtes", [a.S.vg.f.med, a.S.nst.x.kraftOE, a.S.anamnese.f["vit:rr2"], a.S.anamnese.f.leit, a.S.proc.f.proc], ["Eliquis, Bisoprolol", undefined, "", "Sprachstörung", "- Stationäre Aufnahme."]);
+    eq("Wechsel zurück: Onset mit Uhrzeit", a.S.anamnese.f.onset, "22.12.2026, 08:15 Uhr, vor 1 Stunde");
+    W.uebernehmen(a.P, a.S, b.P, b.S, topf);
+    eq("Wechsel wieder zu Stroke: Onset nicht doppelt", data.nfaStroke.onsetText(b.S.akut), "22.12.2026, 08:15 Uhr, vor 1 Stunde");
+    const n = auf("nfaN7"); const rn = W.uebernehmen(a.P, a.S, n.P, n.S, topf);
+    eq("Wechsel zu N.VII: Eigenanamnese = A, RF und NST bleiben", [n.S.anamnese.f.ea, n.S.vg.f.med, rn.nein.includes("RF"), rn.nein.includes("NST")], ["Text A", "Eliquis, Bisoprolol", true, true]);
+    const e = auf("nfaEpi"); W.uebernehmen(n.P, n.S, e.P, e.S, topf);
+    eq("Wechsel über N.VII hinweg: RF nicht verloren", [e.S.vg.f.rf, e.S.nst.x.aph.sel], ["aHT", ["mot"]]);
+  }
+  eq("Wechsel: Liste entspricht der Übersicht nfa.html", (() => { const h = require("fs").readFileSync(require("path").join(__dirname, "../nfa.html"), "utf8"); return [...h.matchAll(/class="tool" href="([^"]+)\.html"><h2>([^<]+)<\/h2>/g)].map(m => [m[1], m[2]]); })(), globalThis.NMA.nfa.seiten.map(x => [x[0], x[1]]));
+  eq("Wechsel: jede NFA-Seite lädt alle Krankheitsbilder und die Regeln", (() => { const fs = require("fs"), path = require("path"), V = require("./version.js"); const soll = fs.readdirSync(path.join(__dirname, "../daten")).filter(f => f.startsWith("nfa")).map(f => "daten/" + f).sort();
+    return globalThis.NMA.nfa.seiten.filter(([id, , key]) => { const h = fs.readFileSync(path.join(__dirname, `../${id}.html`), "utf8"); return JSON.stringify(V.verweise(h).map(x => x[0]).filter(x => x.startsWith("daten/nfa")).sort()) !== JSON.stringify(soll) || !h.includes(`NMA.page(NMA.data.${key})`); }).map(x => x[0]); })(), []);
 }
 
 /* Seiten: Schrift lokal, Versionskennung der Dateiverweise aktuell */

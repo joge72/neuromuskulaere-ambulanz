@@ -13,7 +13,7 @@
 
   /* Anfallsanamnese: Zeilen unter „A:“ */
   const anfall = [
-    zeile("onset", "Onset", { chips: ["akut", "nicht akut"] }),
+    zeile("onset", "Onset", { offen: true, chips: ["akut", "nicht akut"] }),
     zeile("dauer", "Dauer"),
     zeile("reori", "Reorientierung"),
     zeile("bekannt", "Bekannte Epilepsie", { chips: JN }),

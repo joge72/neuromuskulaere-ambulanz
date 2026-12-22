@@ -11,7 +11,7 @@
   /* ---------- Anamnese: Bewusstsein/GCS unter den Vitalparametern, A-Zeilen „- Frage: Antwort“ ---------- */
   const [bew, gcs] = NMA.nfa.bewusstsein();
   const a = [
-    zeile("onset", "Onset", { chips: ["akut", "nicht akut"] }),
+    zeile("onset", "Onset", { offen: true, chips: ["akut", "nicht akut"] }),
     zeile("dauer", "Dauer", { chips: ["Sekunden", "< 1 min", "1–2 min", "> 2 min"] }),
     zeile("reori", "Reorientierung", { chips: ["sofort", "verzögert (> 1–2 min)"] }),
     { id: "erst", type: "choice", l: "Erstmalig oder vorbekannt", tl: "- Erstmalig oder vorbekannt", o: ["erstmalig", "vorbekannt"], inline: true, head: "A" },
@@ -25,7 +25,7 @@
   ];
 
   /* ---------- Hinweise auf die Ursache: ja/nein, eigener Absatz ---------- */
-  const neuro = { id: "neuro", type: "yn", l: "Hinweise für neurologische Ursache (alle abfragen)", nolabel: true, groups: [{
+  const neuro = { id: "neuro", type: "yn", l: "Hinweise für neurologische Ursache (alle abfragen)", nolabel: true, einzeln: ["lak"], groups: [{   // lak: Laborwert, nicht mit „Übrige nein“
     items: [["ks", "Neuer KS", "neuer KS"], ["fokal", "Fokal-neurologische Defizite", "fokal-neurologische Defizite"], ["zunge", "Zungenbiss lateral"],
       ["schlaf", "Anfall schlafend, liegend", "Anfall schlafend/liegend"], ["aura", "Prodromale Aura", "prodromale Aura"], ["postikt", "Postiktale Desorientiertheit > 1–2 min", "postiktale Desorientiertheit > 1–2 min"],
       ["alk", "Alkohol(entzug)"], ["fieber", "Fieber/Infekt"], ["sht", "St.p. SHT"], ["mening", "St.p. Meningitis/Enzephalitis"], ["stroke", "St.p. Stroke"],
