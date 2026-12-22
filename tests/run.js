@@ -566,7 +566,7 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Lumbago FK–SS ohne RF und SA", mod("vg").fields.map(f => f.id), ["fk", "med", "all", "met", "ss"]);
   const nein = { "rfl:bm": "nein", "rfl:reit": "nein", "rfl:fieber": "nein", "rfl:infekt": "nein", "rfl:trauma": "nein" };
   eq("Lumbago A: alle Red Flags nein = Sätze der Vorlage", T(mod("anamnese"), st({ onset: "kein akuter Onset", seit: "3 Tagen", ...nein })),
-    "A:\nkein akuter Onset\nSeit: 3 Tagen\nKeine Mastdarm-/Blasenfunktionsstörung.\nReithose frei, Reithosensensibilität erhalten anamnestisch.\nKein Fieber/Infekt/Trauma.");
+    "A:\nkein akuter Onset\nSeit: 3 Tagen\nKeine Mastdarm-/Blasenfunktionsstörung.\nReithose frei.\nKein Fieber/Infekt/Trauma.");
   eq("Lumbago A: Trauma ja, Rest der Gruppe verneint", T(mod("anamnese"), st({ ...nein, "rfl:trauma": "ja", "rfl:reit": "" })),
     "A:\nKeine Mastdarm-/Blasenfunktionsstörung.\nFieber und Infekt verneint.\nTrauma angegeben.");
   const nst = T(mod("nst"), st(Object.fromEntries(mod("nst").fields.map(f => [f.id, f.def])))).split("\n");
@@ -575,7 +575,9 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Lumbago Verlauf: Restharn und Infusion", T(mod("verlauf"), st({ "unt:restharn": "kein relevanter Restharn", "unt:ther": ther[1] }, { "unt:restharn": true, "unt:ther": true })),
     "Verlauf:\n> Restharnmessung: kein relevanter Restharn\n> Therapie: Elomel 500ml + 75mg Diclobene + 50mg Tramal + 10mg Paspertin + 5mg Gewacalm iv");
   const ps = st(); mod("proc").init(ps);
-  eq("Lumbago Prozedere: eigene WV-Zeile statt der allgemeinen", [T(mod("proc"), ps), mod("proc").fields[0].chips.length], ["", 17]);
+  eq("Lumbago Prozedere: eigene WV-Zeile statt der allgemeinen", [T(mod("proc"), ps), mod("proc").fields[0].chips.length], ["", 18]);
+  const pt = mod("proc").fields[0].chips.map(c => c[1]);
+  eq("Lumbago Prozedere: Neurochirurgie, Orthopäde", [pt.includes("Vorstellung Neurochirurgie"), pt.includes("danach Befundbesprechung beim niedergelassenen Orthopäden")], [true, true]);
   eq("Allgemein Verlauf-Therapie weiter ohne Knöpfe", data.nfaAllgemein.modules.find(m => m.id === "verlauf").fields[0].o.find(o => o[0] === "ther")[2], undefined);
 }
 

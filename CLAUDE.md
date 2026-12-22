@@ -97,7 +97,8 @@ bei neuen Vereinbarungen aktualisieren.
   = Sätze der Vorlage, Gruppenfeld `nein`); FK–SS ohne RF/SA; **eigener NST** mit den Normaltexten der Vorlage
   („Alles unauffällig“); Verlauf mit Restharnmessung (neu) und Therapie-Knopf „Infusion“ (`o.normal`);
   Zusfg „Dzt. kein sensomotorisches Defizit.“; Prozedere-Knöpfe der Vorlage, Rezepte je Zeile („Rp/ …“),
-  eigene WV-Zeile statt der allgemeinen.
+  eigene WV-Zeile statt der allgemeinen. Vom Nutzer: „Reithose frei.“ (statt Wiederholung), Knopf „Vorstellung
+  Neurochirurgie“, Befundbesprechung „beim niedergelassenen Orthopäden“.
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des

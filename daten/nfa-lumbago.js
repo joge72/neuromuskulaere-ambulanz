@@ -11,7 +11,7 @@
   /* ---------- A: Zeilen der Vorlage ---------- */
   const yn = { id: "rfl", type: "yn", l: "Red Flags (alle abfragen)", head: "A", nolabel: true, groups: [
     { items: [["bm", "Blasen-/Mastdarmstörung", "Blasen-/Mastdarmfunktionsstörung"]], nein: "Keine Mastdarm-/Blasenfunktionsstörung." },
-    { items: [["reit", "Reithosenhypästhesie"]], nein: "Reithose frei, Reithosensensibilität erhalten anamnestisch." },
+    { items: [["reit", "Reithosenhypästhesie"]], nein: "Reithose frei." },
     { items: [["fieber", "Fieber"], ["infekt", "Infekt"], ["trauma", "Trauma"]], nein: "Kein Fieber/Infekt/Trauma." }] };
   yn.text = s => NMA.form.ynText(yn, s);
   const a = [
@@ -41,7 +41,8 @@
   /* ---------- Prozedere: Knöpfe der Vorlage; Rezepte je Zeile ---------- */
   const proc = [
     ["MRT LWS ng", "Zw für MRT LWS im ng Bereich"],
-    ["Befundbesprechung ng", "danach Befundbesprechung beim ng FA für Orthopädie/Neurologie"],
+    ["Vorstellung Neurochirurgie", "Vorstellung Neurochirurgie"],
+    ["Befundbesprechung ng", "danach Befundbesprechung beim niedergelassenen Orthopäden"],
     ["Physiotherapie", "Physiotherapie, Zuweisung über den Hausarzt"],
     ["WV bei Defizit", "Bei Auftreten von Schwäche, Taubheit, Blasen- oder Mastdarmstörung bitte sofortige Wiedervorstellung in der Akutambulanz oder NFA"],
     // Rezept A
