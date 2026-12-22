@@ -8,6 +8,7 @@ require("../daten/dm.js");
 require("../daten/ndm.js");
 require("../daten/nfa.js");
 require("../daten/nfa-epi.js");
+require("../daten/nfa-n7.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -458,6 +459,31 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Epi Empfehlung 4 vollständig", mod("aufkl").items[2].text.split("\n")[4], "- Sollte der Pat. das Bewusstsein nicht wiedererlangen oder sich während des Anfalls verletzen oder erbrechen, ist die Rettung zu verständigen");
   eq("Allgemein weiter mit WV und Leitsymptom", [T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()), data.nfaAllgemein.modules[0].fields.some(f => f.id === "leit")],
     ["Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).", true]);
+}
+
+/* NFA N.VII: eigene Briefform */
+{
+  const { form } = globalThis.NMA, N = data.nfaN7, T = form.text;
+  const mod = id => N.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  const defs = m => Object.fromEntries(m.fields.filter(f => f.def).map(f => [f.id, f.def]));
+  eq("N7 Abschnitte", N.modules.map(m => m.id), ["anamnese", "vg", "status", "zus", "proc"]);
+  eq("N7 Anamnese ohne Doppelpunkt", T(mod("anamnese"), st({ ...defs(mod("anamnese")), "vit:rr": "135", "vit:rr2": "80", ea: "Seit gestern Schwäche der linken Gesichtshälfte.\nZeckenbisse und Erytheme verneint." })),
+    "Pat. gehend alleine von zuhause\n\nVitalparameter\nbland, siehe Triageblatt, insbesondere kein Fieber (RR 135/80 mmHg)\n\nEigenanamnese\nSeit gestern Schwäche der linken Gesichtshälfte.\nZeckenbisse und Erytheme verneint.");
+  eq("N7 Vorgeschichte", T(mod("vg"), st({ all: "keine", met: "keine" })), "Allergien\nkeine\n\nMetalle\nkeine");
+  const S = mod("status"), normal = defs(S);
+  const lines = T(S, st({ ...normal, seite: "links", stirn: "paretisch", lid: "signe de cils, Bell Phänomen", nlf: "verstrichen", hb: "III" })).split("\n");
+  eq("N7 Status: Überschrift und erste Zeile", lines.slice(0, 2), ["Neurologischer Status", "Pat. wach, kooperativ, bei klarem Bewusstsein, allseits gut orientiert"]);
+  eq("N7 Status: VII-Block nach Hirnnerven", lines.slice(4, 11), ["VII:", "rechts: unauffällig", "links:", "- Stirnast: paretisch", "- Lidschluss: signe de cils, Bell Phänomen", "- Nasolabialfalte: verstrichen", "- House Brackmann: III"]);
+  eq("N7 Status: danach VIII–XII und Extremitäten", [lines[11].slice(0, 20), lines[12].slice(0, 20), lines.length], ["VIII: Weber mittig, ", "Obere Extremitäten: ", 17]);
+  eq("N7 Status: rechts betroffen", T(S, st({ seite: "rechts", hb: "II" })), "Neurologischer Status\nVII:\nrechts:\n- House Brackmann: II\nlinks: unauffällig");
+  eq("N7 Status: ohne VII-Angaben kein VII-Block", T(S, st({ caput: "x" })), "Neurologischer Status\nCaput: x");
+  const zc = s => mod("zus").fields[0].chips(id => id === "status" ? s : null)[0][1];
+  eq("N7 Zusfg aus dem Status", [zc(st({ seite: "links", hb: "III" })), zc(st())],
+    ["Periphere Facialisparese links (House-Brackmann III) ohne Red Flags", "Periphere Facialisparese [rechts/links] (House-Brackmann [ ]) ohne Red Flags"]);
+  eq("N7 Prozedere-Überschriften", T(mod("proc"), st({ jetzt: "- Labor 330:\n- HNO-Vorstellung", aufkl: "- über Prognose aufgeklärt" })),
+    "Prozedere jetzt\n- Labor 330:\n- HNO-Vorstellung\n\nErfolgte Aufklärungen\n- über Prognose aufgeklärt");
+  eq("N7 Hinweise nur am Knopf", mod("proc").fields[0].chips.filter(c => c[2]).map(c => c[1]), ["Ophthalmologische Vorstellung", "HNO-Vorstellung"]);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

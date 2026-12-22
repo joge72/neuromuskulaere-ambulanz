@@ -9,6 +9,9 @@
   NMA.data = NMA.data || {};
 
   const AREA = { href: "nfa.html", label: "Notfallambulanz" };
+  /* Vitalwerte (Zahlenfelder), auch für Seiten mit eigener Briefform */
+  const VITAL = () => [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "bpm" }, { k: "spo2", l: "SpO2", unit: "%" },
+    { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp", unit: "°C", dec: true }];
 
   /* Alle Abschnitte einer NFA-Seite, für jede Seite neu erzeugt (o: siehe NMA.nfa.seite) */
   function basis(o) {
@@ -20,8 +23,7 @@
         { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
         { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
         { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil",
-          vals: [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "bpm" }, { k: "spo2", l: "SpO2", unit: "%" },
-            { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp", unit: "°C", dec: true }] },
+          vals: VITAL() },
         { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
           chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
         { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
@@ -150,6 +152,7 @@
    *   o.zus, o.proc: weitere Knöpfe [Knopfname, Text], vor den allgemeinen
    *   o.wvAus:   „Jederzeit WV bei Bedarf …“ startet abgewählt */
   NMA.nfa = {
+    area: AREA, vital: VITAL,
     seite(o) {
       const modules = basis(o), ohne = o.ohne || [];
       modules.forEach(m => {

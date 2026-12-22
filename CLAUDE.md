@@ -15,7 +15,7 @@ bei neuen Vereinbarungen aktualisieren.
     Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung
     (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
-    **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`),
+    **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -77,6 +77,12 @@ bei neuen Vereinbarungen aktualisieren.
   „regelmäßige Einnahme?“; Zusfg „Habitualzustand“; Prozedere-Knöpfe des Nutzers, ohne WV-Zeile;
   Abschnitt „Aufklärung“ (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall),
   standardmäßig im Brief.
+- `daten/nfa-n7.js` N.VII nach Vorlage des Nutzers, **eigene Briefform** (nicht `NMA.nfa.seite`):
+  Überschriften ohne Doppelpunkt (Modul `colon: false`), ausgeschriebene Abschnitte (Eigenanamnese, Frühere
+  Erkrankungen, Dauermedikation, Allergien, Metalle), Status in Prosa mit Knopf „Alles unauffällig“ (Modul `allDef`),
+  VII-Block aus Knöpfen (Seite, Stirnast, Lidschluss, Nasolabialfalte, Mundwinkel, House-Brackmann; Felder `silent`,
+  Brieftext über `text(s)`), Zusammenfassung übernimmt Seite und House-Brackmann (Knöpfe als Funktion, `deps`),
+  Prozedere jetzt / Weitere empfohlene Maßnahmen / Erfolgte Aufklärungen.
 - `tests/run.js` – Rechen- und Textregeln; Brieftext der Formulare über `NMA.form.text` (reine Funktion),
   NFA-Briefformat und gemeinsame Basis sind abgedeckt.
 
@@ -94,6 +100,11 @@ bei neuen Vereinbarungen aktualisieren.
 - Das KIS hat **nur ein Feld** für den Brief: kein „Kopieren pro Abschnitt“.
 
 ## Offene Punkte (Erinnerungsliste)
+
+0. **NFA N.VII prüfen lassen**: „Facialisblute“ (Wortlaut unklar), „mit der Patientin“ (fest weiblich),
+   „Augenast bereits vor zwei Tagen betroffen“ (fallbezogen) im Aufklärungstext; von Claude: Knöpfe
+   „plegisch“, „ausgespart“, „Lagophthalmus“, „spontan herabhängend“, „bei Kontraktion zurückbleibend“,
+   „keine“ bei FK/Med; Augen- und HNO-Vorstellung mit Hinweis am Knopf wie bei Epi.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

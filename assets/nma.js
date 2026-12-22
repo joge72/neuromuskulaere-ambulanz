@@ -208,12 +208,14 @@
 
   function formTextOf(m, s, visFn = () => true) {
     const out = [];
+    const col = m.colon === false ? "" : ":";   // colon: false = Überschriften ohne Doppelpunkt („Eigenanamnese“ ↵ Text)
     let chain = false, lastId = null, lastHead = null;
     m.fields.filter(visFn).forEach(f => {
+      if (f.silent) return;   // nur Eingabe, steht über ein anderes Feld (text) im Brief
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
         const sub = f.o.filter(([k]) => s.on[f.id + ":" + k] && (s.f[f.id + ":" + k] || "").trim()).map(([k, l]) => `${l}:\n${s.f[f.id + ":" + k].trim()}`);
-        if (sub.length) out.push(`${f.tl || f.l}:\n${sub.join("\n")}`);
+        if (sub.length) out.push(`${f.tl || f.l}${col}\n${sub.join("\n")}`);
         return;
       }
       if (f.type === "meds") {
@@ -227,6 +229,8 @@
       if (f.type === "toggle" && !s.on[f.id]) return;
       let v = (s.f[f.id] || "").trim();
       if (f.type === "toggle" && f.tpl && !v) v = " ";   // eingeschaltet, aber ohne Text: nur der Satzteil
+      // text: Brieftext aus mehreren Feldern berechnen (z. B. VII-Befund)
+      if (f.text) v = (f.text(s) || "").trim();
       // sum: Punktwert aus Teilen, z. B. „GCS: 15 (Eyes 4/Verbal 5/Motor 6)“; unvollständig ohne Summe
       if (f.type === "sum") {
         const got = f.parts.map(p => [p, s.f[`${f.id}:${p.k}`]]).filter(x => x[1]);
@@ -251,7 +255,7 @@
       // head: Zeilen gesammelt unter einer Überschrift („A:“ ↵ Text ↵ „Onset: akut“ ↵ „Dauer: …“)
       if (f.head) {
         const line = f.nolabel ? v : `${label}: ${v}`;
-        if (lastHead === f.head && out.length) out[out.length - 1] += "\n" + line; else out.push(`${f.head}:\n${line}`);
+        if (lastHead === f.head && out.length) out[out.length - 1] += "\n" + line; else out.push(`${f.head}${col}\n${line}`);
         lastHead = f.head; lastId = f.id;
         return;
       }
@@ -262,7 +266,7 @@
       if (f.joinPrev && lastId === f.joinPrev && out.length) { out[out.length - 1] += `, ${f.tl || f.l} ${v}`; lastId = f.id; return; }
       lastId = f.id;
       // Im Brief steht jede Überschrift in einer eigenen Zeile, der Text beginnt darunter (inline: „FK: keine“)
-      const t = f.nolabel ? v : `${f.tl || f.l}:${f.inline || f.type === "choice" ? " " : "\n"}${v}`;
+      const t = f.nolabel ? v : f.inline || f.type === "choice" ? `${f.tl || f.l}: ${v}` : `${f.tl || f.l}${col}\n${v}`;
       // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
       if (f.nolabel && out.length) out[out.length - 1] += "\n" + t; else out.push(t);
     });
@@ -552,6 +556,7 @@
   function formBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
+    if (m.allDef) h += `<div class="m-tools"><button type="button" class="btn small" data-act="fdefall" data-m="${m.id}" data-key="${m.id}|defall">${u.esc(m.allDef)}</button></div>`;
     const one = (f, noLab) => {
       const val = s.f[f.id] || "";
       if (f.type === "toggle") {
@@ -594,10 +599,11 @@
       const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">${u.esc(f.defLabel || "unauffällig")}</button>` : "";
       // lastChip: feste letzte Zeile (z. B. „Jederzeit WV bei Bedarf …“), standardmäßig an
       const lastBtn = f.lastChip ? `<button type="button" class="chip pick" data-act="flast" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|last|${f.id}" aria-pressed="${!s.on["nolast:" + f.id]}" title="${u.esc(f.lastChip[1])}">${u.esc(f.lastChip[0])}</button>` : "";
-      const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief, Hinweis]
+      const chipList = typeof f.chips === "function" ? f.chips(id => ST[id]) : (f.chips || []);
+      const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${chipList.map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief, Hinweis]
         return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}</div>` : "";
       // Hinweise zu Knöpfen (nur zur Information, nicht im Brief), sichtbar auch am Tablet
-      const hints = (f.chips || []).filter(c => Array.isArray(c) && c[2]);
+      const hints = chipList.filter(c => Array.isArray(c) && c[2]);
       const hintBox = hints.length ? `<ul class="ff-hints">${hints.map(c => `<li><b>${u.esc(c[0])}:</b> ${u.esc(c[2])}</li>`).join("")}</ul>` : "";
       const vals = f.vals ? `<div class="vals">${f.vals.map(c => {
         const inp = (k, ph) => `<input type="text" inputmode="${c.dec ? "decimal" : "numeric"}" data-m="${m.id}" data-f="${f.id}:${k}" data-key="${m.id}|f|${f.id}:${k}" value="${u.esc(s.f[f.id + ":" + k] || "")}"${ph ? ` placeholder="${ph}"` : ""} aria-label="${u.esc(c.l)}${ph ? " " + ph : ""}">`;
@@ -741,7 +747,7 @@
   }
 
   function refreshDeps(changed) {
-    MODS().filter(x => x.deps && x.id !== changed).forEach(x => x.type === "custom" ? (active(x) && renderModule(x.id)) : refreshResult(x.id));
+    MODS().filter(x => x.deps && x.id !== changed).forEach(x => x.type === "custom" || x.type === "form" ? (active(x) && renderModule(x.id)) : refreshResult(x.id));
   }
 
   function refreshResult(id) {
@@ -958,6 +964,7 @@
         case "rowdel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "meddel": s.list[id].splice(+b.dataset.idx, 1); break;
         case "fpick": s.on[id] ? delete s.on[id] : (s.on[id] = true); break;
+        case "fdefall": m.fields.forEach(f => { if (f.def && !(s.f[f.id] || "").trim()) s.f[f.id] = f.def; }); break;
         case "summax": {
           const f = m.fields.find(x => x.id === id);
           f.parts.forEach(p => { s.f[`${id}:${p.k}`] = String(Math.max(...p.o.map(o => o[0]))); });
