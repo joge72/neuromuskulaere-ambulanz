@@ -19,7 +19,7 @@ bei neuen Vereinbarungen aktualisieren.
     **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
     **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`), **MS-Schub** (`nfa-ms.html`, `daten/nfa-ms.js`),
     **Schwindel** (`nfa-schwindel.html`, `daten/nfa-schwindel.js`), **Stroke** (`nfa-stroke.html`, `daten/nfa-stroke.js`),
-    **TLOC** (`nfa-tloc.html`, `daten/nfa-tloc.js`),
+    **TLOC** (`nfa-tloc.html`, `daten/nfa-tloc.js`), **Befundbesprechung** (`nfa-bb.html`, `daten/nfa-bb.js`) – alle NFA-Seiten fertig,
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -134,6 +134,9 @@ bei neuen Vereinbarungen aktualisieren.
   neurologische Ursache.“/„Kein Hinweis auf internistische Ursache.“), Freitext „V.a. epileptisches Geschehen“;
   Verlauf-Hinweise Labor (Synkope/Epi), CCT, Interne; Zusfg-Knöpfe (Reflexsynkope mit Green-flags-Hinweis, orthostatisch,
   kardial, epileptisch, unklar); Prozedere: KFZ-Verbot (Text der Vorlage), Synkopenabklärung ng, EEG; ohne WV-Zeile.
+- `daten/nfa-bb.js` Befundbesprechung nach Vorgabe: Satz „Pat. kommt zur Befundbesprechung, siehe eJournal NE von [ ] vom [ ].“
+  (zwei Felder), Befunde per Anklicken (Liste mit Normaltexten, im Brief „Befunde:“ ↵ „> EEG: unauffällig“), Zusfg und
+  Prozedere wie auf den anderen Seiten (ohne Ankunft/Vitalparameter, weil nicht vorgegeben).
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -199,6 +202,9 @@ bei neuen Vereinbarungen aktualisieren.
 
 0h. **NFA TLOC prüfen lassen** (von Claude): Knöpfe bei Dauer, Reorientierung, Position/Aktivität, „keiner/keine/
    unauffällig“, Sätze bei „nein“/„ja“, Zusfg-Knöpfe, Green flags als Hinweis am Knopf „V.a. Reflexsynkope“.
+
+0i. **NFA Befundbesprechung prüfen lassen** (von Claude): Liste der Befunde (EEG, cMRT, MRT WS, CCT, CTA, Labor, Liquor,
+   NLG/EMG, EP, US-HG, TTE, 24h-EKG, 24h-RR, HNO, Augen, Sonstiges) und Normaltexte, Zusfg-Knopf „Befunde unauffällig“.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

@@ -319,6 +319,7 @@ table.grid tbody th{font-weight:400}
 .ff-sub .ff-chips{margin-top:2px}
 #m-anamnese .ff-inline{grid-template-columns:10em 1fr}
 #m-koma .ff-inline{grid-template-columns:14em 1fr}   /* NFA Koma: Komastatus bündig */
+#m-anlass .ff-inline{grid-template-columns:10em 1fr}   /* NFA Befundbesprechung: Felder bündig */
 @media (max-width:560px){.ff-inline{display:block}.ff-inline .ff-l{margin:0 0 4px}}   /* Handy: Beschriftung über dem Feld */
 /* Punktwert aus Teilen (GCS) */
 .sum-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}

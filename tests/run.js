@@ -16,6 +16,7 @@ require("../daten/nfa-ms.js");
 require("../daten/nfa-schwindel.js");
 require("../daten/nfa-stroke.js");
 require("../daten/nfa-tloc.js");
+require("../daten/nfa-bb.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -688,6 +689,19 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const ps = st(); mod("proc").init(ps);
   eq("TLOC ohne WV-Zeile", T(mod("proc"), ps), "");
   eq("TLOC Zusfg: Green flags als Hinweis", mod("zus").fields[0].chips[0][2].startsWith("Green flags"), true);
+}
+
+/* NFA Befundbesprechung */
+{
+  const { form } = globalThis.NMA, P = data.nfaBb, T = form.text;
+  const mod = id => P.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  eq("BB Abschnitte", P.modules.map(m => m.id), ["anlass", "befunde", "zus", "proc"]);
+  eq("BB Satz mit Feldern", T(mod("anlass"), st({ von: "Dr. Muster", vom: "12.12.2026" })), "Pat. kommt zur Befundbesprechung, siehe eJournal NE von Dr. Muster vom 12.12.2026.");
+  eq("BB Satz mit Platzhaltern", T(mod("anlass"), st()), "Pat. kommt zur Befundbesprechung, siehe eJournal NE von [XY] vom [Datum].");
+  eq("BB Befunde wie Verlauf", T(mod("befunde"), st({ "bef:eeg": "unauffällig", "bef:cmrt": "keine Akutpathologie" }, { "bef:eeg": true, "bef:cmrt": true })),
+    "Befunde:\n> EEG: unauffällig\n> cMRT: keine Akutpathologie");
+  eq("BB Prozedere wie überall", T(mod("proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);
