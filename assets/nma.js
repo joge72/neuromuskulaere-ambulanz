@@ -581,7 +581,7 @@
       if (f.type === "toggle") {
         const on = !!s.on[f.id];
         return `<div class="ff"><button type="button" class="btn small${on ? " primary" : ""}" data-act="ftog" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|t|${f.id}" aria-pressed="${on}">${on ? "✓ " : "+ "}${u.esc(f.l)}</button>
-          ${on ? `<div class="ff-in">${area(m, f.id, f.l, val, f.rows || 2)}</div>` : ""}</div>`;
+          ${on && !f.noArea ? `<div class="ff-in">${area(m, f.id, f.l, val, f.rows || 2)}</div>` : ""}</div>`;   // noArea: nur Schalter
       }
       if (f.type === "meds") {
         const list = s.list[f.id] || [];
@@ -640,7 +640,7 @@
       return `<div class="ff${f.inline ? " ff-inline" : ""}">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${hintBox}${area(m, f.id, f.l, val, f.rows)}${vals}</div>`;
     };
     // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)
-    h += m.fields.filter(vis).map(f => {
+    h += m.fields.filter(vis).filter(f => !f.when || f.when(s)).map(f => {   // when: Feld nur unter Bedingung zeigen
       if (!f.collapsible) return one(f, false);
       const open = !!s.on["open:" + f.id];
       return `<div class="ff ff-coll"><button type="button" class="btn small${open ? " primary" : ""}" data-act="fopen" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|o|${f.id}" aria-pressed="${open}" aria-expanded="${open}">${open ? "✓ " : "+ "}${u.esc(f.l)}</button>

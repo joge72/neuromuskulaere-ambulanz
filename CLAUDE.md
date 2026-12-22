@@ -102,7 +102,11 @@ bei neuen Vereinbarungen aktualisieren.
 - `daten/nfa-ms.js` MS-Schub nach Vorlage auf der Basis: „A:“ mit Kein akuter Beginn, Onset und Pseudoschub-Abfrage
   per ja/nein (Uhthoff-Phänomen, Fieber/Temperaturanstieg); Verlauf: Labor mit Hinweis „Labor 330, Hstix
   (Infektausschluss), C/P“, Harnstix neu; Prozedere: HDMP-Schema als mehrzeiliger Knopf (Kontraindikationen als
-  Hinweis), Zw Schädel-MRT (+ WS), Kontrolle MS-Ambulanz; ohne WV-Zeile. Gerüst: mehrzeilige Knöpfe (Text mit „\n“).
+  Hinweis), „MRT ng“ = „cMRT + HWS + KM im ng Bereich, Zuweisung ausgehändigt“, Kontrolle MS-Ambulanz „nach vorheriger
+  telefonischer Terminvereinbarung unter 01 40400 31240“ (Wortlaut Nutzer); **Fortführung HDMP**: Schalter, dann Datum,
+  Ort (Akutambulanz für Neurologie, Leitstelle 6A / Erstversorgungsambulanz des AKH) und „Zuweisung ausgehändigt“ →
+  eine Prozedere-Zeile; ohne WV-Zeile. Gerüst: mehrzeilige Knöpfe (Text mit „\n“), Feld `when` (nur unter Bedingung
+  sichtbar), Schalter ohne Textfeld (`noArea`).
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des

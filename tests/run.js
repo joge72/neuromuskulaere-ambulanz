@@ -599,6 +599,13 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("MS HDMP: Schema im Brief, Kontraindikationen nur als Hinweis", [hd[1].split("\n").length, hd[1].includes("KI"), hd[2]], [3, false, "nach Ausschluss KI: Labor, DM, Glaukom, nicht kontrollierbare Hypertonie"]);
   const ps = st(); mod("proc").init(ps);
   eq("MS ohne WV-Zeile", T(mod("proc"), ps), "");
+  const pc = mod("proc").fields[0].chips.map(c => c[1]);
+  eq("MS Prozedere-Texte vom Nutzer", [pc.includes("cMRT + HWS + KM im ng Bereich, Zuweisung ausgehändigt"), pc.includes("Kontrolle in der MS-Ambulanz nach vorheriger telefonischer Terminvereinbarung unter 01 40400 31240")], [true, true]);
+  const pf = st({ proc: "- cMRT + HWS + KM im ng Bereich, Zuweisung ausgehändigt", fortAm: "23.12.", fortOrt: "Erstversorgungsambulanz des AKH", fortZw: "ausgehändigt" }, { fort: true }); mod("proc").init(pf);
+  eq("MS Fortführung HDMP als Zeile im Prozedere", T(mod("proc"), pf), "Prozedere:\n- cMRT + HWS + KM im ng Bereich, Zuweisung ausgehändigt\n"
+    + "- Fortführung der HDMP-Therapie (1g Methylprednisolon ad 250ml NaCl 0,9% + 40mg Pantoloc p.o.) am 23.12. an der Erstversorgungsambulanz des AKH, Zuweisung ausgehändigt");
+  const pl = st({ fortAm: "23.12." }); mod("proc").init(pl);
+  eq("MS Fortführung aus: keine Zeile", T(mod("proc"), pl), "");
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);
