@@ -17,6 +17,7 @@ bei neuen Vereinbarungen aktualisieren.
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
     **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
+    **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -91,6 +92,12 @@ bei neuen Vereinbarungen aktualisieren.
   im Verlauf**, die Angaben nur als Hinweis am Knopf: CT + CTA + CTP (neu, „Basilaristhrombose, Percheron“),
   cMRT („Enzephalitis“), Labor („Labor 330 inkl. BZ, Ammoniak“), Triageharn (neu, ohne Hinweis). Hinweise = Fragestellung.
   Allgemeine Regel: Untersuchungen der Nutzervorlagen gehören in den Verlauf, Indikationen und Details sind Hinweise.
+- `daten/nfa-lumbago.js` Lumbago nach Vorlage auf der Basis: „A:“ mit kein akuter Onset, Seit, Auslöser, Schmerzen,
+  Schwäche, Sensibilitätsstörung und Red Flags per ja/nein (Blasen-/Mastdarm, Reithose, Fieber/Infekt/Trauma; alle „nein“
+  = Sätze der Vorlage, Gruppenfeld `nein`); FK–SS ohne RF/SA; **eigener NST** mit den Normaltexten der Vorlage
+  („Alles unauffällig“); Verlauf mit Restharnmessung (neu) und Therapie-Knopf „Infusion“ (`o.normal`);
+  Zusfg „Dzt. kein sensomotorisches Defizit.“; Prozedere-Knöpfe der Vorlage, Rezepte je Zeile („Rp/ …“),
+  eigene WV-Zeile statt der allgemeinen.
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -142,6 +149,10 @@ bei neuen Vereinbarungen aktualisieren.
 
 0c. **NFA Kopfschmerz prüfen lassen** (von Claude): Anamnese-Knöpfe (außer Kranioautonomes Syndrom, Lage/Ruhe),
    Red-Flag-Wortlaut im Brief, wo die Zusfg-Vorlage keinen hat, Satz „Red Flags positiv: …“, Schmerzmitteltage-Stufen.
+
+0d. **NFA Lumbago prüfen lassen** (von Claude): Knöpfe bei Auslöser, Schmerzen, Schwäche, Sensibilitätsstörung;
+   Restharn-Normaltext; Infusion und Restharn im Verlauf statt Prozedere; Reihenfolge FK–SS (Vorlage: Med, All, Met, FK, SS);
+   Lasègue fehlt im NST der Vorlage (nachfragen).
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

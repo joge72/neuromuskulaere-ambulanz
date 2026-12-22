@@ -317,7 +317,7 @@ table.grid tbody th{font-weight:400}
 .val input{width:3.7em;font:inherit;font-size:.93rem;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center}
 .val input:focus{border-color:var(--accent);outline:none}
 .ff-sub .ff-chips{margin-top:2px}
-#m-anamnese .ff-inline{grid-template-columns:8em 1fr}
+#m-anamnese .ff-inline{grid-template-columns:10em 1fr}
 #m-koma .ff-inline{grid-template-columns:14em 1fr}   /* NFA Koma: Komastatus bündig */
 @media (max-width:560px){.ff-inline{display:block}.ff-inline .ff-l{margin:0 0 4px}}   /* Handy: Beschriftung über dem Feld */
 /* Punktwert aus Teilen (GCS) */

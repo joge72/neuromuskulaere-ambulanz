@@ -31,7 +31,7 @@
     ]}];
 
   /* Verlauf: Untersuchungen anklicken, je ein Textfeld; im Brief „> vBGA: unauffällig“.
-   * o.verlauf: weitere Punkte, o.hinweis: { Schlüssel: Hinweis am Knopf (nicht im Brief) } */
+   * o.verlauf: weitere Punkte, o.normal: { Schlüssel: [Knöpfe] }, o.hinweis: { Schlüssel: Hinweis am Knopf (nicht im Brief) } */
   const VERLAUF = (o = {}) => ({ type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
     fields: [{ id: "unt", type: "picks", l: "Verlauf", nolabelUi: true, line: "> ",
       // [Schlüssel, Name, Normaltexte, Hinweis]: CCT, cMRT und Labor vom Nutzer, die übrigen Normaltexte von Claude entworfen
@@ -42,6 +42,7 @@
         ["nc", "Neurochirurgie-Vorstellung", ["kein neurochirurgischer Handlungsbedarf"]]]
         .concat(o.verlauf || [], [["ther", "Therapie"],
           ["reeval", "Re-Evaluation", [["gebessert", "Beschwerden gebessert"], ["sistiert", "Beschwerden sistiert"], ["unverändert", "Beschwerden unverändert"]]]])
+        .map(x => o.normal && o.normal[x[0]] ? [x[0], x[1], o.normal[x[0]].concat(x[2] || []), x[3]] : x)   // o.normal: weitere Normaltext-Knöpfe
         .map(x => o.hinweis && o.hinweis[x[0]] ? [x[0], x[1], x[2], o.hinweis[x[0]]] : x) }] });
 
   /* Prozedere: Knöpfe der Seite (o.proc) vor den gemeinsamen; feste letzte Zeile WV (o.wvAus: startet aus) */

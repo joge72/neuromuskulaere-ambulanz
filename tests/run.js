@@ -11,6 +11,7 @@ require("../daten/nfa-epi.js");
 require("../daten/nfa-n7.js");
 require("../daten/nfa-koma.js");
 require("../daten/nfa-ks.js");
+require("../daten/nfa-lumbago.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -553,6 +554,29 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("KS Eigenanamnese nur ausgefüllte Zeilen", T(mod("anamnese"), A.anamnese), "Eigenanamnese\n- Schmerzcharakter: drückend\n- NRS: 6\n- Schmerzmitteltage pro Monat: ≥ 15");
   eq("KS Status-Normaltexte geglättet", [mod("status").fields.find(f => f.id === "hn").def.includes("isokor") && mod("status").fields.find(f => f.id === "hn").def.includes("symmetrisch, Phonation"), mod("status").fields.find(f => f.id === "sens").def.includes("Empfindlichkeit,")], [true, true]);
   eq("KS Vitalparameter wie überall", mod("anamnese").fields.find(f => f.id === "vit").def, "bland, siehe Triageblatt, insbesondere kein Fieber");
+}
+
+/* NFA Lumbago */
+{
+  const { form } = globalThis.NMA, L = data.nfaLumbago, T = form.text;
+  const mod = id => L.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  eq("Lumbago Abschnitte", L.modules.map(m => m.id), ["anamnese", "vg", "nst", "verlauf", "zus", "proc"]);
+  eq("Lumbago A-Zeilen in Reihenfolge der Vorlage", mod("anamnese").fields.map(f => f.id), ["kommt", "mit", "begl", "vit", "a", "onset", "seit", "ausl", "schm", "schw", "sens", "rfl", "bef"]);
+  eq("Lumbago FK–SS ohne RF und SA", mod("vg").fields.map(f => f.id), ["fk", "med", "all", "met", "ss"]);
+  const nein = { "rfl:bm": "nein", "rfl:reit": "nein", "rfl:fieber": "nein", "rfl:infekt": "nein", "rfl:trauma": "nein" };
+  eq("Lumbago A: alle Red Flags nein = Sätze der Vorlage", T(mod("anamnese"), st({ onset: "kein akuter Onset", seit: "3 Tagen", ...nein })),
+    "A:\nkein akuter Onset\nSeit: 3 Tagen\nKeine Mastdarm-/Blasenfunktionsstörung.\nReithose frei, Reithosensensibilität erhalten anamnestisch.\nKein Fieber/Infekt/Trauma.");
+  eq("Lumbago A: Trauma ja, Rest der Gruppe verneint", T(mod("anamnese"), st({ ...nein, "rfl:trauma": "ja", "rfl:reit": "" })),
+    "A:\nKeine Mastdarm-/Blasenfunktionsstörung.\nFieber und Infekt verneint.\nTrauma angegeben.");
+  const nst = T(mod("nst"), st(Object.fromEntries(mod("nst").fields.map(f => [f.id, f.def])))).split("\n");
+  eq("Lumbago NST nach Vorlage", [nst[0], nst[1], nst[3].slice(0, 25), nst.length], ["NST: Wach, orientiert, kooperativ.", "HWS frei beweglich, kein Meningismus", "HN: GF fp unauffällig, PE", 9]);
+  const ther = mod("verlauf").fields[0].o.find(o => o[0] === "ther")[2][0];
+  eq("Lumbago Verlauf: Restharn und Infusion", T(mod("verlauf"), st({ "unt:restharn": "kein relevanter Restharn", "unt:ther": ther[1] }, { "unt:restharn": true, "unt:ther": true })),
+    "Verlauf:\n> Restharnmessung: kein relevanter Restharn\n> Therapie: Elomel 500ml + 75mg Diclobene + 50mg Tramal + 10mg Paspertin + 5mg Gewacalm iv");
+  const ps = st(); mod("proc").init(ps);
+  eq("Lumbago Prozedere: eigene WV-Zeile statt der allgemeinen", [T(mod("proc"), ps), mod("proc").fields[0].chips.length], ["", 17]);
+  eq("Allgemein Verlauf-Therapie weiter ohne Knöpfe", data.nfaAllgemein.modules.find(m => m.id === "verlauf").fields[0].o.find(o => o[0] === "ther")[2], undefined);
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);
