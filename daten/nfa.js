@@ -117,7 +117,8 @@
     fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true }] };
   const proc = { type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
     fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
-      chips: [["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]],
+      chips: [["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
+        ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]],
       lastChip: ["WV bei Bedarf", "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] };
 
   NMA.data.nfaAllgemein = {
