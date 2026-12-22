@@ -102,7 +102,7 @@ bei neuen Vereinbarungen aktualisieren.
    Adipositas), Leitsymptom-Knöpfe (Schwindel, Kopfschmerz, Rückenschmerz, Krampfanfall, Schwäche,
    Sensibilitätsstörung, Sprachstörung, Sehstörung, Bewusstseinsstörung), SA-Knöpfe (selbstständig, lebt allein, lebt mit Angehörigen, Pflegeheim), Schnellknöpfe
    „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle, Verlauf-Normaltexte
-   (vBGA, Labor, EKG, cMRT ausgenommen, Liquor, EEG, HNO/Augen/Innere „unauffällig“, CCT + CTA
+   („unauffällig“ bei vBGA, Labor, EKG, Liquor, EEG, HNO, Augen, Innere; CCT + CTA
    „keine Akutpathologie“, Neurochirurgie „kein neurochirurgischer Handlungsbedarf“), Re-Evaluation
    „Beschwerden gebessert/sistiert/unverändert“. Verlauf-Punkte EKG, Liquor, EEG, Neurochirurgie,
    Therapie und Re-Evaluation nach „ja“ des Nutzers ergänzt (bei Bedarf wieder entfernen).
