@@ -471,6 +471,9 @@
   /* ---------- Formular: Textfelder, aufklappbare Felder, Vorschlags-Knöpfe, Befundauswahl ---------- */
   const area = (m, key, label, val, rows) => `<textarea id="${m.id}-${key}" rows="${rows || 2}" data-m="${m.id}" data-f="${u.esc(key)}" data-key="${m.id}|f|${u.esc(key)}" aria-label="${u.esc(label)}">${u.esc(val || "")}</textarea>`;
 
+  /* Einträge eines Feldes mit Knöpfen, durch Komma getrennt („akut“ ist nicht in „nicht akut“ enthalten) */
+  const items = t => String(t || "").split(/,\s*/).map(x => x.trim()).filter(Boolean);
+  const hasItem = (t, v) => items(t).includes(v);
   function formBody(m) {
     const s = ST[m.id];
     let h = m.intro ? `<p class="m-intro">${m.intro}</p>` : "";
@@ -508,7 +511,7 @@
       // lastChip: feste letzte Zeile (z. B. „Jederzeit WV bei Bedarf …“), standardmäßig an
       const lastBtn = f.lastChip ? `<button type="button" class="chip pick" data-act="flast" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|last|${f.id}" aria-pressed="${!s.on["nolast:" + f.id]}" title="${u.esc(f.lastChip[1])}">${u.esc(f.lastChip[0])}</button>` : "";
       const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief]
-        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${val.includes(v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}${lastBtn}</div>` : "";
+        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v) : hasItem(val, v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}${lastBtn}</div>` : "";
       return `<div class="ff${f.inline ? " ff-inline" : ""}">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}</div>`;
     };
     // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)
@@ -523,7 +526,7 @@
 
   function formText(m) {
     const s = ST[m.id], out = [];
-    let chain = false;
+    let chain = false, lastId = null;
     m.fields.filter(vis).forEach(f => {
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
@@ -555,6 +558,9 @@
         return;
       }
       chain = false;
+      // joinPrev: in dieselbe Zeile wie die vorige Angabe („Leitsymptom: Schwindel, Onset vor drei Tagen“)
+      if (f.joinPrev && lastId === f.joinPrev && out.length) { out[out.length - 1] += `, ${f.tl || f.l} ${v}`; lastId = f.id; return; }
+      lastId = f.id;
       // Im Brief steht jede Überschrift in einer eigenen Zeile, der Text beginnt darunter (inline: „FK: keine“)
       const t = f.nolabel ? v : `${f.tl || f.l}:${f.inline || f.type === "choice" ? " " : "\n"}${v}`;
       // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
@@ -920,7 +926,7 @@
             s.f[id] = lines.join("\n");
             break;
           }
-          if (cur.includes(v)) s.f[id] = cur.replace(v, "").replace(/^[\s,]+|[\s,]+$/g, "").replace(/,\s*,/g, ",");
+          if (hasItem(cur, v)) s.f[id] = items(cur).filter(x => x !== v).join(", ");
           else s.f[id] = cur ? cur.replace(/[\s,.;]*$/, "") + ", " + v : v;
           break;
         }

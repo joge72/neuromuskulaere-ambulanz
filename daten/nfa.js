@@ -16,7 +16,9 @@
       { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
       { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
       { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil" },
-      { id: "onset", type: "choice", l: "Onset", o: ["akut", "nicht akut"] },
+      { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
+        chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
+      { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
       { id: "a", type: "area", l: "A", rows: 4, chipLines: true, chipPrefix: "",
         chips: [["Absolute Sprachbarriere", "Absolute Sprachbarriere."], ["Relative Sprachbarriere", "Relative Sprachbarriere."]] },
       { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 }

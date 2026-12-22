@@ -58,7 +58,7 @@ bei neuen Vereinbarungen aktualisieren.
   Einzeiler „FK: …“ (Formularfeld `inline`, Modul `tight`), „NST: …“ in derselben Zeile (`titleInline`),
   Statuszeilen mit Komma (`join: ", "`, `br` = neuer Satz), Auswahlknöpfe (`type: "choice"`),
   feste letzte Prozedere-Zeile (`lastChip`). Reihenfolge: Pat. kommt/Ankunft/In Begleitung, Vitalparameter,
-  Onset, A, Bisherige Befunde, FK–SA, NST, Verlauf (vBGA, Labor, CCT, CCT + CTA, cMRT, HNO-, Augen-,
+  Leitsymptom + Onset (eine Zeile: „Leitsymptom: Schwindel, Onset vor drei Tagen“, `joinPrev`), A, Bisherige Befunde, FK–SA, NST, Verlauf (vBGA, Labor, CCT, CCT + CTA, cMRT, HNO-, Augen-,
   Innere-Vorstellung), Zusfg, Prozedere.
 - `tests/run.js` – Rechen- und Textregeln
 
@@ -91,6 +91,7 @@ bei neuen Vereinbarungen aktualisieren.
 7. **NFA**: Prozedere Allgemein vom Nutzer: „Neuro ng“, „cMRT ng“. Zusfg-Knopf „Nichts“ vom Nutzer.
    Inhalte der übrigen acht Unterseiten vom Nutzer erfragen. Bei Allgemein prüfen lassen
    (von Claude entworfen): Knöpfe für auffällige NST-Befunde, RF-Knöpfe (aHT, DM, HLP, Nikotin, VHF,
-   Adipositas), SA-Knöpfe (selbstständig, lebt allein, lebt mit Angehörigen, Pflegeheim), Schnellknöpfe
+   Adipositas), Leitsymptom-Knöpfe (Schwindel, Kopfschmerz, Rückenschmerz, Krampfanfall, Schwäche,
+   Sensibilitätsstörung, Sprachstörung, Sehstörung, Bewusstseinsstörung), SA-Knöpfe (selbstständig, lebt allein, lebt mit Angehörigen, Pflegeheim), Schnellknöpfe
    „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle.
    Kürzel laut Nutzer: Met = Metalle, SS = Schwangerschaft, SA = Sozialanamnese.
