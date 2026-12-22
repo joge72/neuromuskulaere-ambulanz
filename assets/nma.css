@@ -329,3 +329,6 @@ table.grid tbody th{font-weight:400}
 .ff-sum .seg button{padding:5px 10px;font-size:.85rem}
 .ff-inline .seg{justify-self:start}
 .sum-row{flex-wrap:nowrap;align-items:flex-start}.sum-row .sum-l{flex:none;padding-top:5px}
+/* Hinweise zu Knöpfen (nicht im Brief) */
+.ff-hints{margin:0 0 8px;padding:6px 10px 6px 26px;font-size:.84rem;color:var(--muted);background:var(--bg);border-radius:8px}
+.ff-hints li{margin:2px 0}

@@ -119,6 +119,7 @@ bei neuen Vereinbarungen aktualisieren.
    Kürzel laut Nutzer: Met = Metalle, SS = Schwangerschaft, SA = Sozialanamnese.
 8. **NFA Epi** klären: Empfehlungen bei erneutem Anfall, 4. Punkt („Wiedererlangen oder sich während des
    Anfalls verletzen oder Erbrechen ist die Rettung zu verständigen“) ist unvollständig, Wortlaut vom
-   Nutzer erfragen. Prozedere „CCT …“, „MRT …“, „Levetiracetam (Niere?)“ lesen sich wie Hinweise für die
-   Ärztin/den Arzt: so in den Brief oder nur als Hinweis am Knopf? Von Claude entworfen: GCS-Beschreibungen,
+   Nutzer erfragen. Entschieden: CCT, MRT, Levetiracetam sind **nur Hinweise am Knopf** (Knopf-Format
+   [Name, Text im Brief, Hinweis]; Hinweis sichtbar unter den Knöpfen, nicht im Brief); Brief „- CCT“, „- MRT“,
+   „- Levetiracetam [Dosis]“ (letzteres von Claude). Von Claude entworfen: GCS-Beschreibungen,
    Knöpfe „ja“/„nein“, EKG „unauffällig“.

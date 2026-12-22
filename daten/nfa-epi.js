@@ -1,6 +1,7 @@
 /* NFA Epi: Vorlage des Nutzers auf der gemeinsamen Basis (daten/nfa.js)
  * Texte wörtlich vom Nutzer (Tippfehler geglättet). Von Claude entworfen (vom Nutzer zu prüfen):
- * GCS-Beschreibungen, Knöpfe „ja“/„nein“ und EKG „unauffällig“. */
+ * GCS-Beschreibungen, Knöpfe „ja“/„nein“, EKG „unauffällig“, Brieftext „Levetiracetam [Dosis]“.
+ * Prozedere-Knöpfe: [Knopfname, Text im Brief, Hinweis (nur am Knopf, nicht im Brief)]. */
 (function (root) {
   "use strict";
   const NMA = root.NMA;
@@ -47,12 +48,12 @@
     proc: [
       ["Labor", "Labor 330 (CK) + BGA (Laktat) + C2-Spiegel"],
       ["Elomel", "1L Elomel (+100mg Thiamin 2 Ampullen iv bei Alkoholabusus)"],
-      ["CCT", "CCT bei Kopftrauma, erstmaligem Anfall (falls nicht weitere Symptome wie KS, Sehstörung etc. V.a. SVT)"],
-      ["MRT", "MRT bei Herpesenzephalitis, SVT oder unklarer Läsion"],
+      ["CCT", "CCT", "bei Kopftrauma, erstmaligem Anfall (falls nicht weitere Symptome wie KS, Sehstörung etc. V.a. SVT)"],
+      ["MRT", "MRT", "bei Herpesenzephalitis, SVT oder unklarer Läsion"],
       ["EEG", "Zw EEG ad 6A Neurologie, danach Befundbesprechung in der neurologischen Akutambulanz (Leitstelle 6A)"],
       ["Frisium", "Rp/ Frisium 10 mg 1/2-1/2-1/2 (Tag 1-2), 1/2-0-1/2 (Tag 3-4), 0-0-1/2 (Tag 5-6), danach absetzen"],
       ["Fahrverbot", "KFZ-Fahrverbot und Verhaltensmaßnahmen besprochen"],
-      ["Levetiracetam", "Levetiracetam (Niere?)"]
+      ["Levetiracetam", "Levetiracetam [Dosis]", "Niere?"]
     ],
     wvAus: true,
     extra: [["proc", aufklaerung]]

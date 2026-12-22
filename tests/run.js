@@ -449,6 +449,9 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("Epi Med-Beschriftung", [mod("vg").fields.find(f => f.id === "med").l, T(mod("vg"), st({ med: "Levetiracetam 500 mg 1-0-1" }))], ["Med (regelmäßige Einnahme?)", "Med: Levetiracetam 500 mg 1-0-1"]);
   const p = st(); mod("proc").init(p);
   eq("Epi ohne WV-Zeile", T(mod("proc"), { ...p, f: { proc: "- Labor 330 (CK) + BGA (Laktat) + C2-Spiegel" } }), "Prozedere:\n- Labor 330 (CK) + BGA (Laktat) + C2-Spiegel");
+  const pc = mod("proc").fields[0].chips, chip = n => pc.find(c => c[0] === n);
+  eq("Epi Hinweise nur am Knopf", [chip("CCT").slice(1), chip("MRT")[1], chip("Levetiracetam").slice(1)],
+    [["CCT", "bei Kopftrauma, erstmaligem Anfall (falls nicht weitere Symptome wie KS, Sehstörung etc. V.a. SVT)"], "MRT", ["Levetiracetam [Dosis]", "Niere?"]]);
   eq("Epi Zusfg-Knopf zuerst", mod("zus").fields[0].chips[0][1], "Dzt. kein fokal-neurologisches Defizit, Pat. wieder im Habitualzustand.");
   const a = st(); mod("aufkl").init(a);
   eq("Epi Aufklärung standardmäßig im Brief", Object.keys(a.on), ["fahr", "verh", "erneut"]);

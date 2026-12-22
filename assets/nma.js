@@ -594,12 +594,15 @@
       const defBtn = f.def ? `<button type="button" class="chip nrm-btn" data-act="fdef" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|d|${f.id}" aria-pressed="${val.includes(f.def)}">${u.esc(f.defLabel || "unauffällig")}</button>` : "";
       // lastChip: feste letzte Zeile (z. B. „Jederzeit WV bei Bedarf …“), standardmäßig an
       const lastBtn = f.lastChip ? `<button type="button" class="chip pick" data-act="flast" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|last|${f.id}" aria-pressed="${!s.on["nolast:" + f.id]}" title="${u.esc(f.lastChip[1])}">${u.esc(f.lastChip[0])}</button>` : "";
-      const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief]
-        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v) : hasItem(val, v)}" title="${u.esc(v)}">${u.esc(lab)}</button>`; }).join("")}${lastBtn}</div>` : "";
+      const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${(f.chips || []).map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief, Hinweis]
+        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}</div>` : "";
+      // Hinweise zu Knöpfen (nur zur Information, nicht im Brief), sichtbar auch am Tablet
+      const hints = (f.chips || []).filter(c => Array.isArray(c) && c[2]);
+      const hintBox = hints.length ? `<ul class="ff-hints">${hints.map(c => `<li><b>${u.esc(c[0])}:</b> ${u.esc(c[2])}</li>`).join("")}</ul>` : "";
       const vals = f.vals ? `<div class="vals">${f.vals.map(c => {
         const inp = (k, ph) => `<input type="text" inputmode="${c.dec ? "decimal" : "numeric"}" data-m="${m.id}" data-f="${f.id}:${k}" data-key="${m.id}|f|${f.id}:${k}" value="${u.esc(s.f[f.id + ":" + k] || "")}"${ph ? ` placeholder="${ph}"` : ""} aria-label="${u.esc(c.l)}${ph ? " " + ph : ""}">`;
         return `<span class="val"><b>${u.esc(c.l)}</b>${c.pair ? inp(c.k, "sys") + "/" + inp(c.k + "2", "dia") : inp(c.k)}<span>${u.esc(c.unit)}</span></span>`; }).join("")}</div>` : "";
-      return `<div class="ff${f.inline ? " ff-inline" : ""}">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${area(m, f.id, f.l, val, f.rows)}${vals}</div>`;
+      return `<div class="ff${f.inline ? " ff-inline" : ""}">${f.nolabelUi || noLab ? "" : `<label class="ff-l" for="${m.id}-${f.id}">${u.esc(f.l)}</label>`}${chips}${hintBox}${area(m, f.id, f.l, val, f.rows)}${vals}</div>`;
     };
     // collapsible: Abschnitt erst nach Klick sichtbar (z. B. bei Verlaufskontrollen überspringen)
     h += m.fields.filter(vis).map(f => {
