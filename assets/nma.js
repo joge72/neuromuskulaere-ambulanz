@@ -628,7 +628,7 @@
       const lastBtn = f.lastChip ? `<button type="button" class="chip pick" data-act="flast" data-m="${m.id}" data-i="${f.id}" data-key="${m.id}|last|${f.id}" aria-pressed="${!s.on["nolast:" + f.id]}" title="${u.esc(f.lastChip[1])}">${u.esc(f.lastChip[0])}</button>` : "";
       const chipList = typeof f.chips === "function" ? f.chips(id => ST[id]) : (f.chips || []);
       const chips = f.chips || f.def || f.lastChip ? `<div class="ff-chips">${defBtn}${chipList.map(c => { const [lab, v] = Array.isArray(c) ? c : [c, c];   // [Knopfname, Text im Brief, Hinweis]
-        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}</div>` : "";
+        return `<button type="button" class="chip pick" data-act="fchip" data-m="${m.id}" data-i="${f.id}" data-v="${u.esc(v)}" data-key="${m.id}|c|${f.id}|${u.esc(lab)}" aria-pressed="${f.chipLines ? (v.includes("\n") ? val.includes((f.chipPrefix ?? "- ") + v) : val.split("\n").some(x => x.trim() === (f.chipPrefix ?? "- ") + v)) : hasItem(val, v)}" title="${u.esc(Array.isArray(c) && c[2] ? c[2] : v)}">${u.esc(lab)}${Array.isArray(c) && c[2] ? " ⓘ" : ""}</button>`; }).join("")}${lastBtn}</div>` : "";
       // Hinweise zu Knöpfen (nur zur Information, nicht im Brief), sichtbar auch am Tablet
       const hints = chipList.filter(c => Array.isArray(c) && c[2]);
       const pv = f.vorschau ? f.vorschau(id => ST[id]) : "";   // vorschau: berechneter Brieftext (z. B. Red Flags), über dem Textfeld
@@ -1016,7 +1016,12 @@
           const v = b.dataset.v;
           if (f.chipLines) {
             // je Knopf eine eigene Zeile „- …“ (z. B. Procedere); zweiter Klick nimmt sie wieder heraus
-            const lines = cur ? cur.split("\n") : [], line = (f.chipPrefix ?? "- ") + v, i = lines.findIndex(x => x.trim() === line);
+            const line = (f.chipPrefix ?? "- ") + v;
+            if (v.includes("\n")) {   // mehrzeiliger Baustein (z. B. Therapieschema): als Block hinzufügen/entfernen
+              s.f[id] = cur.includes(line) ? cur.replace(line, "").replace(/\n{2,}/g, "\n").trim() : (cur ? cur + "\n" : "") + line;
+              break;
+            }
+            const lines = cur ? cur.split("\n") : [], i = lines.findIndex(x => x.trim() === line);
             if (i >= 0) lines.splice(i, 1); else lines.push(line);
             s.f[id] = lines.join("\n");
             break;

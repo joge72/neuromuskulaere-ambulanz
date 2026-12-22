@@ -12,12 +12,12 @@ bei neuen Vereinbarungen aktualisieren.
   - **NMA** – Neuromuskuläre Ambulanz, `nma.html`: Kacheln ALS, DM1, DM2, NDM sowie die alten
     Werkzeuge ALS-Symptomcheck und DM/NDM-Register (nur Namen, keine Beschreibungen).
   - **NFA** – Notfallambulanz, `nfa.html`: Kacheln
-    Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung
-    (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
+    Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung, MS-Schub
+    (Reihenfolge des Nutzers; MS-Schub später als eigener Tab gewünscht, ans Ende gestellt). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
     **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
-    **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`),
+    **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`), **MS-Schub** (`nfa-ms.html`, `daten/nfa-ms.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -99,6 +99,10 @@ bei neuen Vereinbarungen aktualisieren.
   Zusfg „Dzt. kein sensomotorisches Defizit.“; Prozedere-Knöpfe der Vorlage, Rezepte je Zeile („Rp/ …“),
   eigene WV-Zeile statt der allgemeinen. Vom Nutzer: „Reithose frei.“ (statt Wiederholung), Knopf „Vorstellung
   Neurochirurgie“, Befundbesprechung „beim niedergelassenen Orthopäden“.
+- `daten/nfa-ms.js` MS-Schub nach Vorlage auf der Basis: „A:“ mit Kein akuter Beginn, Onset und Pseudoschub-Abfrage
+  per ja/nein (Uhthoff-Phänomen, Fieber/Temperaturanstieg); Verlauf: Labor mit Hinweis „Labor 330, Hstix
+  (Infektausschluss), C/P“, Harnstix neu; Prozedere: HDMP-Schema als mehrzeiliger Knopf (Kontraindikationen als
+  Hinweis), Zw Schädel-MRT (+ WS), Kontrolle MS-Ambulanz; ohne WV-Zeile. Gerüst: mehrzeilige Knöpfe (Text mit „\n“).
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -154,6 +158,9 @@ bei neuen Vereinbarungen aktualisieren.
 0d. **NFA Lumbago prüfen lassen** (von Claude): Knöpfe bei Auslöser, Schmerzen, Schwäche, Sensibilitätsstörung;
    Restharn-Normaltext; Infusion und Restharn im Verlauf statt Prozedere; Reihenfolge FK–SS (Vorlage: Med, All, Met, FK, SS);
    Lasègue in der UE-Zeile auf Wunsch des Nutzers ergänzt.
+
+0e. **NFA MS-Schub prüfen lassen** (von Claude): Satz „Kein Uhthoff-Phänomen, kein Fieber/Temperaturanstieg.“,
+   Harnstix als eigener Verlauf-Punkt („unauffällig“), Kachel ans Ende gestellt; Vitalparameter wie überall vor „A:“.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

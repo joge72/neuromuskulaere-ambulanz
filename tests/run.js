@@ -12,6 +12,7 @@ require("../daten/nfa-n7.js");
 require("../daten/nfa-koma.js");
 require("../daten/nfa-ks.js");
 require("../daten/nfa-lumbago.js");
+require("../daten/nfa-ms.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -580,6 +581,24 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   const pt = mod("proc").fields[0].chips.map(c => c[1]);
   eq("Lumbago Prozedere: Neurochirurgie, Orthopäde", [pt.includes("Vorstellung Neurochirurgie"), pt.includes("danach Befundbesprechung beim niedergelassenen Orthopäden")], [true, true]);
   eq("Allgemein Verlauf-Therapie weiter ohne Knöpfe", data.nfaAllgemein.modules.find(m => m.id === "verlauf").fields[0].o.find(o => o[0] === "ther")[2], undefined);
+}
+
+/* NFA MS-Schub */
+{
+  const { form } = globalThis.NMA, M = data.nfaMs, T = form.text;
+  const mod = id => M.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  eq("MS Abschnitte", M.modules.map(m => m.id), ["anamnese", "vg", "nst", "verlauf", "zus", "proc"]);
+  eq("MS A-Zeilen", mod("anamnese").fields.map(f => f.id), ["kommt", "mit", "begl", "vit", "a", "beginn", "onset", "pseudo", "bef"]);
+  eq("MS A: Pseudoschub verneint", T(mod("anamnese"), st({ beginn: "Kein akuter Beginn", onset: "vor 5 Tagen", "pseudo:uhthoff": "nein", "pseudo:fieber": "nein" })),
+    "A:\nKein akuter Beginn\nOnset: vor 5 Tagen\nKein Uhthoff-Phänomen, kein Fieber/Temperaturanstieg.");
+  eq("MS A: Uhthoff ja", T(mod("anamnese"), st({ "pseudo:uhthoff": "ja", "pseudo:fieber": "nein" })), "A:\nFieber/Temperaturanstieg verneint.\nUhthoff-Phänomen angegeben.");
+  const vo = mod("verlauf").fields[0].o, h = k => vo.find(o => o[0] === k)[3];
+  eq("MS Verlauf-Hinweise", [h("labor"), h("hstix")], ["Labor 330, Hstix (Infektausschluss), C/P", "Infektausschluss"]);
+  const hd = mod("proc").fields[0].chips[0];
+  eq("MS HDMP: Schema im Brief, Kontraindikationen nur als Hinweis", [hd[1].split("\n").length, hd[1].includes("KI"), hd[2]], [3, false, "nach Ausschluss KI: Labor, DM, Glaukom, nicht kontrollierbare Hypertonie"]);
+  const ps = st(); mod("proc").init(ps);
+  eq("MS ohne WV-Zeile", T(mod("proc"), ps), "");
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);
