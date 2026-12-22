@@ -13,11 +13,13 @@
     type: "form", id: "anamnese", title: "Anamnese", short: "Anamnese",
     fields: [
       { id: "kommt", type: "choice", l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
-      { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: "kommt", alone: "Pat. kommt {}" },
-      { id: "a", type: "area", l: "A", rows: 4 },
+      { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
+      { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
+      { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil" },
       { id: "onset", type: "choice", l: "Onset", o: ["akut", "nicht akut"] },
-      { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 },
-      { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil" }
+      { id: "a", type: "area", l: "A", rows: 4, chipLines: true, chipPrefix: "",
+        chips: [["Absolute Sprachbarriere", "Absolute Sprachbarriere."], ["Relative Sprachbarriere", "Relative Sprachbarriere."]] },
+      { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 }
     ]
   };
 
@@ -105,6 +107,11 @@
     ]
   };
 
+  /* ---------- Verlauf: Untersuchungen anklicken, je ein Textfeld ---------- */
+  const verlauf = { type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
+    fields: [{ id: "unt", type: "picks", l: "Verlauf", nolabelUi: true,
+      o: [["vbga", "vBGA"], ["labor", "Labor"], ["cct", "CCT"], ["ccta", "CCT + CTA"], ["cmrt", "cMRT"], ["hno", "HNO-Vorstellung"], ["augen", "Augen-Vorstellung"], ["innere", "Innere-Vorstellung"]] }] };
+
   /* ---------- Zusammenfassung und Procedere ---------- */
   const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
     fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true }] };
@@ -115,6 +122,6 @@
 
   NMA.data.nfaAllgemein = {
     id: "nfa-allgemein", title: "Allgemein", area: AREA, visits: false,
-    modules: [anamnese, vorgeschichte, nst, zus, proc]
+    modules: [anamnese, vorgeschichte, nst, verlauf, zus, proc]
   };
 })(typeof window !== "undefined" ? window : globalThis);

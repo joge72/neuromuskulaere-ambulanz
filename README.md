@@ -10,7 +10,7 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 |---|---|
 | `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`), NMA oder NFA |
 | `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (außer Allgemein noch in Vorbereitung) |
-| `nfa-allgemein.html` | NFA Allgemein: Ankunft, A, Onset, Befunde, Vitalparameter; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
+| `nfa-allgemein.html` | NFA Allgemein: Ankunft (auch „in Begleitung …“), Vitalparameter, Onset, A (Knöpfe Sprachbarriere), Befunde; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Verlauf (Untersuchungen anklicken, je ein Textfeld); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
 | `nma.html` | Übersicht der Neuromuskulären Ambulanz |
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
 | `dm-ndm-register.html` | Registeraufnahme DM/NDM mit MRC-Kraftgraden, Procedere, Arztbrief-Text und Registerliste |

@@ -500,7 +500,7 @@
       }
       if (f.type === "picks") {
         const sel = f.o.filter(([k]) => s.on[f.id + ":" + k]);
-        return `<div class="ff">${noLab ? "" : `<label class="ff-l">${u.esc(f.l)}</label>`}
+        return `<div class="ff">${noLab || f.nolabelUi ? "" : `<label class="ff-l">${u.esc(f.l)}</label>`}
           <div class="ff-chips">${f.o.map(([k, l]) => `<button type="button" class="chip pick" data-act="fpick" data-m="${m.id}" data-i="${f.id}:${k}" data-key="${m.id}|p|${f.id}:${k}" aria-pressed="${!!s.on[f.id + ":" + k]}">${u.esc(l)}</button>`).join("")}</div>
           ${sel.map(([k, l]) => `<div class="ff-sub"><label class="ff-l" for="${m.id}-${f.id}:${k}">${u.esc(l)}</label>${area(m, f.id + ":" + k, l, s.f[f.id + ":" + k], 2)}</div>`).join("")}</div>`;
       }
@@ -523,7 +523,7 @@
 
   function formText(m) {
     const s = ST[m.id], out = [];
-    let last = null;
+    let chain = false;
     m.fields.filter(vis).forEach(f => {
       if (f.collapsible && !s.on["open:" + f.id]) return;
       if (f.type === "picks") {
@@ -541,18 +541,20 @@
       }
       if (f.type === "toggle" && !s.on[f.id]) return;
       let v = (s.f[f.id] || "").trim();
+      if (f.type === "toggle" && f.tpl && !v) v = " ";   // eingeschaltet, aber ohne Text: nur der Satzteil
       // lastChip: feste Zeile immer am Ende
       if (f.lastChip && !s.on["nolast:" + f.id]) v = (v ? v + "\n" : "") + (f.chipPrefix ?? "- ") + f.lastChip[1];
       if (!v) return;
       // tpl: Auswahl als Satzteil („Pat. kommt {}“); attach: an die vorige Angabe anhängen
       if (f.tpl || f.attach) {
-        const t = (f.tpl || "{}").replace("{}", v);
-        if (f.attach && last === f.attach) out[out.length - 1] = out[out.length - 1].replace(/\.$/, "") + " " + t + ".";
-        else out.push((f.alone ? f.alone.replace("{}", v) : t) + ".");
-        last = f.id;
+        const t = (f.tpl || "{}").replace("{}", v).replace(/\s+/g, " ").trim();
+        // attach: an den Satz der vorigen Auswahl anhängen („Pat. kommt gehend mit Rettung in Begleitung …“)
+        if (f.attach && chain) out[out.length - 1] = out[out.length - 1].replace(/\.$/, "") + " " + t + ".";
+        else out.push((f.alone ? f.alone.replace("{}", t) : t) + ".");
+        chain = true;
         return;
       }
-      last = f.id;
+      chain = false;
       // Im Brief steht jede Überschrift in einer eigenen Zeile, der Text beginnt darunter (inline: „FK: keine“)
       const t = f.nolabel ? v : `${f.tl || f.l}:${f.inline || f.type === "choice" ? " " : "\n"}${v}`;
       // nolabel: direkt unter den vorigen Absatz (z. B. Differenzialdiagnosen unter die Anamnese)
