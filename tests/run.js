@@ -13,6 +13,7 @@ require("../daten/nfa-koma.js");
 require("../daten/nfa-ks.js");
 require("../daten/nfa-lumbago.js");
 require("../daten/nfa-ms.js");
+require("../daten/nfa-schwindel.js");
 const { u, data, exam } = globalThis.NMA;
 let fail = 0, n = 0;
 function eq(name, got, exp) {
@@ -606,6 +607,33 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
     + "- Fortführung der HDMP-Therapie (1g Methylprednisolon ad 250ml NaCl 0,9% + 40mg Pantoloc p.o.) am 23.12. an der Erstversorgungsambulanz des AKH, Zuweisung ausgehändigt");
   const pl = st({ fortAm: "23.12." }); mod("proc").init(pl);
   eq("MS Fortführung aus: keine Zeile", T(mod("proc"), pl), "");
+}
+
+/* NFA Schwindel */
+{
+  const { form } = globalThis.NMA, P = data.nfaSchwindel, T = form.text;
+  const mod = id => P.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  eq("Schwindel Abschnitte", P.modules.map(m => m.id), ["anamnese", "vg", "nst", "verlauf", "zus", "proc"]);
+  eq("Schwindel A-Zeilen", mod("anamnese").fields.map(f => f.id), ["kommt", "mit", "begl", "vit", "a", "zeit", "dauer", "ausl", "qual", "erst", "veg", "bsym", "bef"]);
+  const Z = mod("anamnese").fields.find(f => f.id === "zeit");
+  eq("Schwindel TiTrATE: AVS-Hinweis mit KIT-Warnung", [Z.o.length, Z.hinw["akut anhaltend (AVS)"].includes("unauffälliger KIT beim AVS ist ein zentrales Zeichen")], [4, true]);
+  const Y = mod("anamnese").fields.find(f => f.id === "bsym"), nein = {};
+  Y.groups.forEach(g => g.items.forEach(([k]) => { nein["bsym:" + k] = "nein"; }));
+  eq("Schwindel Begleitsymptome alle nein", T(mod("anamnese"), st(nein)),
+    "A:\nKein neurologisches Defizit.\nKeine Hörminderung, kein Tinnitus, kein Ohrdruck.\nKein Kopf-/Nackenschmerz, kein Trauma.\nKein Fieber/Infekt.\nKein Hinweis auf internistische Ursache.");
+  eq("Schwindel Begleitsymptome: Doppelbilder ja", T(mod("anamnese"), st({ ...nein, "bsym:db": "ja" })).split("\n").slice(1, 3),
+    ["Sprechstörung, Schluckstörung, motorische Schwäche, Gefühlsstörung, Ungeschicklichkeit und Krampfanfälle verneint.", "Doppelbilder/Sehstörung angegeben."]);
+  const N = mod("nst"), groups = N.groups.map(g => g.title);
+  eq("Schwindel NST: vestibulär nach Hirnnerven", groups.slice(3, 6), ["Hirnnerven", "Vestibulär (HINTS)", "Lagerungsproben"]);
+  const vo = mod("verlauf").fields[0].o, h = k => (vo.find(o => o[0] === k) || [])[3];
+  eq("Schwindel Verlauf: Untersuchungen mit Hinweis", [h("mrtof"), h("ctaab"), h("labor"), h("innere"), vo.some(o => o[0] === "cmrt"), vo.some(o => o[0] === "befr")],
+    ["bei neurologischem (wenn auch transientem) Defizit, bei AVS und nicht sicherer HINTS examination", "bei V.a. vertebrobasiläre Stenosen", "Labor 330, evtl. TropT",
+      "bei V.a. internistische Ursache (Labor, EKG etc., Herzinfarkt?)", false, true]);
+  eq("Schwindel Zusfg-Knöpfe der Vorlage", mod("zus").fields[0].chips.slice(0, 2).map(c => c[1]),
+    ["Dzt. kein fokal-neurologisches Defizit, insbesondere keine cerebellären/Hirnstamm-Zeichen.", "Kein Hinweis auf zentrale Schwindelgenese."]);
+  eq("Schwindel eigener WV-Satz", T(mod("proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme/Verschlechterung der Beschwerden, Auftreten von neurologischem Defizit wie Sprach-/Sensibilitätsstörung).");
+  eq("Allgemein WV-Satz unverändert", T(data.nfaAllgemein.modules.find(m => m.id === "proc"), st()), "Prozedere:\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
 }
 
 console.log(`${n - fail}/${n} Tests bestanden`);

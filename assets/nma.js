@@ -598,7 +598,7 @@
       if (f.type === "choice") {
         // Auswahl per Knopf, ein zweiter Klick hebt sie wieder auf
         return `<div class="ff ff-choice${f.inline ? " ff-inline" : ""}">${noLab ? "" : `<span class="ff-l">${u.esc(f.l)}</span>`}<span class="seg" role="group" aria-label="${u.esc(f.l)}">${f.o.map(o =>
-          `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="${u.esc(o)}" data-key="${m.id}|f|${f.id}|${u.esc(o)}" aria-pressed="${val === o}">${u.esc(o)}</button>`).join("")}</span></div>`;
+          `<button type="button" data-act="seg" data-m="${m.id}" data-f="${f.id}" data-v="${u.esc(o)}" data-key="${m.id}|f|${f.id}|${u.esc(o)}" aria-pressed="${val === o}">${u.esc(o)}</button>`).join("")}</span>${f.hinw && f.hinw[val] ? `<div class="ff-hints ff-preview">${u.esc(f.hinw[val])}</div>` : ""}</div>`;   // hinw: Hinweis je Auswahl (nicht im Brief)
       }
       if (f.type === "yn") {
         // je Symptom ja/nein; alle müssen abgefragt werden, offene stehen darunter

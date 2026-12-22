@@ -18,6 +18,7 @@ bei neuen Vereinbarungen aktualisieren.
     **Epi** (`nfa-epi.html`, `daten/nfa-epi.js`), **N.VII** (`nfa-n7.html`, `daten/nfa-n7.js`, eigene Briefform),
     **Koma** (`nfa-koma.html`, `daten/nfa-koma.js`), **Kopfschmerz** (`nfa-ks.html`, `daten/nfa-ks.js`, eigene Briefform),
     **Lumbago** (`nfa-lumbago.html`, `daten/nfa-lumbago.js`), **MS-Schub** (`nfa-ms.html`, `daten/nfa-ms.js`),
+    **Schwindel** (`nfa-schwindel.html`, `daten/nfa-schwindel.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
     **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
     `NMA.nfa.seite({ … })` aus denselben Abschnitten plus eigenen Teilen (eigene Datei `daten/nfa-….js`).
@@ -107,6 +108,16 @@ bei neuen Vereinbarungen aktualisieren.
   Ort (Akutambulanz für Neurologie, Leitstelle 6A / Erstversorgungsambulanz des AKH) und „Zuweisung ausgehändigt“ →
   eine Prozedere-Zeile; ohne WV-Zeile. Gerüst: mehrzeilige Knöpfe (Text mit „\n“), Feld `when` (nur unter Bedingung
   sichtbar), Schalter ohne Textfeld (`noArea`).
+- `daten/nfa-schwindel.js` Schwindel nach Vorlage auf der Basis, **mit vereinbarten Verbesserungen**: „A:“ mit Zeitverlauf
+  nach TiTrATE (Auswahl mit Hinweis je Typ, Feld `hinw`; AVS: „unauffälliger KIT = zentrales Zeichen“), Dauer, Auslöser,
+  Qualität, Auftreten erstmalig/vorbekannt, Vegetativ; Begleitsymptome per ja/nein in fünf Gruppen (neurologisches Defizit,
+  Hörminderung/Tinnitus/Ohrdruck, Kopf-/Nackenschmerz/Trauma, Fieber/Infekt, internistische Zeichen; alle „nein“ = kurze
+  Sätze ohne Aufzählung); FK-Knöpfe PNP, Hypothyreose, Phobischer Schwankschwindel, HWS-Problematik; NST wie Basis plus
+  Zeilen „Vestibulär (HINTS)“ und „Lagerungsproben“ nach den Hirnnerven (Normaltexte des Nutzers); Verlauf: cMRT inkl.
+  MRA/TOF und CT + CTA ab Aortenbogen (statt cMRT/CCT + CTA, Indikationen als Hinweis), Labor- und Interne-Hinweis,
+  Befreiungsmanöver (Epley/Semont/Barbecue); Zusfg-Knöpfe: Sätze der Vorlage, BPLS, Neuritis vestibularis, V.a. zentral;
+  Prozedere: ambulante internistische Abklärung (zwei Zeilen der Vorlage zusammengelegt), cMRT im Intervall,
+  eigener WV-Satz (`o.wv`).
 - `daten/nfa-ks.js` Kopfschmerz, Vorlage des Nutzers **vereinfacht nach Absprache** (jede Frage nur an einer Stelle),
   Briefform wie N.VII; Ankunft/Vitalparameter („überall gleich“), Verlauf und Prozedere gemeinsam (`NMA.nfa.prozedere()`).
   Eigenanamnese: Freitext plus Zeilen „- Frage: Antwort“ mit Knöpfen, nur ausgefüllte im Brief; „Beginn“ + „Art des
@@ -165,6 +176,10 @@ bei neuen Vereinbarungen aktualisieren.
 
 0e. **NFA MS-Schub prüfen lassen** (von Claude): Satz „Kein Uhthoff-Phänomen, kein Fieber/Temperaturanstieg.“,
    Harnstix als eigener Verlauf-Punkt („unauffällig“), Kachel ans Ende gestellt; Vitalparameter wie überall vor „A:“.
+
+0f. **NFA Schwindel prüfen lassen** (von Claude): TiTrATE-Hinweise, Dauer-Knöpfe, „kein Auslöser“, Sätze bei „nein“,
+   Hörminderung/Tinnitus/Ohrdruck und Nackenschmerz, Befundknöpfe im vestibulären Status, Befreiungsmanöver-Knöpfe,
+   Diagnose-Knöpfe, Verlauf-Normaltexte bei cMRT inkl. MRA/TOF und CT + CTA ab Aortenbogen, geglätteter WV-Satz.
 
 1. **NDM-Texte prüfen lassen**: Procedere „Narkosehinweis“ und „Trigger Lähmungsattacken“ (von
    Claude entworfen).

@@ -51,7 +51,7 @@
     fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
       chips: (o.proc || []).concat([["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
         ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]]),
-      lastChip: ["WV bei Bedarf", "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] });
+      lastChip: ["WV bei Bedarf", o.wv || "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] });   // o.wv: eigener WV-Satz
 
   /* Alle Abschnitte einer NFA-Seite, für jede Seite neu erzeugt (o: siehe NMA.nfa.seite) */
   function basis(o) {
