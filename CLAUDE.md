@@ -62,12 +62,6 @@ bei neuen Vereinbarungen aktualisieren.
   o.aendern (z. B. Beschriftung), o.verlauf, o.zus, o.proc (weitere Knöpfe), o.wvAus (WV-Zeile startet aus).
   Gerüst dazu: `head` (Zeilen unter einer Überschrift, z. B. „A:“), `tight` (direkt unter ein anderes Feld),
   Feldtyp `sum` (Punktwert aus Teilen, z. B. GCS mit Knopf für den Höchstwert).
-- `daten/nfa-epi.js` Epi nach Vorlage des Nutzers: Bewusstsein (wach … komatös) und GCS unter den
-  Vitalparametern; unter „A:“ Onset, Dauer, Reorientierung, Bekannte Epilepsie, Auslöser, Symptomatischer
-  Anfall, Motorische Entäußerungen, Sezessus, Zungenbiss lateral; EKG vor FK; Med mit Hinweis
-  „regelmäßige Einnahme?“; Zusfg „Habitualzustand“; Prozedere-Knöpfe des Nutzers, ohne WV-Zeile;
-  Abschnitt „Aufklärung“ (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall),
-  standardmäßig im Brief.
   Brief im Format der Nutzervorlage: „Pat. kommt …“, „A:“ ↵ Text,
   Einzeiler „FK: …“ (Formularfeld `inline`, Modul `tight`), „NST: …“ in derselben Zeile (`titleInline`),
   Statuszeilen mit Komma (`join: ", "`, `br` = neuer Satz), Auswahlknöpfe (`type: "choice"`),
@@ -77,6 +71,12 @@ bei neuen Vereinbarungen aktualisieren.
   Vitalparameter: Text („stabil“) plus Zahlenfelder RR, HF, SpO2, BZ, Temp (Feld `vals`), im Brief
   „Vitalparameter: stabil (RR 160/90 mmHg, HF 88 bpm, BZ 110 mg/dl)“ (HF in bpm wie in der Epi-Vorlage). Verlauf: je Untersuchung Normaltext-Knöpfe
   (drittes Element in `o`), CCT „keine Akutpathologie“ und cMRT „unauffällig“ vom Nutzer.
+- `daten/nfa-epi.js` Epi nach Vorlage des Nutzers: Bewusstsein (wach … komatös) und GCS unter den
+  Vitalparametern; unter „A:“ Onset, Dauer, Reorientierung, Bekannte Epilepsie, Auslöser, Symptomatischer
+  Anfall, Motorische Entäußerungen, Sezessus, Zungenbiss lateral; EKG vor FK; Med mit Hinweis
+  „regelmäßige Einnahme?“; Zusfg „Habitualzustand“; Prozedere-Knöpfe des Nutzers, ohne WV-Zeile;
+  Abschnitt „Aufklärung“ (Fahrtauglichkeit, Verhaltensmaßnahmen, Empfehlungen bei erneutem Anfall),
+  standardmäßig im Brief.
 - `tests/run.js` – Rechen- und Textregeln; Brieftext der Formulare über `NMA.form.text` (reine Funktion),
   NFA-Briefformat und gemeinsame Basis sind abgedeckt.
 
