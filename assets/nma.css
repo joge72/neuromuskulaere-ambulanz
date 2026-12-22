@@ -308,6 +308,14 @@ table.grid tbody th{font-weight:400}
 /* Formular: Auswahlknöpfe und Einzeiler („FK: keine“) */
 .ff-choice .seg{flex-wrap:wrap}
 .ff-inline{display:grid;grid-template-columns:minmax(3.4em,max-content) 1fr;column-gap:10px;align-items:start}
-.ff-inline .ff-l{grid-row:span 2;margin:7px 0 0;font-size:.9rem;color:var(--ink)}
-.ff-inline .ff-chips,.ff-inline textarea{grid-column:2}
+.ff-inline .ff-l{grid-row:span 3;margin:7px 0 0;font-size:.9rem;color:var(--ink)}
+.ff-inline .ff-chips,.ff-inline textarea,.ff-inline .vals{grid-column:2}
+/* Zahlenfelder (Vitalwerte) */
+.vals{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.val{display:inline-flex;align-items:center;gap:4px;font-size:.9rem}
+.val span{color:var(--muted)}
+.val input{width:3.7em;font:inherit;font-size:.93rem;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center}
+.val input:focus{border-color:var(--accent);outline:none}
+.ff-sub .ff-chips{margin-top:2px}
 #m-anamnese .ff-inline{grid-template-columns:8em 1fr}   /* NFA: Vitalparameter, Leitsymptom, Onset bündig */
+@media (max-width:560px){.ff-inline{display:block}.ff-inline .ff-l{margin:0 0 4px}}   /* Handy: Beschriftung über dem Feld */

@@ -397,5 +397,37 @@ for (const k of ["als", "dm1", "dm2", "ndm"]) {
   eq("NFA erste Zeile fehlt, zweite beginnt groß", exam.briefLines(nst.groups, { x: { men: { sel: ["n"] } }, g: {} }), ["Kein Meningismus."]);
 }
 
+/* NFA: Brieftext der Formulare und gemeinsame Basis */
+{
+  const { form, nfa } = globalThis.NMA, P = data.nfaAllgemein, T = form.text;
+  const mod = (page, id) => page.modules.find(m => m.id === id);
+  const st = (f = {}, on = {}) => ({ f, on, list: {} });
+  const anam = mod(P, "anamnese");
+  eq("NFA Ankunft mit Begleitung", T(anam, st({ kommt: "liegend", mit: "mit Rettung", begl: "der Tochter" }, { begl: true })), "Pat. kommt liegend mit Rettung in Begleitung der Tochter.");
+  eq("NFA nur Begleitung", T(anam, st({}, { begl: true })), "Pat. kommt in Begleitung.");
+  eq("NFA Vitalwerte mit Text", T(anam, st({ vit: "stabil", "vit:rr": "160", "vit:rr2": "90", "vit:hf": "88", "vit:spo2": "97", "vit:bz": "110", "vit:temp": "36,8" })),
+    "Vitalparameter: stabil (RR 160/90 mmHg, HF 88/min, SpO2 97 %, BZ 110 mg/dl, Temp. 36,8 °C)");
+  eq("NFA Vitalwerte ohne Text", T(anam, st({ "vit:bz": "54" })), "Vitalparameter: BZ 54 mg/dl");
+  eq("NFA Leitsymptom mit Onset", T(anam, st({ leit: "Schwindel", onset: "vor drei Tagen" })), "Leitsymptom: Schwindel, Onset vor drei Tagen");
+  eq("NFA Onset allein", T(anam, st({ onset: "akut" })), "Onset: akut");
+  eq("NFA Reihenfolge Anamnese", T(anam, st({ kommt: "gehend", vit: "stabil", leit: "Kopfschmerz", onset: "akut", a: "Seit heute.", bef: "keine" })),
+    "Pat. kommt gehend.\n\nVitalparameter: stabil\n\nLeitsymptom: Kopfschmerz, Onset akut\n\nA:\nSeit heute.\n\nBisherige Befunde:\nkeine");
+  eq("NFA FK–SA untereinander", T(mod(P, "vg"), st({ fk: "keine", rf: "aHT, HLP", ss: "nein" })), "FK: keine\nRF: aHT, HLP\nSS: nein");
+  eq("NFA Verlauf in Listenreihenfolge, leere fehlen", T(mod(P, "verlauf"), st({ "unt:reeval": "Beschwerden gebessert", "unt:cct": "keine Akutpathologie" }, { "unt:reeval": true, "unt:cct": true, "unt:labor": true })),
+    "Verlauf:\nCCT:\nkeine Akutpathologie\nRe-Evaluation:\nBeschwerden gebessert");
+  eq("NFA Prozedere: WV am Ende", T(mod(P, "proc"), st({ proc: "- Vorstellung im niedergelassenen neurologischen Bereich empfohlen." })),
+    "Prozedere:\n- Vorstellung im niedergelassenen neurologischen Bereich empfohlen.\n- Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden).");
+  eq("NFA Prozedere: WV abgewählt", T(mod(P, "proc"), st({}, { "nolast:proc": true })), "");
+  eq("NFA Zusfg Nichts", T(mod(P, "zus"), st({ zus: "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf." })),
+    "Zusfg:\nKein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf.");
+  const S = nfa.seite({ id: "t", title: "Test", extra: [["nst", { type: "form", id: "x1", fields: [] }], ["nst", { type: "form", id: "x2", fields: [] }], ["proc", { type: "form", id: "x3", fields: [] }]],
+    verlauf: [["zz", "ZZ"]], proc: [["Eigen", "Eigener Satz."]] });
+  eq("NFA Basis: eigene Abschnitte an der richtigen Stelle", S.modules.map(m => m.id), ["anamnese", "vg", "nst", "x1", "x2", "verlauf", "zus", "proc", "x3"]);
+  eq("NFA Basis: eigene Untersuchung vor Therapie", mod(S, "verlauf").fields[0].o.slice(-3).map(o => o[0]), ["zz", "ther", "reeval"]);
+  eq("NFA Basis: eigener Prozedere-Knopf zuerst", mod(S, "proc").fields[0].chips.map(c => c[0]).slice(0, 2), ["Eigen", "Neuro ng"]);
+  eq("NFA Basis: Allgemein unverändert", [mod(P, "verlauf").fields[0].o.length, mod(P, "proc").fields[0].chips.length], [14, 5]);
+  eq("NFA Basis: Seiten teilen keine Abschnitte", S.modules[0] !== P.modules[0] && S.area.href === "nfa.html", true);
+}
+
 console.log(`${n - fail}/${n} Tests bestanden`);
 process.exit(fail ? 1 : 0);

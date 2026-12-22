@@ -1,6 +1,8 @@
-/* Notfallambulanz (NFA): Allgemein
+/* Notfallambulanz (NFA): gemeinsame Basis aller NFA-Seiten und die Seite „Allgemein“
  * Normaltexte wörtlich nach der Vorlage des Nutzers; die Knöpfe für auffällige Befunde und die
- * Procedere-Vorschläge hat Claude entworfen (vom Nutzer zu prüfen). */
+ * Procedere-Vorschläge hat Claude entworfen (vom Nutzer zu prüfen).
+ *
+ * Neue NFA-Seite: NMA.nfa.seite({ id, title, extra, verlauf, proc }) – siehe unten. */
 (function (root) {
   "use strict";
   const NMA = root.NMA = root.NMA || {};
@@ -8,124 +10,151 @@
 
   const AREA = { href: "nfa.html", label: "Notfallambulanz" };
 
-  /* ---------- Aufnahme und Anamnese ---------- */
-  const anamnese = {
-    type: "form", id: "anamnese", title: "Anamnese", short: "Anamnese",
-    fields: [
-      { id: "kommt", type: "choice", l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
-      { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
-      { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
-      { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil" },
-      { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
-        chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
-      { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
-      { id: "a", type: "area", l: "A", rows: 4, chipLines: true, chipPrefix: "",
-        chips: [["Absolute Sprachbarriere", "Absolute Sprachbarriere."], ["Relative Sprachbarriere", "Relative Sprachbarriere."]] },
-      { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 }
-    ]
+  /* Alle Abschnitte einer NFA-Seite, für jede Seite neu erzeugt (o: siehe NMA.nfa.seite) */
+  function basis(o) {
+    /* ---------- Aufnahme und Anamnese ---------- */
+    const anamnese = {
+      type: "form", id: "anamnese", title: "Anamnese", short: "Anamnese",
+      fields: [
+        { id: "kommt", type: "choice", l: "Pat. kommt", o: ["gehend", "sitzend", "liegend"], tpl: "Pat. kommt {}" },
+        { id: "mit", type: "choice", l: "Ankunft", o: ["mit Rettung", "selbstständig"], tpl: "{}", attach: true, alone: "Pat. kommt {}" },
+        { id: "begl", type: "toggle", l: "In Begleitung", rows: 1, tpl: "in Begleitung {}", attach: true, alone: "Pat. kommt {}" },
+        { id: "vit", type: "area", l: "Vitalparameter", rows: 1, inline: true, def: "stabil", defLabel: "stabil",
+          vals: [{ k: "rr", l: "RR", unit: "mmHg", pair: true }, { k: "hf", l: "HF", unit: "/min", sep: "" }, { k: "spo2", l: "SpO2", unit: "%" },
+            { k: "bz", l: "BZ", unit: "mg/dl" }, { k: "temp", l: "Temp.", unit: "°C", dec: true }] },
+        { id: "leit", type: "area", l: "Leitsymptom", rows: 1, inline: true,
+          chips: ["Schwindel", "Kopfschmerz", "Rückenschmerz", "Krampfanfall", "Schwäche", "Sensibilitätsstörung", "Sprachstörung", "Sehstörung", "Bewusstseinsstörung"] },
+        { id: "onset", type: "area", l: "Onset", rows: 1, inline: true, joinPrev: "leit", chips: ["akut", "nicht akut"] },
+        { id: "a", type: "area", l: "A", rows: 4, chipLines: true, chipPrefix: "",
+          chips: [["Absolute Sprachbarriere", "Absolute Sprachbarriere."], ["Relative Sprachbarriere", "Relative Sprachbarriere."]] },
+        { id: "bef", type: "area", l: "Bisherige Befunde", rows: 2 }
+      ]
+    };
+
+    /* ---------- Vorgeschichte: je eine Zeile ---------- */
+    const kurz = (id, def, chips) => ({ id, type: "area", l: id === "fk" ? "FK" : id.charAt(0).toUpperCase() + id.slice(1), rows: 1, inline: true, def, defLabel: def, chips });
+    const vorgeschichte = {
+      type: "form", id: "vg", title: "FK, RF, Med, All, Met, SS, SA", short: "FK–SA", kind: "Anamnese", tight: true,
+      fields: [
+        { ...kurz("fk", "keine"), l: "FK" },
+        { ...kurz("rf", "keine", ["aHT", "DM", "HLP", "Nikotin", "VHF", "Adipositas"]), l: "RF" },
+        kurz("med", "keine"),
+        { ...kurz("all", "keine bekannt"), l: "All" },
+        kurz("met", "keine"),   // Metalle (MRT)
+        { ...kurz("ss", "nein"), l: "SS" },   // Schwangerschaft
+        { ...kurz("sa", undefined, ["selbstständig", "lebt allein", "lebt mit Angehörigen", "Pflegeheim"]), l: "SA" }   // Sozialanamnese
+      ]
+    };
+
+    /* ---------- Neurostatus (NST) im Briefstil: eine Zeile je Gruppe, Befunde durch Komma getrennt ---------- */
+    const S = true;   // Seitenangabe möglich
+    const nst = {
+      type: "exam", style: "brief", id: "nst", title: "NST", short: "NST", textTitle: "NST", titleInline: true,
+      groups: [
+        { title: "Bewusstsein", prefix: "", join: ", ", items: [
+          { id: "vig", l: "Vigilanz", norm: "wach", nl: "wach", abn: "{}", o: [["somn", "somnolent"], ["sop", "soporös"], ["kom", "komatös"]] },
+          { id: "ori", l: "Orientierung", norm: "orientiert allseits", nl: "allseits", abn: "{} desorientiert", o: [["zeit", "zeitlich"], ["ort", "örtlich"], ["sit", "situativ"], ["pers", "zur Person"]] },
+          { id: "koop", l: "Kooperation", norm: "kooperativ", nl: "kooperativ", abn: "{}", o: [["eing", "eingeschränkt kooperativ"], ["nicht", "nicht kooperativ"], ["agit", "agitiert"]] }
+        ]},
+        { title: "HWS, Meningismus", prefix: "", join: ", ", items: [
+          { id: "hws", l: "HWS", norm: "HWS frei beweglich", nl: "frei", abn: "HWS {}", o: [["eing", "schmerzhaft eingeschränkt"]] },
+          { id: "men", l: "Meningismus", norm: "kein Meningismus", nl: "kein", abn: "{}", o: [["ja", "Meningismus"]] }
+        ]},
+        { title: "Sprache, Neglect", prefix: "", join: ", ", items: [
+          { id: "aph", l: "Aphasie", norm: "keine Aphasie", nl: "keine", abn: "{}", o: [["mot", "motorische Aphasie"], ["sens", "sensorische Aphasie"], ["glob", "globale Aphasie"], ["amn", "amnestische Aphasie"]] },
+          { id: "dys", l: "Dysarthrie", norm: "keine Dysarthrie", nl: "keine", abn: "{}", o: [["ja", "Dysarthrie"]] },
+          { id: "neg", l: "Neglect", norm: "kein Neglect", nl: "kein", abn: "{} {s}", side: S, o: [["ja", "Neglect"]] }
+        ]},
+        { title: "Hirnnerven", prefix: "HN", join: ", ", items: [
+          { id: "gf", l: "Gesichtsfeld", norm: "GF fp unauffällig", nl: "unauff.", abn: "GF: {} {s}", side: S, o: [["hemi", "homonyme Hemianopsie"], ["quad", "Quadrantenanopsie"]] },
+          { id: "pup", l: "Pupillen", norm: "Pupillen rund, isokor, mittelweit, LR prompt bei direkter/indirekter Belichtung", abn: "Pupillen: {} {s}", side: S,
+            o: [["aniso", "anisokor"], ["lrv", "LR verzögert"], ["lrf", "LR fehlend"], ["entr", "entrundet"]] },
+          { id: "okulo", l: "Okulomotorik", br: true, norm: "Okulomotorik frei und konjugiert", nl: "frei", abn: "Okulomotorik: {} {s}", side: S,
+            o: [["bp", "Blickparese"], ["dev", "Déviation conjuguée"], ["bbs", "Bulbusbewegungsstörung"]] },
+          { id: "db", l: "Doppelbilder", norm: "keine DB", nl: "keine", abn: "{}", o: [["ja", "Doppelbilder"]] },
+          { id: "nyst", l: "Nystagmus", norm: "kein path. Nystagmus", nl: "kein", abn: "{}", o: [["ja", "Nystagmus"]] },
+          { id: "sensG", l: "Sensibilität Gesicht", br: true, norm: "Sensibilität im Gesicht stgl normal", nl: "normal", abn: "Sensibilität im Gesicht: {} {s}", side: S, o: [["hyp", "Hypästhesie"]] },
+          { id: "fac", l: "Fazialis", norm: "kein Fazialisdefizit", nl: "kein", abn: "{} {s}", side: S, o: [["zentral", "zentrale Fazialisparese"], ["periph", "periphere Fazialisparese"]] },
+          { id: "kaud", l: "Kaudale HN", norm: "kaudale HN unauff.", nl: "unauff.", abn: "kaudale HN: {}", o: [["dysph", "Dysphagie"], ["gaumen", "Gaumensegelparese"], ["zunge", "Zungendeviation"]] }
+        ]},
+        { title: "Obere Extremitäten", prefix: "OE", join: ", ", items: [
+          { id: "trophOE", l: "Trophik", norm: "Trophik stgl unauff", nl: "unauff.", abn: "{} {s}", side: S, o: [["atr", "Atrophie"]] },
+          { id: "tonOE", l: "Tonus", norm: "Tonus stgl unauff", nl: "unauff.", abn: "Tonus {} {s}", side: S, o: [["spast", "spastisch erhöht"], ["rigor", "Rigor"], ["vermin", "vermindert"]] },
+          { id: "avv", l: "AVV", norm: "AVV ohne Pronieren/Absinken", nl: "unauff.", abn: "AVV: {} {s}", side: S, o: [["pron", "Pronieren"], ["abs", "Absinken"]] },
+          { id: "kraftOE", l: "Kraft", norm: "Kraft allseits KG 5", nl: "KG 5", abn: "Kraft {s} {}", side: S,
+            o: [["4", "KG 4"], ["3", "KG 3"], ["2", "KG 2"], ["1", "KG 1"], ["0", "KG 0"], ["prox", "proximal betont"], ["dist", "distal betont"]] },
+          { id: "fnv", l: "FNV", norm: "FNV bds zielsicher", nl: "zielsicher", abn: "FNV: {} {s}", side: S, o: [["dysm", "dysmetrisch"], ["int", "Intentionstremor"], ["par", "paresebedingt nicht verwertbar"]] },
+          { id: "diado", l: "Diadochokinese", norm: "Eudiadochokinese bds", nl: "unauff.", abn: "{} {s}", side: S, o: [["dys", "Dysdiadochokinese"]] },
+          { id: "fein", l: "Feinmotilität", norm: "Feinmotilität unauff", nl: "unauff.", abn: "Feinmotilität {} {s}", side: S, o: [["gest", "gestört"]] },
+          { id: "merOE", l: "MER", norm: "MER stgl mlh", nl: "stgl mlh", abn: "MER {} {s}", side: S, o: [["gest", "gesteigert"], ["abg", "abgeschwächt"], ["erl", "erloschen"]] },
+          { id: "pyrOE", l: "Knips/Trömner", norm: "Knips/Trömner bds neg", nl: "neg", abn: "{} {s}", side: S, o: [["pos", "Knips/Trömner positiv"]] }
+        ]},
+        { title: "Untere Extremitäten", prefix: "UE", join: ", ", items: [
+          { id: "trophUE", l: "Trophik", norm: "Trophik stgl unauff", nl: "unauff.", abn: "{} {s}", side: S, o: [["atr", "Atrophie"]] },
+          { id: "tonUE", l: "Tonus", norm: "Tonus stgl unauff", nl: "unauff.", abn: "Tonus {} {s}", side: S, o: [["spast", "spastisch erhöht"], ["rigor", "Rigor"], ["vermin", "vermindert"]] },
+          { id: "pv", l: "PV", norm: "PV ohne Absinken", nl: "unauff.", abn: "PV: {} {s}", side: S, o: [["abs", "Absinken"]] },
+          { id: "kraftUE", l: "Kraft", norm: "Kraft allseits KG 5", nl: "KG 5", abn: "Kraft {s} {}", side: S,
+            o: [["4", "KG 4"], ["3", "KG 3"], ["2", "KG 2"], ["1", "KG 1"], ["0", "KG 0"], ["prox", "proximal betont"], ["dist", "distal betont"]] },
+          { id: "khv", l: "KHV", norm: "KHV bds zielsicher", nl: "zielsicher", abn: "KHV: {} {s}", side: S, o: [["dysm", "dysmetrisch"], ["par", "paresebedingt nicht verwertbar"]] },
+          { id: "merUE", l: "MER", norm: "MER stgl mlh", nl: "stgl mlh", abn: "MER {} {s}", side: S, o: [["gest", "gesteigert"], ["abg", "abgeschwächt"], ["erl", "erloschen"]] },
+          { id: "lasegue", l: "Lasègue", norm: "Lasègue bds neg", nl: "neg", abn: "{} {s}", side: S, o: [["pos", "Lasègue positiv"]] },
+          { id: "bab", l: "Babinski", norm: "Babinski bds neg", nl: "neg", abn: "{} {s}", side: S, o: [["pos", "Babinski positiv"]] }
+        ]},
+        { title: "Sensibilität", prefix: "Sensibilität", join: ", ", items: [
+          { id: "sens", l: "Sensibilität", norm: "für feine Berührung stgl unauffällig", nl: "unauff.", abn: "{} {s}", side: S,
+            o: [["hyp", "Hypästhesie"], ["hemi", "Hemihypästhesie"], ["dys", "Dysästhesie"], ["pall", "Pallhypästhesie"]] }
+        ]},
+        { title: "Bewegungsfähigkeit", prefix: "Bewegungsfähigkeit", join: ", ", items: [
+          { id: "gangbild", l: "Gangbild", norm: "Gangbild unauff", nl: "unauff.", abn: "Gangbild {}", o: [["atakt", "ataktisch"], ["hemi", "hemiparetisch"], ["klein", "kleinschrittig"], ["breit", "breitbasig"], ["np", "nicht prüfbar"]] },
+          { id: "romberg", l: "Romberg/UTV", norm: "Romberg/UTV ohne gerichtete Zug-/Falltendenz", nl: "unauff.", abn: "Romberg/UTV: {} {s}", side: S,
+            o: [["zug", "gerichtete Zug-/Falltendenz"], ["schw", "ungerichtetes Schwanken"], ["np", "nicht prüfbar"]] },
+          { id: "strich", l: "Strichgang", norm: "Strichgang sicher", nl: "sicher", abn: "Strichgang {}", o: [["uns", "unsicher"], ["nm", "nicht möglich"]] },
+          { id: "zf", l: "Zehenballen-/Fersengang", norm: "Zehenballen-/Fersengang demonstrierbar", nl: "demonstrierbar", abn: "{} {s}", side: S,
+            o: [["z", "Zehenballengang erschwert"], ["f", "Fersengang erschwert"]] }
+        ]}
+      ]
+    };
+
+    /* ---------- Verlauf: Untersuchungen anklicken, je ein Textfeld ---------- */
+    const verlauf = { type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
+      fields: [{ id: "unt", type: "picks", l: "Verlauf", nolabelUi: true,
+        // [Schlüssel, Name, Normaltexte]: CCT und cMRT vom Nutzer, die übrigen Normaltexte von Claude entworfen
+        o: [["vbga", "vBGA", ["unauffällig"]], ["labor", "Labor", ["unauffällig"]], ["ekg", "EKG", ["unauffällig"]],
+          ["cct", "CCT", ["keine Akutpathologie"]], ["ccta", "CCT + CTA", ["keine Akutpathologie"]], ["cmrt", "cMRT", ["unauffällig"]],
+          ["liquor", "Liquor", ["unauffällig"]], ["eeg", "EEG", ["unauffällig"]],
+          ["hno", "HNO-Vorstellung", ["unauffällig"]], ["augen", "Augen-Vorstellung", ["unauffällig"]], ["innere", "Innere-Vorstellung", ["unauffällig"]],
+          ["nc", "Neurochirurgie-Vorstellung", ["kein neurochirurgischer Handlungsbedarf"]]]
+          .concat(o.verlauf || [], [["ther", "Therapie"],
+            ["reeval", "Re-Evaluation", [["gebessert", "Beschwerden gebessert"], ["sistiert", "Beschwerden sistiert"], ["unverändert", "Beschwerden unverändert"]]]]) }] };
+
+    /* ---------- Zusammenfassung und Procedere ---------- */
+    const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
+      fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true, chipLines: true, chipPrefix: "",
+        chips: [["Nichts", "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf."]] }] };
+    const proc = { type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
+      fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
+        chips: (o.proc || []).concat([["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
+          ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]]),
+        lastChip: ["WV bei Bedarf", "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] };
+
+    return [anamnese, vorgeschichte, nst, verlauf, zus, proc];
+  }
+
+  /* Eine NFA-Seite aus der gemeinsamen Basis (Aufbau wie Allgemein):
+   *   o.extra:   [[nach Abschnitt, Abschnitt], …] eigene Abschnitte, z. B. [["nst", nihss]]
+   *   o.verlauf: weitere Untersuchungen im Verlauf [Schlüssel, Name, Normaltexte], vor Therapie/Re-Evaluation
+   *   o.proc:    weitere Prozedere-Knöpfe [Knopfname, Satz], vor den allgemeinen */
+  NMA.nfa = {
+    seite(o) {
+      const modules = basis(o), nach = {};
+      (o.extra || []).forEach(([ref, m]) => {
+        const i = modules.findIndex(x => x.id === (nach[ref] || ref));
+        modules.splice(i < 0 ? modules.length : i + 1, 0, m);
+        nach[ref] = m.id;   // mehrere Abschnitte nach demselben bleiben in ihrer Reihenfolge
+      });
+      return { id: o.id, title: o.title, area: AREA, visits: false, modules };
+    }
   };
 
-  /* ---------- Vorgeschichte: je eine Zeile ---------- */
-  const kurz = (id, def, chips) => ({ id, type: "area", l: id === "fk" ? "FK" : id.charAt(0).toUpperCase() + id.slice(1), rows: 1, inline: true, def, defLabel: def, chips });
-  const vorgeschichte = {
-    type: "form", id: "vg", title: "FK, RF, Med, All, Met, SS, SA", short: "FK–SA", kind: "Anamnese", tight: true,
-    fields: [
-      { ...kurz("fk", "keine"), l: "FK" },
-      { ...kurz("rf", "keine", ["aHT", "DM", "HLP", "Nikotin", "VHF", "Adipositas"]), l: "RF" },
-      kurz("med", "keine"),
-      { ...kurz("all", "keine bekannt"), l: "All" },
-      kurz("met", "keine"),   // Metalle (MRT)
-      { ...kurz("ss", "nein"), l: "SS" },   // Schwangerschaft
-      { ...kurz("sa", undefined, ["selbstständig", "lebt allein", "lebt mit Angehörigen", "Pflegeheim"]), l: "SA" }   // Sozialanamnese
-    ]
-  };
-
-  /* ---------- Neurostatus (NST) im Briefstil: eine Zeile je Gruppe, Befunde durch Komma getrennt ---------- */
-  const S = true;   // Seitenangabe möglich
-  const nst = {
-    type: "exam", style: "brief", id: "nst", title: "NST", short: "NST", textTitle: "NST", titleInline: true,
-    groups: [
-      { title: "Bewusstsein", prefix: "", join: ", ", items: [
-        { id: "vig", l: "Vigilanz", norm: "wach", nl: "wach", abn: "{}", o: [["somn", "somnolent"], ["sop", "soporös"], ["kom", "komatös"]] },
-        { id: "ori", l: "Orientierung", norm: "orientiert allseits", nl: "allseits", abn: "{} desorientiert", o: [["zeit", "zeitlich"], ["ort", "örtlich"], ["sit", "situativ"], ["pers", "zur Person"]] },
-        { id: "koop", l: "Kooperation", norm: "kooperativ", nl: "kooperativ", abn: "{}", o: [["eing", "eingeschränkt kooperativ"], ["nicht", "nicht kooperativ"], ["agit", "agitiert"]] }
-      ]},
-      { title: "HWS, Meningismus", prefix: "", join: ", ", items: [
-        { id: "hws", l: "HWS", norm: "HWS frei beweglich", nl: "frei", abn: "HWS {}", o: [["eing", "schmerzhaft eingeschränkt"]] },
-        { id: "men", l: "Meningismus", norm: "kein Meningismus", nl: "kein", abn: "{}", o: [["ja", "Meningismus"]] }
-      ]},
-      { title: "Sprache, Neglect", prefix: "", join: ", ", items: [
-        { id: "aph", l: "Aphasie", norm: "keine Aphasie", nl: "keine", abn: "{}", o: [["mot", "motorische Aphasie"], ["sens", "sensorische Aphasie"], ["glob", "globale Aphasie"], ["amn", "amnestische Aphasie"]] },
-        { id: "dys", l: "Dysarthrie", norm: "keine Dysarthrie", nl: "keine", abn: "{}", o: [["ja", "Dysarthrie"]] },
-        { id: "neg", l: "Neglect", norm: "kein Neglect", nl: "kein", abn: "{} {s}", side: S, o: [["ja", "Neglect"]] }
-      ]},
-      { title: "Hirnnerven", prefix: "HN", join: ", ", items: [
-        { id: "gf", l: "Gesichtsfeld", norm: "GF fp unauffällig", nl: "unauff.", abn: "GF: {} {s}", side: S, o: [["hemi", "homonyme Hemianopsie"], ["quad", "Quadrantenanopsie"]] },
-        { id: "pup", l: "Pupillen", norm: "Pupillen rund, isokor, mittelweit, LR prompt bei direkter/indirekter Belichtung", abn: "Pupillen: {} {s}", side: S,
-          o: [["aniso", "anisokor"], ["lrv", "LR verzögert"], ["lrf", "LR fehlend"], ["entr", "entrundet"]] },
-        { id: "okulo", l: "Okulomotorik", br: true, norm: "Okulomotorik frei und konjugiert", nl: "frei", abn: "Okulomotorik: {} {s}", side: S,
-          o: [["bp", "Blickparese"], ["dev", "Déviation conjuguée"], ["bbs", "Bulbusbewegungsstörung"]] },
-        { id: "db", l: "Doppelbilder", norm: "keine DB", nl: "keine", abn: "{}", o: [["ja", "Doppelbilder"]] },
-        { id: "nyst", l: "Nystagmus", norm: "kein path. Nystagmus", nl: "kein", abn: "{}", o: [["ja", "Nystagmus"]] },
-        { id: "sensG", l: "Sensibilität Gesicht", br: true, norm: "Sensibilität im Gesicht stgl normal", nl: "normal", abn: "Sensibilität im Gesicht: {} {s}", side: S, o: [["hyp", "Hypästhesie"]] },
-        { id: "fac", l: "Fazialis", norm: "kein Fazialisdefizit", nl: "kein", abn: "{} {s}", side: S, o: [["zentral", "zentrale Fazialisparese"], ["periph", "periphere Fazialisparese"]] },
-        { id: "kaud", l: "Kaudale HN", norm: "kaudale HN unauff.", nl: "unauff.", abn: "kaudale HN: {}", o: [["dysph", "Dysphagie"], ["gaumen", "Gaumensegelparese"], ["zunge", "Zungendeviation"]] }
-      ]},
-      { title: "Obere Extremitäten", prefix: "OE", join: ", ", items: [
-        { id: "trophOE", l: "Trophik", norm: "Trophik stgl unauff", nl: "unauff.", abn: "{} {s}", side: S, o: [["atr", "Atrophie"]] },
-        { id: "tonOE", l: "Tonus", norm: "Tonus stgl unauff", nl: "unauff.", abn: "Tonus {} {s}", side: S, o: [["spast", "spastisch erhöht"], ["rigor", "Rigor"], ["vermin", "vermindert"]] },
-        { id: "avv", l: "AVV", norm: "AVV ohne Pronieren/Absinken", nl: "unauff.", abn: "AVV: {} {s}", side: S, o: [["pron", "Pronieren"], ["abs", "Absinken"]] },
-        { id: "kraftOE", l: "Kraft", norm: "Kraft allseits KG 5", nl: "KG 5", abn: "Kraft {s} {}", side: S,
-          o: [["4", "KG 4"], ["3", "KG 3"], ["2", "KG 2"], ["1", "KG 1"], ["0", "KG 0"], ["prox", "proximal betont"], ["dist", "distal betont"]] },
-        { id: "fnv", l: "FNV", norm: "FNV bds zielsicher", nl: "zielsicher", abn: "FNV: {} {s}", side: S, o: [["dysm", "dysmetrisch"], ["int", "Intentionstremor"], ["par", "paresebedingt nicht verwertbar"]] },
-        { id: "diado", l: "Diadochokinese", norm: "Eudiadochokinese bds", nl: "unauff.", abn: "{} {s}", side: S, o: [["dys", "Dysdiadochokinese"]] },
-        { id: "fein", l: "Feinmotilität", norm: "Feinmotilität unauff", nl: "unauff.", abn: "Feinmotilität {} {s}", side: S, o: [["gest", "gestört"]] },
-        { id: "merOE", l: "MER", norm: "MER stgl mlh", nl: "stgl mlh", abn: "MER {} {s}", side: S, o: [["gest", "gesteigert"], ["abg", "abgeschwächt"], ["erl", "erloschen"]] },
-        { id: "pyrOE", l: "Knips/Trömner", norm: "Knips/Trömner bds neg", nl: "neg", abn: "{} {s}", side: S, o: [["pos", "Knips/Trömner positiv"]] }
-      ]},
-      { title: "Untere Extremitäten", prefix: "UE", join: ", ", items: [
-        { id: "trophUE", l: "Trophik", norm: "Trophik stgl unauff", nl: "unauff.", abn: "{} {s}", side: S, o: [["atr", "Atrophie"]] },
-        { id: "tonUE", l: "Tonus", norm: "Tonus stgl unauff", nl: "unauff.", abn: "Tonus {} {s}", side: S, o: [["spast", "spastisch erhöht"], ["rigor", "Rigor"], ["vermin", "vermindert"]] },
-        { id: "pv", l: "PV", norm: "PV ohne Absinken", nl: "unauff.", abn: "PV: {} {s}", side: S, o: [["abs", "Absinken"]] },
-        { id: "kraftUE", l: "Kraft", norm: "Kraft allseits KG 5", nl: "KG 5", abn: "Kraft {s} {}", side: S,
-          o: [["4", "KG 4"], ["3", "KG 3"], ["2", "KG 2"], ["1", "KG 1"], ["0", "KG 0"], ["prox", "proximal betont"], ["dist", "distal betont"]] },
-        { id: "khv", l: "KHV", norm: "KHV bds zielsicher", nl: "zielsicher", abn: "KHV: {} {s}", side: S, o: [["dysm", "dysmetrisch"], ["par", "paresebedingt nicht verwertbar"]] },
-        { id: "merUE", l: "MER", norm: "MER stgl mlh", nl: "stgl mlh", abn: "MER {} {s}", side: S, o: [["gest", "gesteigert"], ["abg", "abgeschwächt"], ["erl", "erloschen"]] },
-        { id: "lasegue", l: "Lasègue", norm: "Lasègue bds neg", nl: "neg", abn: "{} {s}", side: S, o: [["pos", "Lasègue positiv"]] },
-        { id: "bab", l: "Babinski", norm: "Babinski bds neg", nl: "neg", abn: "{} {s}", side: S, o: [["pos", "Babinski positiv"]] }
-      ]},
-      { title: "Sensibilität", prefix: "Sensibilität", join: ", ", items: [
-        { id: "sens", l: "Sensibilität", norm: "für feine Berührung stgl unauffällig", nl: "unauff.", abn: "{} {s}", side: S,
-          o: [["hyp", "Hypästhesie"], ["hemi", "Hemihypästhesie"], ["dys", "Dysästhesie"], ["pall", "Pallhypästhesie"]] }
-      ]},
-      { title: "Bewegungsfähigkeit", prefix: "Bewegungsfähigkeit", join: ", ", items: [
-        { id: "gangbild", l: "Gangbild", norm: "Gangbild unauff", nl: "unauff.", abn: "Gangbild {}", o: [["atakt", "ataktisch"], ["hemi", "hemiparetisch"], ["klein", "kleinschrittig"], ["breit", "breitbasig"], ["np", "nicht prüfbar"]] },
-        { id: "romberg", l: "Romberg/UTV", norm: "Romberg/UTV ohne gerichtete Zug-/Falltendenz", nl: "unauff.", abn: "Romberg/UTV: {} {s}", side: S,
-          o: [["zug", "gerichtete Zug-/Falltendenz"], ["schw", "ungerichtetes Schwanken"], ["np", "nicht prüfbar"]] },
-        { id: "strich", l: "Strichgang", norm: "Strichgang sicher", nl: "sicher", abn: "Strichgang {}", o: [["uns", "unsicher"], ["nm", "nicht möglich"]] },
-        { id: "zf", l: "Zehenballen-/Fersengang", norm: "Zehenballen-/Fersengang demonstrierbar", nl: "demonstrierbar", abn: "{} {s}", side: S,
-          o: [["z", "Zehenballengang erschwert"], ["f", "Fersengang erschwert"]] }
-      ]}
-    ]
-  };
-
-  /* ---------- Verlauf: Untersuchungen anklicken, je ein Textfeld ---------- */
-  const verlauf = { type: "form", id: "verlauf", title: "Verlauf", short: "Verlauf", kind: "Befund",
-    fields: [{ id: "unt", type: "picks", l: "Verlauf", nolabelUi: true,
-      o: [["vbga", "vBGA"], ["labor", "Labor"], ["cct", "CCT"], ["ccta", "CCT + CTA"], ["cmrt", "cMRT"], ["hno", "HNO-Vorstellung"], ["augen", "Augen-Vorstellung"], ["innere", "Innere-Vorstellung"]] }] };
-
-  /* ---------- Zusammenfassung und Procedere ---------- */
-  const zus = { type: "form", id: "zus", title: "Zusammenfassung", short: "Zusfg", kind: "Beurteilung",
-    fields: [{ id: "zus", type: "area", l: "Zusfg", rows: 4, nolabelUi: true, chipLines: true, chipPrefix: "",
-      chips: [["Nichts", "Kein fokal neurologisches Defizit, kein akuter neurologischer Handlungsbedarf."]] }] };
-  const proc = { type: "form", id: "proc", title: "Prozedere", short: "Prozedere", kind: "Beurteilung",
-    fields: [{ id: "proc", type: "area", l: "Prozedere", rows: 4, nolabelUi: true, chipLines: true,
-      chips: [["Neuro ng", "Vorstellung im niedergelassenen neurologischen Bereich empfohlen."], ["cMRT ng", "Durchführung einer cMRT im niedergelassenen Bereich (Zuweisung ausgehändigt)."],
-        ["Entlassung", "Entlassung nach Hause."], ["Stationäre Aufnahme", "Stationäre Aufnahme."], ["HA-Kontrolle", "Kontrolle beim Hausarzt empfohlen."]],
-      lastChip: ["WV bei Bedarf", "Jederzeit WV bei Bedarf (Persistenz/Zunahme der Beschwerden)."] }] };
-
-  NMA.data.nfaAllgemein = {
-    id: "nfa-allgemein", title: "Allgemein", area: AREA, visits: false,
-    modules: [anamnese, vorgeschichte, nst, verlauf, zus, proc]
-  };
+  NMA.data.nfaAllgemein = NMA.nfa.seite({ id: "nfa-allgemein", title: "Allgemein" });
 })(typeof window !== "undefined" ? window : globalThis);

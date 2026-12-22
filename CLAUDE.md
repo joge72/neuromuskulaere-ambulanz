@@ -16,6 +16,8 @@ bei neuen Vereinbarungen aktualisieren.
     (Reihenfolge des Nutzers). Noch ohne Inhalt: gestrichelte Kachel „in Vorbereitung“; sobald eine
     Seite existiert, wird daraus ein Link. Fertig: **Allgemein** (`nfa-allgemein.html`, `daten/nfa.js`),
     gleiches Gerüst wie NMA (`def.area` setzt den Brotkrumen auf „Notfallambulanz“).
+    **Allgemein ist die gemeinsame Basis** (vom Nutzer so gewünscht): jede weitere NFA-Seite entsteht mit
+    `NMA.nfa.seite({ id, title, extra, verlauf, proc })` aus denselben Abschnitten plus eigenen Teilen.
 - Live über GitHub Pages aus `main`: https://joge72.github.io/neuromuskulaere-ambulanz/
 - Reine HTML/JS-Seiten, kein Build, kein Server. Es wird nichts gespeichert (Datenschutz);
   vor dem Verlassen einer Seite mit Eingaben fragt der Browser nach.
@@ -54,13 +56,19 @@ bei neuen Vereinbarungen aktualisieren.
   Zusammenfassung, Procedere-Knöpfe `PROC_SHARED`)
 - `daten/als.js`, `daten/dm.js`, `daten/ndm.js`, `daten/register.js` (Registeraufnahme DM/NDM:
   Felder und Reihenfolge wie die alte `dm-ndm-register.html`, Übernahme aus anderen Abschnitten)
-- `daten/nfa.js` NFA Allgemein. Brief im Format der Nutzervorlage: „Pat. kommt …“, „A:“ ↵ Text,
+- `daten/nfa.js` NFA: gemeinsame Basis `NMA.nfa.seite(o)` (o.extra: [[nach Abschnitt, Abschnitt]],
+  o.verlauf: weitere Untersuchungen, o.proc: weitere Prozedere-Knöpfe) und Allgemein.
+  Brief im Format der Nutzervorlage: „Pat. kommt …“, „A:“ ↵ Text,
   Einzeiler „FK: …“ (Formularfeld `inline`, Modul `tight`), „NST: …“ in derselben Zeile (`titleInline`),
   Statuszeilen mit Komma (`join: ", "`, `br` = neuer Satz), Auswahlknöpfe (`type: "choice"`),
   feste letzte Prozedere-Zeile (`lastChip`). Reihenfolge: Pat. kommt/Ankunft/In Begleitung, Vitalparameter,
-  Leitsymptom + Onset (eine Zeile: „Leitsymptom: Schwindel, Onset vor drei Tagen“, `joinPrev`), A, Bisherige Befunde, FK–SA, NST, Verlauf (vBGA, Labor, CCT, CCT + CTA, cMRT, HNO-, Augen-,
-  Innere-Vorstellung), Zusfg, Prozedere.
-- `tests/run.js` – Rechen- und Textregeln
+  Leitsymptom + Onset (eine Zeile: „Leitsymptom: Schwindel, Onset vor drei Tagen“, `joinPrev`), A, Bisherige Befunde, FK–SA, NST, Verlauf (vBGA, Labor, EKG, CCT, CCT + CTA, cMRT, Liquor, EEG,
+  HNO-, Augen-, Innere-, Neurochirurgie-Vorstellung, Therapie, Re-Evaluation), Zusfg, Prozedere.
+  Vitalparameter: Text („stabil“) plus Zahlenfelder RR, HF, SpO2, BZ, Temp. (Feld `vals`), im Brief
+  „Vitalparameter: stabil (RR 160/90 mmHg, BZ 110 mg/dl)“. Verlauf: je Untersuchung Normaltext-Knöpfe
+  (drittes Element in `o`), CCT „keine Akutpathologie“ und cMRT „unauffällig“ vom Nutzer.
+- `tests/run.js` – Rechen- und Textregeln; Brieftext der Formulare über `NMA.form.text` (reine Funktion),
+  NFA-Briefformat und gemeinsame Basis sind abgedeckt.
 
 ## Fachliche Entscheidungen
 
@@ -72,7 +80,8 @@ bei neuen Vereinbarungen aktualisieren.
   Indikation); Schätzung nach Balendra nur zum Vergleich. MiToS nach Chiò 2015 aus der ALSFRS-R.
 - Register: nur einmalige Aufnahme (keine Verlaufsdaten); Registerliste in alter Reihenfolge.
 - „Vorbrief einfügen“ liest frühere Scores, Medikamente, frühere Erkrankungen, Familien- und
-  Sozialanamnese aus dem letzten Brief; nichts wird überschrieben.
+  Sozialanamnese aus dem letzten Brief; nichts wird überschrieben. **Für die NFA nicht gewünscht.**
+- Das KIS hat **nur ein Feld** für den Brief: kein „Kopieren pro Abschnitt“.
 
 ## Offene Punkte (Erinnerungsliste)
 
@@ -80,8 +89,7 @@ bei neuen Vereinbarungen aktualisieren.
    Claude entworfen).
 2. Alte **DM/NDM-Registeraufnahme** (`dm-ndm-register.html`) entfernen, sobald der Nutzer zustimmt.
 3. **Paket B**: Medikamenten-Schnellwahl mit Standardsignatur; Kurzstatus-Profile
-   („vollständig“/„Verlauf kurz“); Kopieren pro Abschnitt (Frage offen: hat das KIS getrennte
-   Felder?); Tablet-Leiste unten, größere Kraftgrad-Knöpfe.
+   („vollständig“/„Verlauf kurz“); Tablet-Leiste unten, größere Kraftgrad-Knöpfe.
 4. **Paket C**: Zusammenfassung aus den Daten vorschlagen; Gold-Coast-Kriterien automatisch aus
    dem Neurostatus; offline nutzbar/Home-Bildschirm; Schrift lokal statt Google Fonts
    (noch nicht entschieden).
@@ -93,5 +101,9 @@ bei neuen Vereinbarungen aktualisieren.
    (von Claude entworfen): Knöpfe für auffällige NST-Befunde, RF-Knöpfe (aHT, DM, HLP, Nikotin, VHF,
    Adipositas), Leitsymptom-Knöpfe (Schwindel, Kopfschmerz, Rückenschmerz, Krampfanfall, Schwäche,
    Sensibilitätsstörung, Sprachstörung, Sehstörung, Bewusstseinsstörung), SA-Knöpfe (selbstständig, lebt allein, lebt mit Angehörigen, Pflegeheim), Schnellknöpfe
-   „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle.
+   „keine“/„nein“, Prozedere-Knöpfe Entlassung/Stationäre Aufnahme/HA-Kontrolle, Verlauf-Normaltexte
+   (vBGA, Labor, EKG, cMRT ausgenommen, Liquor, EEG, HNO/Augen/Innere „unauffällig“, CCT + CTA
+   „keine Akutpathologie“, Neurochirurgie „kein neurochirurgischer Handlungsbedarf“), Re-Evaluation
+   „Beschwerden gebessert/sistiert/unverändert“. Verlauf-Punkte EKG, Liquor, EEG, Neurochirurgie,
+   Therapie und Re-Evaluation nach „ja“ des Nutzers ergänzt (bei Bedarf wieder entfernen).
    Kürzel laut Nutzer: Met = Metalle, SS = Schwangerschaft, SA = Sozialanamnese.

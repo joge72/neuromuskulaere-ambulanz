@@ -10,7 +10,7 @@ Arbeitshilfen für die neuromuskuläre Sprechstunde. Reine HTML-Seiten ohne Buil
 |---|---|
 | `index.html` | Erste Seite: Auswahl END (Befundgenerator Elektrodiagnostik, eigenes Repository `befundgebertator`), NMA oder NFA |
 | `nfa.html` | Übersicht der Notfallambulanz: Allgemein, Epi, N.VII, Koma, Kopfschmerz, Lumbago, Schwindel, Stroke, Befundbesprechung (außer Allgemein noch in Vorbereitung) |
-| `nfa-allgemein.html` | NFA Allgemein: Ankunft (auch „in Begleitung …“), Vitalparameter, Onset, A (Knöpfe Sprachbarriere), Befunde; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Verlauf (Untersuchungen anklicken, je ein Textfeld); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
+| `nfa-allgemein.html` | NFA Allgemein (Basis aller NFA-Seiten): Ankunft (auch „in Begleitung …“), Vitalparameter mit RR, HF, SpO2, BZ, Temp., Leitsymptom und Onset, A (Knöpfe Sprachbarriere), Befunde; FK–SA je eine Zeile mit Schnellknöpfen; NST nach Vorlage (ein Klick für den Normalbefund); Verlauf (Untersuchungen anklicken, je ein Textfeld mit Normaltext-Knopf; Therapie, Re-Evaluation); Zusfg; Prozedere mit fester letzter Zeile „Jederzeit WV bei Bedarf …“ |
 | `nma.html` | Übersicht der Neuromuskulären Ambulanz |
 | `als-symptomcheck.html` | UMN-/LMN-Zeichen nach Region (bulbär, zervikal, thorakal, lumbosakral), Gold-Coast-Kriterien, Verhaltensänderungen, Arztbrief-Text |
 | `dm-ndm-register.html` | Registeraufnahme DM/NDM mit MRC-Kraftgraden, Procedere, Arztbrief-Text und Registerliste |
@@ -31,8 +31,8 @@ daten/als.js        Inhalte ALS (Neurostatus, Skalen, Rechenregeln, Checklisten,
 daten/dm.js         Inhalte DM1 und DM2
 daten/ndm.js        Inhalte NDM
 daten/register.js   Registeraufnahme DM/NDM (Felder, Übernahme, Registerliste)
-daten/nfa.js        Inhalte NFA (Allgemein)
-tests/run.js        Prüfung der Rechenregeln: node tests/run.js
+daten/nfa.js        Inhalte NFA: gemeinsame Basis (NMA.nfa.seite) und Allgemein
+tests/run.js        Prüfung der Rechen- und Textregeln: node tests/run.js
 ```
 
 Jede Krankheitsseite ist ein einziges Werkzeug für alle Konsultationen. Abschnitte, die nicht immer gebraucht werden, öffnet man per Klick (Module mit `optional: true`, Anamnese-Felder mit `collapsible: true`). Das Gerüst kann weiterhin nach Konsultationsart trennen (`visit: "erst"`/`"verlauf"`), genutzt wird das derzeit nicht.
